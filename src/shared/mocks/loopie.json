@@ -1,0 +1,568 @@
+{
+  "auth": {
+    "challenge": {
+      "challengeId": "challenge-1",
+      "phone": "+963900000001",
+      "expiresAt": "2026-11-26T12:05:00Z"
+    },
+    "testCode": "246810",
+    "verified": {
+      "userId": "user-1",
+      "roles": [
+        "buyer"
+      ]
+    },
+    "errors": {
+      "invalidCode": {
+        "error": {
+          "code": "INVALID_OTP",
+          "message": "رمز التحقق غير صحيح"
+        }
+      }
+    }
+  },
+  "profile": {
+    "id": "user-1",
+    "name": "ريم حسن",
+    "city": "دمشق",
+    "phone": "+963900000001",
+    "phoneVerified": true,
+    "locale": "ar",
+    "theme": "light",
+    "hasOrderDraft": true
+  },
+  "sellerDashboard": {
+    "seller": {
+      "store": "خزانة نور",
+      "contact": "نور أحمد",
+      "city": "دمشق",
+      "phone": "+963900000000"
+    },
+    "summary": {
+      "listingCount": 3,
+      "availableUnits": 7
+    },
+    "listings": [
+      {
+        "id": "listing-001",
+        "name": "طقم المشاوير المخطّط",
+        "en": "Striped play set",
+        "image": "play",
+        "condition": "used",
+        "price": 380,
+        "stock": 3,
+        "minAge": 18,
+        "maxAge": 48,
+        "minHeight": 80,
+        "maxHeight": 108
+      },
+      {
+        "id": "listing-002",
+        "name": "كنزة العسل مع بنطال",
+        "en": "Honey knit set",
+        "image": "warm",
+        "condition": "new",
+        "price": 520,
+        "stock": 4,
+        "minAge": 12,
+        "maxAge": 36,
+        "minHeight": 74,
+        "maxHeight": 100
+      },
+      {
+        "id": "listing-003",
+        "name": "فستان الورد",
+        "en": "Petal party dress",
+        "image": "dress",
+        "condition": "used",
+        "price": 410,
+        "stock": 0,
+        "minAge": 12,
+        "maxAge": 48,
+        "minHeight": 72,
+        "maxHeight": 110
+      }
+    ]
+  },
+  "products": {
+    "items": [
+      {
+        "id": "stripe",
+        "name": "طقم المشاوير المخطّط",
+        "en": "Striped play set",
+        "image": "play",
+        "condition": "used",
+        "price": 380,
+        "stock": 3,
+        "minAge": 18,
+        "maxAge": 48,
+        "minHeight": 80,
+        "maxHeight": 108
+      },
+      {
+        "id": "knit",
+        "name": "كنزة العسل مع بنطال",
+        "en": "Honey knit set",
+        "image": "warm",
+        "condition": "new",
+        "price": 520,
+        "stock": 4,
+        "minAge": 12,
+        "maxAge": 36,
+        "minHeight": 74,
+        "maxHeight": 100
+      },
+      {
+        "id": "romper",
+        "name": "أفرول الإجاصة",
+        "en": "Little pear romper",
+        "image": "tiny",
+        "condition": "new",
+        "price": 330,
+        "stock": 3,
+        "minAge": 0,
+        "maxAge": 18,
+        "minHeight": 48,
+        "maxHeight": 84
+      },
+      {
+        "id": "waistcoat",
+        "name": "طقم الصديري",
+        "en": "Teal occasion suit",
+        "image": "suit",
+        "condition": "used",
+        "price": 450,
+        "stock": 0,
+        "minAge": 18,
+        "maxAge": 60,
+        "minHeight": 78,
+        "maxHeight": 118
+      },
+      {
+        "id": "petal",
+        "name": "فستان الورد",
+        "en": "Petal party dress",
+        "image": "dress",
+        "condition": "used",
+        "price": 410,
+        "stock": 2,
+        "minAge": 12,
+        "maxAge": 48,
+        "minHeight": 72,
+        "maxHeight": 110
+      },
+      {
+        "id": "denim",
+        "name": "سالوبيت الجينز",
+        "en": "Denim overalls",
+        "image": "denim",
+        "condition": "new",
+        "price": 490,
+        "stock": 3,
+        "minAge": 12,
+        "maxAge": 60,
+        "minHeight": 70,
+        "maxHeight": 116
+      }
+    ],
+    "nextCursor": null
+  },
+  "cart": {
+    "items": [
+      {
+        "productId": "stripe",
+        "quantity": 1,
+        "unitPoints": 380
+      },
+      {
+        "productId": "romper",
+        "quantity": 2,
+        "unitPoints": 330
+      }
+    ],
+    "totalPoints": 1040
+  },
+  "checkout": {
+    "cartQuote": {
+      "quoteId": "quote-1",
+      "source": "cart",
+      "items": [
+        {
+          "productId": "stripe",
+          "quantity": 1,
+          "unitPoints": 380
+        },
+        {
+          "productId": "romper",
+          "quantity": 2,
+          "unitPoints": 330
+        }
+      ],
+      "totalPoints": 1040,
+      "balanceBefore": 1630,
+      "balanceAfter": 590,
+      "canConfirm": true,
+      "expiresAt": "2026-11-26T12:05:00Z"
+    },
+    "orderDraft": {
+      "id": "draft-1",
+      "items": [
+        {
+          "productId": "romper",
+          "quantity": 1
+        }
+      ]
+    },
+    "errors": {
+      "outOfStock": {
+        "error": {
+          "code": "INSUFFICIENT_STOCK",
+          "message": "الكمية المطلوبة غير متوفرة"
+        }
+      }
+    }
+  },
+  "orders": [
+    {
+      "id": "order-1",
+      "status": "confirmed",
+      "pointsSpent": 520,
+      "createdAt": "2026-11-20T10:00:00Z",
+      "items": [
+        {
+          "productId": "knit",
+          "quantity": 1,
+          "unitPoints": 520,
+          "name": "كنزة العسل مع بنطال",
+          "condition": "new"
+        }
+      ]
+    }
+  ],
+  "wallet": {
+    "availablePoints": 1630,
+    "reservedPoints": 100,
+    "entries": [
+      {
+        "id": "entry-1",
+        "type": "welcome",
+        "unit": "points",
+        "direction": "credit",
+        "amount": 2000,
+        "referenceId": "user-1",
+        "createdAt": "2026-11-15T09:00:00Z"
+      },
+      {
+        "id": "entry-2",
+        "type": "market_order",
+        "unit": "points",
+        "direction": "debit",
+        "amount": 520,
+        "referenceId": "order-1",
+        "createdAt": "2026-11-20T10:00:00Z"
+      },
+      {
+        "id": "entry-3",
+        "type": "trade_in",
+        "unit": "points",
+        "direction": "credit",
+        "amount": 250,
+        "referenceId": "trade-1",
+        "createdAt": "2026-11-22T10:00:00Z"
+      },
+      {
+        "id": "entry-4",
+        "type": "withdrawal_hold",
+        "unit": "points",
+        "direction": "debit",
+        "amount": 100,
+        "referenceId": "withdrawal-1",
+        "createdAt": "2026-11-23T10:00:00Z"
+      }
+    ],
+    "withdrawals": [
+      {
+        "id": "withdrawal-1",
+        "amountPoints": 100,
+        "status": "pending",
+        "createdAt": "2026-11-23T10:00:00Z"
+      }
+    ]
+  },
+  "children": [
+    {
+      "id": "child-1",
+      "name": "نور",
+      "ageMonths": 27,
+      "heightCm": 91,
+      "stylePreference": "ألوان دافية"
+    }
+  ],
+  "plans": [
+    {
+      "id": "play",
+      "name": "صندوق المشاوير",
+      "image": "play",
+      "monthlyPrice": 1500,
+      "currency": "SYP",
+      "pieceCount": 5,
+      "sizes": [
+        "0–6",
+        "6–12",
+        "12–18",
+        "18–24",
+        "24–36",
+        "36–48",
+        "48–60"
+      ]
+    },
+    {
+      "id": "warm",
+      "name": "صندوق السنتين",
+      "image": "warm",
+      "monthlyPrice": 1600,
+      "currency": "SYP",
+      "pieceCount": 5,
+      "sizes": [
+        "0–6",
+        "6–12",
+        "12–18",
+        "18–24",
+        "24–36",
+        "36–48",
+        "48–60"
+      ]
+    },
+    {
+      "id": "tiny",
+      "name": "صندوق البدايات",
+      "image": "tiny",
+      "monthlyPrice": 1400,
+      "currency": "SYP",
+      "pieceCount": 5,
+      "sizes": [
+        "0–6",
+        "6–12",
+        "12–18",
+        "18–24",
+        "24–36",
+        "36–48",
+        "48–60"
+      ]
+    }
+  ],
+  "subscriptions": [
+    {
+      "id": "subscription-1",
+      "childId": "child-1",
+      "planId": "warm",
+      "size": "24–36",
+      "status": "active",
+      "deliveryAddress": {
+        "city": "دمشق",
+        "details": "عنوان تجريبي"
+      },
+      "applyPoints": false
+    }
+  ],
+  "wardrobe": {
+    "boxes": [
+      {
+        "id": "box-1",
+        "subscriptionId": "subscription-1",
+        "size": "24–36",
+        "status": "delivered",
+        "deliveredAt": "2026-11-19T09:00:00Z",
+        "price": 1600,
+        "currency": "SYP",
+        "items": [
+          {
+            "id": "box-item-1",
+            "garmentUnitId": "unit-1",
+            "status": "owned",
+            "keepPrice": 320
+          },
+          {
+            "id": "box-item-2",
+            "garmentUnitId": "unit-2",
+            "status": "borrowed",
+            "keepPrice": 350
+          },
+          {
+            "id": "box-item-3",
+            "garmentUnitId": "unit-3",
+            "status": "borrowed",
+            "keepPrice": 285
+          },
+          {
+            "id": "box-item-4",
+            "garmentUnitId": "unit-4",
+            "status": "borrowed",
+            "keepPrice": 420
+          },
+          {
+            "id": "box-item-5",
+            "garmentUnitId": "unit-5",
+            "status": "borrowed",
+            "keepPrice": 260
+          }
+        ]
+      }
+    ],
+    "garmentUnits": [
+      {
+        "id": "unit-1",
+        "name": "كنزة بلون العسل",
+        "size": "24–36",
+        "status": "owned"
+      },
+      {
+        "id": "unit-2",
+        "name": "بنطال كحلي",
+        "size": "24–36",
+        "status": "delivered"
+      },
+      {
+        "id": "unit-3",
+        "name": "قميص قطني",
+        "size": "24–36",
+        "status": "delivered"
+      },
+      {
+        "id": "unit-4",
+        "name": "سترة خفيفة",
+        "size": "24–36",
+        "status": "delivered"
+      },
+      {
+        "id": "unit-5",
+        "name": "تيشيرت كريمي",
+        "size": "24–36",
+        "status": "delivered"
+      },
+      {
+        "id": "unit-6",
+        "name": "فستان الورد",
+        "size": "24–36",
+        "status": "reserved"
+      }
+    ],
+    "careEvents": [
+      {
+        "id": "care-1",
+        "garmentUnitId": "unit-2",
+        "method": "تنظيف حسب تعليمات النسيج",
+        "result": "passed",
+        "performedBy": "فريق العناية",
+        "performedAt": "2026-11-17T09:00:00Z"
+      },
+      {
+        "id": "care-2",
+        "garmentUnitId": "unit-2",
+        "method": "دورة التعقيم والفحص النهائي",
+        "result": "passed",
+        "performedBy": "فريق العناية",
+        "performedAt": "2026-11-18T09:00:00Z"
+      }
+    ],
+    "exchanges": [
+      {
+        "id": "exchange-1",
+        "subscriptionId": "subscription-1",
+        "fromBoxId": "box-1",
+        "toBoxId": null,
+        "requestedSize": "36–48",
+        "status": "pending",
+        "returnBoxItemIds": [
+          "box-item-2",
+          "box-item-3",
+          "box-item-4",
+          "box-item-5"
+        ]
+      }
+    ],
+    "keepPurchases": [
+      {
+        "id": "keep-1",
+        "boxItemId": "box-item-1",
+        "price": 320,
+        "currency": "SYP",
+        "status": "confirmed"
+      }
+    ]
+  },
+  "rentals": {
+    "occasionStyles": [
+      {
+        "id": "suit",
+        "name": "طقم العيد",
+        "image": "suit",
+        "dailyPrice": 550,
+        "currency": "SYP"
+      },
+      {
+        "id": "dress",
+        "name": "فستان الورد",
+        "image": "dress",
+        "dailyPrice": 600,
+        "currency": "SYP"
+      }
+    ],
+    "availability": [
+      {
+        "styleId": "dress",
+        "size": "24–36",
+        "date": "2026-12-05",
+        "available": false
+      },
+      {
+        "styleId": "dress",
+        "size": "24–36",
+        "date": "2026-12-06",
+        "available": true
+      }
+    ],
+    "bookings": [
+      {
+        "id": "rental-1",
+        "styleId": "dress",
+        "garmentUnitId": "unit-6",
+        "size": "24–36",
+        "date": "2026-12-05",
+        "localDeliveryTime": "10:00",
+        "timeZone": "Asia/Damascus",
+        "status": "confirmed",
+        "price": 600,
+        "currency": "SYP"
+      }
+    ],
+    "errors": {
+      "unavailable": {
+        "error": {
+          "code": "RENTAL_UNAVAILABLE",
+          "message": "القطعة محجوزة بهالتاريخ"
+        }
+      }
+    }
+  },
+  "tradeIns": [
+    {
+      "id": "trade-1",
+      "description": "جاكيت قطني",
+      "size": "18–24",
+      "condition": "used",
+      "status": "accepted",
+      "creditPoints": 250,
+      "walletEntryId": "entry-3"
+    },
+    {
+      "id": "trade-2",
+      "description": "بنطال جينز",
+      "size": "24–36",
+      "condition": "used",
+      "status": "pending",
+      "creditPoints": null,
+      "walletEntryId": null
+    }
+  ]
+}
