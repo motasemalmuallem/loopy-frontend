@@ -10,6 +10,10 @@ import NotFoundPage from "./NotFoundPage.jsx";
 const DashboardLayout = lazy(
   () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
 );
+const DashboardUIShowcase = import.meta.env.DEV
+  ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase.jsx"))
+  : null;
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -33,6 +37,16 @@ export default function AppRoutes() {
           ) : null,
         )}
       </Route>
+      {DashboardUIShowcase && (
+        <Route
+          path="/dev/dashboard-ui"
+          element={
+            <Suspense fallback={<p role="status">جارٍ تحميل المعاينة…</p>}>
+              <DashboardUIShowcase />
+            </Suspense>
+          }
+        />
+      )}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

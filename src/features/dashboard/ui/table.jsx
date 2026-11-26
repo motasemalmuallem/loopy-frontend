@@ -1,3 +1,4 @@
+import { Spinner } from "./spinner";
 import { cn } from "@/features/dashboard/lib/cn.js";
 function Table({ className, scrollLabel, ...props }) {
   return (
@@ -91,7 +92,27 @@ function TableCaption({ className, ...props }) {
     />
   );
 }
+function TableState({ colSpan, loading = false, children, className }) {
+  return (
+    <TableRow>
+      <TableCell
+        colSpan={colSpan}
+        className={cn(
+          "h-24 text-center whitespace-normal text-muted-foreground",
+          className,
+        )}
+      >
+        <span role="status" className="inline-flex items-center gap-2">
+          {loading && <Spinner />}
+          {children ?? (loading ? "جارٍ التحميل…" : "ما في نتائج.")}
+        </span>
+      </TableCell>
+    </TableRow>
+  );
+}
+
 export {
+  TableState,
   Table,
   TableHeader,
   TableBody,
