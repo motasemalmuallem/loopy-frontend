@@ -1,52 +1,43 @@
-@custom-variant dark (&:where(html:has(.loopy-dashboard) *));
+@custom-variant dark (&:where(html:has(.loopy-dashboard):not(:has(.inventory-page)) *));
 
 @theme inline {
-  --color-background: var(--dashboard-background);
-  --color-foreground: var(--dashboard-foreground);
-  --color-card: var(--dashboard-card);
-  --color-card-foreground: var(--dashboard-foreground);
-  --color-popover: var(--dashboard-card);
-  --color-popover-foreground: var(--dashboard-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--dashboard-card);
-  --color-secondary: var(--dashboard-muted);
-  --color-secondary-foreground: var(--dashboard-foreground);
-  --color-muted: var(--dashboard-muted);
-  --color-muted-foreground: var(--dashboard-muted-foreground);
-  --color-accent: var(--dashboard-muted);
-  --color-accent-foreground: var(--dashboard-foreground);
-  --color-destructive: var(--dashboard-destructive);
-  --color-border: var(--sidebar-border);
-  --color-input: var(--dashboard-input);
-  --color-ring: var(--dashboard-ring);
-  --color-sidebar: var(--dashboard-card);
-  --color-sidebar-foreground: var(--dashboard-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--dashboard-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--dashboard-ring);
+  --color-card: var(--dashboard-card, var(--background));
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--dashboard-card, var(--background));
+  --color-popover-foreground: var(--foreground);
+  --color-destructive: var(--dashboard-destructive, var(--error));
+  --color-input: var(--dashboard-input, var(--border));
+  --color-sidebar: var(--dashboard-card, var(--muted));
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-accent: var(--sidebar-accent, var(--background));
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--sidebar-border, var(--border));
+  --color-sidebar-ring: var(--ring);
 }
 
 /* Radix and Vaul render overlays outside the page container. */
-html:has(.loopy-dashboard) {
+html:has(.loopy-dashboard):not(:has(.inventory-page)) {
   color-scheme: dark;
-  background: var(--dashboard-background);
-  color: var(--dashboard-foreground);
-  --dashboard-background: oklch(0.145 0 0);
+  --background: oklch(0.145 0 0);
   --dashboard-card: oklch(0.205 0 0);
-  --dashboard-foreground: oklch(0.985 0 0);
+  --foreground: oklch(0.985 0 0);
   --primary: oklch(0.922 0 0);
-  --dashboard-muted: oklch(0.269 0 0);
-  --dashboard-muted-foreground: oklch(0.708 0 0);
+  --primary-foreground: var(--dashboard-card);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --secondary: var(--muted);
+  --accent: var(--muted);
+  --accent-foreground: var(--foreground);
   --dashboard-destructive: oklch(0.704 0.191 22.216);
   --sidebar-border: oklch(1 0 0 / 10%);
+  --border: var(--sidebar-border);
   --dashboard-input: oklch(1 0 0 / 15%);
-  --dashboard-ring: oklch(0.556 0 0);
-  --sidebar-accent: var(--dashboard-muted);
+  --ring: oklch(0.556 0 0);
+  --sidebar-accent: var(--muted);
 }
 
 @layer base {
   html:has(.loopy-dashboard) * {
-    border-color: var(--sidebar-border);
+    border-color: var(--border);
   }
 }
