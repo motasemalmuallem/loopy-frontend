@@ -37,13 +37,13 @@ const data = {
   },
   navMain: [
     {
-      title: "Dashboard",
-      url: "#",
+      title: "نظرة عامة",
+      url: "/dashboard",
       icon: IconDashboard,
     },
     {
-      title: "Lifecycle",
-      url: "#",
+      title: "الاشتراكات وتبديل المقاسات",
+      url: "/dashboard/subscriptions",
       icon: IconListDetails,
     },
     {
@@ -157,7 +157,7 @@ export function AppSidebar({ ...props }) {
             >
               <Link to="/">
                 <IconInnerShadowTop className="size-5!" />
-                <span className="text-base font-semibold">Loopy</span>
+                <span className="text-base font-semibold">Loopie</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

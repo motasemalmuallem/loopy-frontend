@@ -7,6 +7,11 @@ const DashboardPage = lazy(
   () => import("@/features/dashboard/pages/DashboardPage.jsx"),
 );
 
+const SubscriptionsPage = lazy(
+  () =>
+    import("@/features/dashboard/features/subscriptions/SubscriptionsPage.jsx"),
+);
+
 export default function AppRoutes() {
   return (
     <Routes>
@@ -18,7 +23,9 @@ export default function AppRoutes() {
             <DashboardPage />
           </Suspense>
         }
-      />
+      >
+        <Route path="subscriptions" element={<SubscriptionsPage />} />
+      </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

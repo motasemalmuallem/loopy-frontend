@@ -361,18 +361,20 @@ export function DataTable({ data: initialData }) {
       });
     }
   }
+  const [view, setView] = React.useState("outline");
   return (
     <Tabs
-      defaultValue="outline"
+      value={view}
+      onValueChange={setView}
       className="w-full flex-col justify-start gap-6"
     >
-      <div className="flex items-center justify-between px-4 lg:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label htmlFor="view-selector" className="sr-only">
           View
         </Label>
-        <Select defaultValue="outline">
+        <Select value={view} onValueChange={setView}>
           <SelectTrigger
-            className="flex w-fit @4xl/main:hidden"
+            className="min-h-11 w-fit max-w-full @5xl/main:hidden"
             size="sm"
             id="view-selector"
           >
@@ -385,7 +387,7 @@ export function DataTable({ data: initialData }) {
             <SelectItem value="focus-documents">Focus Documents</SelectItem>
           </SelectContent>
         </Select>
-        <TabsList className="hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1 @4xl/main:flex">
+        <TabsList className="hidden **:data-[slot=badge]:size-5 **:data-[slot=badge]:rounded-full **:data-[slot=badge]:bg-muted-foreground/30 **:data-[slot=badge]:px-1 @5xl/main:flex">
           <TabsTrigger value="outline">Outline</TabsTrigger>
           <TabsTrigger value="past-performance">
             Past Performance <Badge variant="secondary">3</Badge>
@@ -431,13 +433,13 @@ export function DataTable({ data: initialData }) {
           </DropdownMenu>
           <Button variant="outline" size="sm">
             <IconPlus />
-            <span className="hidden lg:inline">Add Section</span>
+            <span className="sr-only lg:not-sr-only">Add Section</span>
           </Button>
         </div>
       </div>
       <TabsContent
         value="outline"
-        className="relative flex flex-col gap-4 overflow-auto px-4 lg:px-6"
+        className="relative flex min-w-0 flex-col gap-4"
       >
         <div className="overflow-hidden rounded-lg border">
           <DndContext
@@ -447,7 +449,10 @@ export function DataTable({ data: initialData }) {
             sensors={sensors}
             id={sortableId}
           >
-            <Table>
+            <Table
+              aria-label="Documents"
+              scrollLabel="Scroll the documents table horizontally"
+            >
               <TableHeader className="sticky top-0 z-10 bg-muted">
                 {table.getHeaderGroups().map((headerGroup) => (
                   <TableRow key={headerGroup.id}>
@@ -487,12 +492,12 @@ export function DataTable({ data: initialData }) {
             </Table>
           </DndContext>
         </div>
-        <div className="flex items-center justify-between px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="hidden flex-1 text-sm text-muted-foreground lg:flex">
             {table.getFilteredSelectedRowModel().rows.length} of{" "}
             {table.getFilteredRowModel().rows.length} row(s) selected.
           </div>
-          <div className="flex w-full items-center gap-8 lg:w-fit">
+          <div className="flex w-full flex-wrap items-center gap-2 lg:w-fit">
             <div className="hidden items-center gap-2 lg:flex">
               <Label htmlFor="rows-per-page" className="text-sm font-medium">
                 Rows per page
@@ -531,7 +536,7 @@ export function DataTable({ data: initialData }) {
               </Button>
               <Button
                 variant="outline"
-                className="size-8"
+                className="size-11"
                 size="icon"
                 onClick={() => table.previousPage()}
                 disabled={!table.getCanPreviousPage()}
@@ -541,7 +546,7 @@ export function DataTable({ data: initialData }) {
               </Button>
               <Button
                 variant="outline"
-                className="size-8"
+                className="size-11"
                 size="icon"
                 onClick={() => table.nextPage()}
                 disabled={!table.getCanNextPage()}
@@ -563,20 +568,20 @@ export function DataTable({ data: initialData }) {
           </div>
         </div>
       </TabsContent>
-      <TabsContent
-        value="past-performance"
-        className="flex flex-col px-4 lg:px-6"
-      >
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+      <TabsContent value="past-performance" className="flex min-w-0 flex-col">
+        <p className="rounded-surface border border-dashed p-4 text-sm text-muted-foreground">
+          No data available for this view.
+        </p>
       </TabsContent>
-      <TabsContent value="key-personnel" className="flex flex-col px-4 lg:px-6">
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+      <TabsContent value="key-personnel" className="flex min-w-0 flex-col">
+        <p className="rounded-surface border border-dashed p-4 text-sm text-muted-foreground">
+          No data available for this view.
+        </p>
       </TabsContent>
-      <TabsContent
-        value="focus-documents"
-        className="flex flex-col px-4 lg:px-6"
-      >
-        <div className="aspect-video w-full flex-1 rounded-lg border border-dashed"></div>
+      <TabsContent value="focus-documents" className="flex min-w-0 flex-col">
+        <p className="rounded-surface border border-dashed p-4 text-sm text-muted-foreground">
+          No data available for this view.
+        </p>
       </TabsContent>
     </Tabs>
   );

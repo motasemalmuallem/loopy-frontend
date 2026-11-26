@@ -1,9 +1,12 @@
 import { cn } from "@/features/dashboard/lib/cn.js";
-function Table({ className, ...props }) {
+function Table({ className, scrollLabel, ...props }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative w-full overflow-x-auto focus-visible:outline-offset-[-2px]"
+      role={scrollLabel ? "region" : undefined}
+      aria-label={scrollLabel}
+      tabIndex={scrollLabel ? 0 : undefined}
     >
       <table
         data-slot="table"

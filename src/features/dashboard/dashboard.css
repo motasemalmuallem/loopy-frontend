@@ -1,24 +1,31 @@
-@custom-variant dark (&:where(html:has(.loopy-dashboard) *));
-
 @theme inline {
-  --color-background: var(--dashboard-background);
-  --color-foreground: var(--dashboard-foreground);
+  --color-background: var(--dashboard-background, var(--background));
+  --color-foreground: var(--dashboard-foreground, var(--foreground));
   --color-card: var(--dashboard-card);
   --color-card-foreground: var(--dashboard-foreground);
   --color-popover: var(--dashboard-card);
   --color-popover-foreground: var(--dashboard-foreground);
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--dashboard-card);
-  --color-secondary: var(--dashboard-muted);
-  --color-secondary-foreground: var(--dashboard-foreground);
-  --color-muted: var(--dashboard-muted);
-  --color-muted-foreground: var(--dashboard-muted-foreground);
-  --color-accent: var(--dashboard-muted);
-  --color-accent-foreground: var(--dashboard-foreground);
+  --color-primary-foreground: var(--dashboard-card, var(--primary-foreground));
+  --color-secondary: var(--dashboard-muted, var(--secondary));
+  --color-secondary-foreground: var(
+    --dashboard-foreground,
+    var(--secondary-foreground)
+  );
+  --color-muted: var(--dashboard-muted, var(--muted));
+  --color-muted-foreground: var(
+    --dashboard-muted-foreground,
+    var(--muted-foreground)
+  );
+  --color-accent: var(--dashboard-muted, var(--accent));
+  --color-accent-foreground: var(
+    --dashboard-foreground,
+    var(--accent-foreground)
+  );
   --color-destructive: var(--dashboard-destructive);
-  --color-border: var(--sidebar-border);
+  --color-border: var(--sidebar-border, var(--border));
   --color-input: var(--dashboard-input);
-  --color-ring: var(--dashboard-ring);
+  --color-ring: var(--dashboard-ring, var(--ring));
   --color-sidebar: var(--dashboard-card);
   --color-sidebar-foreground: var(--dashboard-foreground);
   --color-sidebar-accent: var(--sidebar-accent);
@@ -29,24 +36,22 @@
 
 /* Radix and Vaul render overlays outside the page container. */
 html:has(.loopy-dashboard) {
-  color-scheme: dark;
-  background: var(--dashboard-background);
-  color: var(--dashboard-foreground);
-  --dashboard-background: oklch(0.145 0 0);
-  --dashboard-card: oklch(0.205 0 0);
-  --dashboard-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --dashboard-muted: oklch(0.269 0 0);
-  --dashboard-muted-foreground: oklch(0.708 0 0);
-  --dashboard-destructive: oklch(0.704 0.191 22.216);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --dashboard-input: oklch(1 0 0 / 15%);
-  --dashboard-ring: oklch(0.556 0 0);
-  --sidebar-accent: var(--dashboard-muted);
+  --dashboard-background: var(--muted);
+  --dashboard-card: var(--background);
+  --dashboard-foreground: var(--foreground);
+  --dashboard-muted: color-mix(in srgb, var(--muted) 70%, var(--background));
+  --dashboard-muted-foreground: var(--muted-foreground);
+  --dashboard-destructive: var(--error);
+  --sidebar-border: color-mix(in srgb, var(--border) 42%, var(--background));
+  --dashboard-input: var(--border);
+  --dashboard-ring: var(--ring);
+  --sidebar-accent: var(--muted);
 }
 
 @layer base {
-  html:has(.loopy-dashboard) * {
+  html:has(.loopy-dashboard) *,
+  html:has(.loopy-dashboard) ::before,
+  html:has(.loopy-dashboard) ::after {
     border-color: var(--sidebar-border);
   }
 }
