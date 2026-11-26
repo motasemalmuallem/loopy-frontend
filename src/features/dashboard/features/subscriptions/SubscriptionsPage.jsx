@@ -3,16 +3,12 @@ import { flushSync } from "react-dom";
 import { Button } from "@/features/dashboard/ui/button";
 import { Badge } from "@/features/dashboard/ui/badge";
 import { Input } from "@/features/dashboard/ui/input";
+import { getInventoryAvailability } from "@/shared/inventory/inventory.js";
+import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
 import mockData from "@/shared/mocks/loopie.json";
 
 const { adminDashboard, children, plans, subscriptions, wardrobe } = mockData;
-const { inventory, fulfillment } = adminDashboard;
-const inventoryUnits = [
-  ...wardrobe.garmentUnits.filter(({ id }) =>
-    inventory.trackedUnitIds.includes(id),
-  ),
-  ...inventory.additionalUnits,
-];
+const { fulfillment } = adminDashboard;
 const statusLabels = {
   active: "فعّال",
   paused: "متوقف مؤقتًا",
@@ -27,22 +23,22 @@ const statusLabel = (status) => statusLabels[status] ?? status;
 const sizes = [...new Set(plans.flatMap(({ sizes }) => sizes))];
 const statuses = [...new Set(subscriptions.map(({ status }) => status))];
 
-function getExchangeInfo(exchange) {
+function getExchangeInfo(exchange, units) {
   const sourceBox = wardrobe.boxes.find(({ id }) => id === exchange.fromBoxId);
   const returns = (sourceBox?.items ?? []).filter(
     (item) =>
       item.status !== "owned" && exchange.returnBoxItemIds.includes(item.id),
   );
-  const available = inventoryUnits.filter(
-    ({ size, status }) =>
-      size === exchange.requestedSize && status === "available",
-  ).length;
+  const { count: available } = getInventoryAvailability(
+    units,
+    exchange.requestedSize,
+  );
 
   return { sourceBox, returns, available };
 }
 
-function ExchangeDetails({ exchange }) {
-  const { sourceBox, returns, available } = getExchangeInfo(exchange);
+function ExchangeDetails({ exchange, units }) {
+  const { sourceBox, returns, available } = getExchangeInfo(exchange, units);
 
   return (
     <li className="rounded-surface border p-4">
@@ -73,7 +69,7 @@ function ExchangeDetails({ exchange }) {
   );
 }
 
-function ExchangeQueue({ onSelectSubscription }) {
+function ExchangeQueue({ onSelectSubscription, units }) {
   const [status, setStatus] = useState("pending");
   const statuses = new Set(["pending", "completed", "rejected"]);
   const exchanges = wardrobe.exchanges.filter(
@@ -113,7 +109,10 @@ function ExchangeQueue({ onSelectSubscription }) {
             const child = children.find(
               ({ id }) => id === subscription?.childId,
             );
-            const { sourceBox, returns, available } = getExchangeInfo(exchange);
+            const { sourceBox, returns, available } = getExchangeInfo(
+              exchange,
+              units,
+            );
 
             return (
               <li
@@ -182,6 +181,7 @@ function ExchangeQueue({ onSelectSubscription }) {
 }
 
 export default function SubscriptionsPage() {
+  const units = useInventoryStore((state) => state.units);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [size, setSize] = useState("");
@@ -219,7 +219,7 @@ export default function SubscriptionsPage() {
       className="mx-auto w-full max-w-content space-y-5 px-4 py-6 lg:px-6"
     >
       <h1 className="text-heading-lg">الاشتراكات وتبديل المقاسات</h1>
-      <ExchangeQueue onSelectSubscription={openSubscription} />
+      <ExchangeQueue onSelectSubscription={openSubscription} units={units} />
       <h2 className="text-heading-md">قائمة الاشتراكات</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="grid gap-2 text-label">
@@ -338,7 +338,11 @@ export default function SubscriptionsPage() {
                 {exchanges.length ? (
                   <ul className="mt-2 grid gap-2">
                     {exchanges.map((exchange) => (
-                      <ExchangeDetails key={exchange.id} exchange={exchange} />
+                      <ExchangeDetails
+                        key={exchange.id}
+                        exchange={exchange}
+                        units={units}
+                      />
                     ))}
                   </ul>
                 ) : (

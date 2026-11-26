@@ -34,7 +34,7 @@ export function NavDocuments({ items }) {
                 <span>{item.name}</span>
               </a>
             </SidebarMenuButton>
-            <DropdownMenu>
+            <DropdownMenu dir="rtl">
               <DropdownMenuTrigger asChild>
                 <SidebarMenuAction
                   showOnHover

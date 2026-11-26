@@ -19,12 +19,12 @@ export function NavMain({ items }) {
         <SidebarMenu>
           <SidebarMenuItem className="flex items-center gap-2">
             <SidebarMenuButton
-              tooltip="Quick Create"
+              tooltip="إضافة سريعة"
               disabled
               className="min-h-11 border border-sidebar-border"
             >
               <IconCirclePlusFilled />
-              <span>Quick Create</span>
+              <span>إضافة سريعة</span>
             </SidebarMenuButton>
             <Button
               size="icon"
@@ -33,7 +33,7 @@ export function NavMain({ items }) {
               variant="outline"
             >
               <IconMail />
-              <span className="sr-only">Inbox</span>
+              <span className="sr-only">صندوق الوارد</span>
             </Button>
           </SidebarMenuItem>
         </SidebarMenu>

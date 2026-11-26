@@ -44,7 +44,7 @@ const data = {
     },
     {
       title: "المخزون وقطع الملابس",
-      url: "#",
+      url: "/dashboard/inventory",
       icon: IconPackage,
     },
     {

@@ -6,6 +6,12 @@ import NotFoundPage from "./NotFoundPage.jsx";
 const DashboardPage = lazy(
   () => import("@/features/dashboard/pages/DashboardPage.jsx"),
 );
+const DashboardLayout = lazy(
+  () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
+);
+const InventoryPage = lazy(
+  () => import("@/features/dashboard/features/inventory/InventoryPage.jsx"),
+);
 
 const SubscriptionsPage = lazy(
   () =>
@@ -20,10 +26,12 @@ export default function AppRoutes() {
         path="/dashboard"
         element={
           <Suspense fallback={<p role="status">Loading dashboard…</p>}>
-            <DashboardPage />
+            <DashboardLayout />
           </Suspense>
         }
       >
+        <Route index element={<DashboardPage />} />
+        <Route path="inventory" element={<InventoryPage />} />
         <Route path="subscriptions" element={<SubscriptionsPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
