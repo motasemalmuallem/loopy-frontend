@@ -564,5 +564,124 @@
       "creditPoints": null,
       "walletEntryId": null
     }
-  ]
+  ],
+  "adminDashboard": {
+    "asOf": "2026-11-26",
+    "inventory": {
+      "trackedUnitIds": [
+        "unit-1",
+        "unit-2",
+        "unit-3",
+        "unit-4",
+        "unit-5",
+        "unit-6"
+      ],
+      "additionalUnits": [
+        {
+          "id": "unit-7",
+          "name": "قميص قطني",
+          "size": "36–48",
+          "status": "available"
+        },
+        {
+          "id": "unit-8",
+          "name": "بنطال خفيف",
+          "size": "36–48",
+          "status": "awaiting_care"
+        },
+        {
+          "id": "unit-9",
+          "name": "سترة خفيفة",
+          "size": "24–36",
+          "status": "needs_repair"
+        }
+      ]
+    },
+    "subscriptions": [
+      {
+        "subscriptionId": "subscription-1",
+        "exchangeId": "exchange-1",
+        "nextBoxId": "box-2"
+      }
+    ],
+    "fulfillment": {
+      "boxes": [
+        {
+          "id": "box-1",
+          "subscriptionId": "subscription-1",
+          "size": "24–36",
+          "status": "delivered",
+          "deliveryDate": "2026-11-19"
+        },
+        {
+          "id": "box-2",
+          "subscriptionId": "subscription-1",
+          "size": "36–48",
+          "status": "awaiting_preparation",
+          "deliveryDate": "2026-11-29"
+        }
+      ],
+      "returns": [
+        {
+          "id": "return-1",
+          "source": "exchange",
+          "sourceId": "exchange-1",
+          "boxItemIds": [
+            "box-item-2",
+            "box-item-3",
+            "box-item-4",
+            "box-item-5"
+          ],
+          "dueDate": "2026-11-25",
+          "status": "overdue"
+        }
+      ]
+    },
+    "care": {
+      "queue": [
+        {
+          "id": "care-task-1",
+          "garmentUnitId": "unit-8",
+          "receivedAt": "2026-11-26T08:00:00+03:00",
+          "status": "awaiting_inspection"
+        },
+        {
+          "id": "care-task-2",
+          "garmentUnitId": "unit-9",
+          "receivedAt": "2026-11-24T10:00:00+03:00",
+          "status": "needs_repair",
+          "note": "زر بحاجة لتثبيت"
+        }
+      ],
+      "completedEventIds": [
+        "care-1",
+        "care-2"
+      ]
+    },
+    "rentals": {
+      "bookingIds": [
+        "rental-1"
+      ],
+      "nextDeliveryDate": "2026-12-05",
+      "nextStep": "prepare_for_delivery"
+    },
+    "purchasesAndCredits": {
+      "keepPurchaseIds": [
+        "keep-1"
+      ],
+      "tradeInIds": [
+        "trade-1",
+        "trade-2"
+      ],
+      "creditEntryIds": [
+        "entry-3"
+      ]
+    },
+    "overview": {
+      "boxesToPrepare": 1,
+      "pendingExchanges": 1,
+      "overdueReturns": 1,
+      "unitsAwaitingCare": 1
+    }
+  }
 }
