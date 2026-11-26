@@ -1,4 +1,5 @@
 import { NavLink } from "react-router";
+import { getDashboardSectionUrl } from "../dashboard-sections";
 import { useSidebar } from "../hooks/sidebar-context.js";
 import { IconCirclePlusFilled, IconMail } from "@tabler/icons-react";
 import { Button } from "@/features/dashboard/ui/button";
@@ -39,15 +40,15 @@ export function NavMain({ items }) {
         </SidebarMenu>
         <SidebarMenu>
           {items.map((item) => (
-            <SidebarMenuItem key={item.title}>
-              {item.url !== "#" ? (
+            <SidebarMenuItem key={item.path}>
+              {item.Component ? (
                 <SidebarMenuButton
                   asChild
                   tooltip={item.title}
                   className="min-h-11"
                 >
                   <NavLink
-                    to={item.url}
+                    to={getDashboardSectionUrl(item.path)}
                     end
                     lang="ar"
                     onClick={() => {
@@ -60,7 +61,11 @@ export function NavMain({ items }) {
                   </NavLink>
                 </SidebarMenuButton>
               ) : (
-                <SidebarMenuButton tooltip={item.title} disabled>
+                <SidebarMenuButton
+                  tooltip={item.title}
+                  disabled
+                  className="min-h-11"
+                >
                   {item.icon && <item.icon />}
                   <span>{item.title}</span>
                 </SidebarMenuButton>
