@@ -1,4 +1,5 @@
 @import "tailwindcss";
+<<<<<<< Updated upstream
 @import "./styles/theme.css";
 
 @layer base {
@@ -10,3 +11,7 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 }
+=======
+@import "tw-animate-css";
+@import "./features/dashboard/dashboard.css";
+>>>>>>> Stashed changes
