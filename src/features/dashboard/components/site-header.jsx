@@ -7,9 +7,9 @@ export function SiteHeader({ title }) {
         href="#dashboard-main"
         className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:rounded-md focus:bg-card focus:p-2"
       >
-        Skip to dashboard content
+        تخطّي إلى محتوى لوحة الإدارة
       </a>
-      <SidebarTrigger className="size-11" />
+      <SidebarTrigger className="order-last size-11" />
       <span
         className="min-w-0 flex-1 text-label text-muted-foreground"
         lang="ar"

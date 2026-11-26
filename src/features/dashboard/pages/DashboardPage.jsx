@@ -20,7 +20,7 @@ export default function DashboardPage() {
 
   return (
     <SidebarProvider
-      className="loopy-dashboard"
+      className="loopy-dashboard md:flex-row-reverse"
       style={{ "--sidebar-width": "15rem" }}
     >
       <AppSidebar />

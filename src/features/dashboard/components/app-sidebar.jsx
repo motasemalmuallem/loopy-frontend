@@ -11,6 +11,7 @@ import {
   IconHelp,
   IconInnerShadowTop,
   IconListDetails,
+  IconPackage,
   IconReport,
   IconSearch,
   IconSettings,
@@ -31,7 +32,7 @@ import {
 } from "@/features/dashboard/ui/sidebar";
 const data = {
   user: {
-    name: "shadcn",
+    name: "حساب الإدارة",
     email: "m@example.com",
     avatar: "/avatars/shadcn.jpg",
   },
@@ -42,22 +43,32 @@ const data = {
       icon: IconDashboard,
     },
     {
+      title: "المخزون وقطع الملابس",
+      url: "#",
+      icon: IconPackage,
+    },
+    {
       title: "الاشتراكات وتبديل المقاسات",
       url: "/dashboard/subscriptions",
       icon: IconListDetails,
     },
     {
-      title: "Analytics",
+      title: "دورة القطع",
+      url: "#",
+      icon: IconListDetails,
+    },
+    {
+      title: "التحليلات",
       url: "#",
       icon: IconChartBar,
     },
     {
-      title: "Projects",
+      title: "المشاريع",
       url: "#",
       icon: IconFolder,
     },
     {
-      title: "Team",
+      title: "الفريق",
       url: "#",
       icon: IconUsers,
     },
@@ -112,34 +123,34 @@ const data = {
   ],
   navSecondary: [
     {
-      title: "Settings",
+      title: "الإعدادات",
       url: "#",
       icon: IconSettings,
     },
     {
-      title: "Get Help",
+      title: "المساعدة",
       url: "#",
       icon: IconHelp,
     },
     {
-      title: "Search",
+      title: "البحث",
       url: "#",
       icon: IconSearch,
     },
   ],
   documents: [
     {
-      name: "Data Library",
+      name: "مكتبة البيانات",
       url: "#",
       icon: IconDatabase,
     },
     {
-      name: "Reports",
+      name: "التقارير",
       url: "#",
       icon: IconReport,
     },
     {
-      name: "Word Assistant",
+      name: "مساعد المستندات",
       url: "#",
       icon: IconFileWord,
     },
@@ -147,8 +158,14 @@ const data = {
 };
 export function AppSidebar({ ...props }) {
   return (
-    <Sidebar collapsible="offcanvas" {...props}>
-      <SidebarHeader>
+    <Sidebar
+      side="right"
+      dir="rtl"
+      lang="ar"
+      collapsible="offcanvas"
+      {...props}
+    >
+      <SidebarHeader className="[[data-mobile=true]_&]:pe-12">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
@@ -157,7 +174,7 @@ export function AppSidebar({ ...props }) {
             >
               <Link to="/">
                 <IconInnerShadowTop className="size-5!" />
-                <span className="text-base font-semibold">Loopie</span>
+                <span className="text-base font-semibold">لوبي</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>

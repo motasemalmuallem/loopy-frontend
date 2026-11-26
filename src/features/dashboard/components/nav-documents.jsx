@@ -24,7 +24,7 @@ export function NavDocuments({ items }) {
   const { isMobile } = useSidebar();
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Documents</SidebarGroupLabel>
+      <SidebarGroupLabel>المستندات</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => (
           <SidebarMenuItem key={item.name}>
@@ -41,12 +41,12 @@ export function NavDocuments({ items }) {
                   className="rounded-sm data-[state=open]:bg-accent"
                 >
                   <IconDots />
-                  <span className="sr-only">More</span>
+                  <span className="sr-only">خيارات المستند</span>
                 </SidebarMenuAction>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 className="w-24 rounded-lg"
-                side={isMobile ? "bottom" : "right"}
+                side={isMobile ? "bottom" : "left"}
                 align={isMobile ? "end" : "start"}
               >
                 <DropdownMenuItem>
@@ -69,7 +69,7 @@ export function NavDocuments({ items }) {
         <SidebarMenuItem>
           <SidebarMenuButton className="text-sidebar-foreground/70">
             <IconDots className="text-sidebar-foreground/70" />
-            <span>More</span>
+            <span>المزيد</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
