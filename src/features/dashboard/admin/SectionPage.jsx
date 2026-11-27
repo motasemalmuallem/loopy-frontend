@@ -6,17 +6,21 @@ import { PageHeader } from "../ui/page-header";
 import { Reports } from "./Reports";
 import { Records } from "./Records";
 import { Settings } from "./Settings";
+
 const OrdersPage = lazy(() =>
   import("@/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
     default: OrdersPage,
   })),
 );
+
 export default function SectionPage({ section }) {
   const meta = dashboardSections.find((s) => s.path === section);
   const isUsers = section === "users";
+  const isOrders = section === "orders";
   const sharedHeader = isUsers || section === "services";
+
   return (
-    <PageFrame className={sharedHeader ? undefined : "gap-5"}>
+    <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
       {sharedHeader ? (
         <PageHeader
           divided
@@ -27,12 +31,13 @@ export default function SectionPage({ section }) {
           icon={isUsers ? Users : meta.icon}
           breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         />
-      ) : (
+      ) : !isOrders ? (
         <div>
           <h1 className="text-heading-lg text-primary">{meta.title}</h1>
           <p className="mt-1 text-muted-foreground">{meta.description}</p>
         </div>
-      )}
+      ) : null}
+
       {section === "settings" ? (
         <Settings />
       ) : section === "" || section === "analytics" ? (

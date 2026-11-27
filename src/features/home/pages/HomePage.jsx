@@ -1,22 +1,63 @@
 import { motion } from "motion/react";
 import { Link } from "react-router";
+import { getRoleLabel } from "@/features/auth/authRoles.js";
+import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
+import { useAuthStore } from "@/features/auth/authStore.js";
+import "@/features/auth/pages/SignInPage.css";
 
 export default function HomePage() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const user = useAuthStore((state) => state.user);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-gray-100">
-      <motion.h1
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="text-5xl font-bold text-purple-600"
-      >
-        أهلاً بك في لوبي
-      </motion.h1>
-      <Link
-        to="/admin"
-        className="rounded-md bg-purple-600 px-4 py-2 font-medium text-white hover:bg-purple-700"
-      >
-        لوحة الإدارة
-      </Link>
+    <main className="min-h-screen bg-background text-foreground">
+      <header className="home-header">
+        <Link className="home-wordmark" to="/">
+          loopy.
+        </Link>
+        <nav className="home-auth-actions" aria-label="الحساب">
+          {accessToken ? (
+            <>
+              {user?.fullName && (
+                <span>
+                  {user.fullName} · {getRoleLabel(user.role)}
+                </span>
+              )}
+              <Link className="home-auth-link" to="/account">
+                حسابي
+              </Link>
+              {user?.role === "admin" && (
+                <Link className="home-auth-link" to="/admin">
+                  الإدارة
+                </Link>
+              )}
+              <SignOutButton />
+            </>
+          ) : (
+            <>
+              <Link className="home-auth-link" to="/sign-in">
+                تسجيل الدخول
+              </Link>
+              <Link className="home-auth-link" to="/register">
+                إنشاء حساب
+              </Link>
+            </>
+          )}
+        </nav>
+      </header>
+      <section className="home-content">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+        >
+          <p>اختيارات مميزة للعائلات في كل مراحل النمو</p>
+          <h1>أهلاً بك في لوبي</h1>
+        </motion.div>
+        <Link className="home-auth-link" to="/admin">
+          لوحة الإدارة
+        </Link>
+      </section>
     </main>
   );
 }
