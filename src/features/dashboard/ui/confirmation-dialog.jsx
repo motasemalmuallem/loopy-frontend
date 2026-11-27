@@ -9,6 +9,7 @@ export function ConfirmationDialog({
   title,
   description,
   onConfirm,
+  pending = false,
   confirmLabel = "تأكيد",
   cancelLabel = "إلغاء",
   variant = "destructive",
@@ -31,10 +32,12 @@ export function ConfirmationDialog({
           </Primitive.Description>
           <DialogFooter>
             <Primitive.Cancel asChild>
-              <Button variant="outline">{cancelLabel}</Button>
+              <Button variant="outline" disabled={pending}>
+                {cancelLabel}
+              </Button>
             </Primitive.Cancel>
             <Primitive.Action asChild>
-              <Button variant={variant} onClick={onConfirm}>
+              <Button variant={variant} loading={pending} onClick={onConfirm}>
                 {confirmLabel}
               </Button>
             </Primitive.Action>
