@@ -219,15 +219,13 @@ export function RecordTable({
   tab,
   userActions = false,
   compact = userActions,
+  label = userActions ? "المستخدمون" : "السجلات",
 }) {
   if (!rows.length) return <EmptyState title="لا توجد سجلات مطابقة" />;
   const columns = Object.keys(rows[0].fields);
   const ListTable = compact ? RecordListTable : Table;
   return (
-    <ListTable
-      scrollLabel={userActions ? "تمرير جدول المستخدمين" : "تمرير السجلات"}
-      aria-label={userActions ? "المستخدمون" : "السجلات"}
-    >
+    <ListTable scrollLabel={`تمرير جدول ${label}`} aria-label={label}>
       <TableHeader>
         <TableRow>
           {["المرجع", ...columns, compact ? "الإجراءات" : "التفاصيل"].map(

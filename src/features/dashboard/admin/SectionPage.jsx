@@ -5,6 +5,7 @@ import { PageFrame } from "../ui/page-frame";
 import { PageHeader } from "../ui/page-header";
 import { Reports } from "./Reports";
 import { Records } from "./Records";
+import { OverviewReports } from "../features/overview/OverviewReports";
 import SettingsPage from "../features/settings/pages/SettingsPage";
 
 const OrdersPage = lazy(() =>
@@ -18,7 +19,7 @@ export default function SectionPage({ section }) {
   const meta = dashboardSections.find((s) => s.path === section);
   const isUsers = section === "users";
   const isOrders = section === "orders";
-  const sharedHeader = isUsers || section === "services";
+  const sharedHeader = isUsers || section === "services" || section === "";
 
   return (
     <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
@@ -30,7 +31,9 @@ export default function SectionPage({ section }) {
             isUsers ? "إدارة الحسابات وملفات البائعين." : meta.description
           }
           icon={isUsers ? Users : meta.icon}
-          breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
+          breadcrumbs={
+            section ? [{ label: "لوحة الإدارة", to: "/admin" }] : undefined
+          }
         />
       ) : !isOrders ? (
         <div>
@@ -39,8 +42,10 @@ export default function SectionPage({ section }) {
         </div>
       ) : null}
 
-      {section === "" || section === "analytics" ? (
-        <Reports analytics={section === "analytics"} />
+      {section === "" ? (
+        <OverviewReports />
+      ) : section === "analytics" ? (
+        <Reports analytics />
       ) : section === "orders" ? (
         <Suspense
           fallback={
