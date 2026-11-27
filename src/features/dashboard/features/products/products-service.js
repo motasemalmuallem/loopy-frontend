@@ -248,3 +248,11 @@ export async function changeProduct({ id, action, value }) {
       });
   } else record(updated, action);
 }
+
+export function reviewProducts() {
+  requireAdmin();
+  return [...products.values()].filter((product) =>
+    product.status === "pending" ||
+    activity.get(product.id)?.some(({ type }) => ["approve", "reject"].includes(type))
+  );
+}

@@ -20,6 +20,9 @@ const DashboardLayout = lazy(
 const SectionPage = lazy(
   () => import("@/features/dashboard/admin/SectionPage.jsx"),
 );
+const Notifications = lazy(
+  () => import("@/features/dashboard/features/notifications/pages/NotificationsPage"),
+);
 const Products = lazy(
   () => import("@/features/dashboard/features/products/ProductsPage.jsx"),
 );
@@ -27,7 +30,8 @@ const Inventory = lazy(
   () => import("@/features/dashboard/features/inventory/InventoryPage.jsx"),
 );
 const Subscriptions = lazy(
-  () => import("@/features/dashboard/features/subscriptions/SubscriptionsPage.jsx"),
+  () =>
+    import("@/features/dashboard/features/subscriptions/SubscriptionsPage.jsx"),
 );
 const DashboardUIShowcase = import.meta.env.DEV
   ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase"))
@@ -87,7 +91,9 @@ export default function AppRoutes() {
                 index={!path}
                 path={path || undefined}
                 element={
-                  path === "products" ? (
+                  path === "notifications" ? (
+                    <Notifications />
+                  ) : path === "products" ? (
                     <Products />
                   ) : (
                     <SectionPage section={path} />
@@ -103,10 +109,7 @@ export default function AppRoutes() {
             <Route path="subscriptions" element={<Subscriptions />} />
           </Route>
           {DashboardUIShowcase && (
-            <Route
-              path="/dev/dashboard-ui"
-              element={<DashboardUIShowcase />}
-            />
+            <Route path="/dev/dashboard-ui" element={<DashboardUIShowcase />} />
           )}
         </Route>
         <Route path="*" element={<NotFoundPage />} />

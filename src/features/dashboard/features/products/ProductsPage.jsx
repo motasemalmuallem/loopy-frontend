@@ -1,4 +1,4 @@
-﻿import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import {
@@ -90,7 +90,7 @@ export default function ProductsPage() {
   });
   const mutation = useMutation({
     mutationFn: ({ type, payload }) => commands[type](payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: scope }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
   const update = useCallback(
     (key, value, replace = false) => {
