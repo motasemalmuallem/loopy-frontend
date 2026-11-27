@@ -1,5 +1,10 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
+import LoginPage from "@/features/auth/pages/LoginPage.jsx";
+import AdminPage from "@/features/auth/pages/AdminPage.jsx";
+import ProfilePage from "@/features/auth/pages/ProfilePage.jsx";
+import RegisterPage from "@/features/auth/pages/RegisterPage.jsx";
+import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import {
   dashboardPath,
@@ -47,6 +52,24 @@ export default function AppRoutes() {
           }
         />
       )}
+      <Route path="/sign-in" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route
+        path="/account"
+        element={
+          <AuthGuard>
+            <ProfilePage />
+          </AuthGuard>
+        }
+      />
+      <Route
+        path="/admin"
+        element={
+          <AuthGuard roles={["admin"]}>
+            <AdminPage />
+          </AuthGuard>
+        }
+      />
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
