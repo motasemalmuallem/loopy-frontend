@@ -36,10 +36,10 @@ src/
 │   └── ...                    # other existing storefront/
 ```
 
-Use the same internal structure for admin features, for example:
+Use the same internal structure for dashboard features, for example:
 
 ```text
-features/admin/notifications/
+features/dashboard/notifications/
 ├── pages/
 │   └── NotificationsPage.tsx
 ├── components/
