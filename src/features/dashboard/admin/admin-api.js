@@ -558,23 +558,6 @@ export async function perform({ tab, id, action, value }) {
   if (["care", "deliver", "exchange"].includes(action))
     useInventoryStore.getState().refresh();
 }
-export async function settings() {
-  requireAdmin();
-  return {
-    sizes: [...new Set(db.plans.flatMap((p) => p.sizes))],
-    plans: db.plans.map((p) => [
-      p.name,
-      pounds(p.monthlyPrice),
-      number(p.pieceCount) + " قطع",
-      p.sizes.join("، "),
-    ]),
-    styles: db.rentals.occasionStyles.map((s) => [
-      s.name,
-      pounds(s.dailyPrice),
-    ]),
-  };
-}
-
 /** @param {ServiceTab} key */
 export function operationRows(key) {
   requireAdmin();
