@@ -1,3 +1,4 @@
+import { useNotifications } from "@/features/dashboard/features/notifications/hooks/use-notifications";
 import { getDashboardDirection } from "../dashboard-sections";
 import { Link } from "react-router";
 import { Bell, Moon, Sun, UserRound } from "lucide-react";
@@ -15,6 +16,8 @@ import {
 export function SiteHeader({ title, dark, onTheme }) {
   const client = useQueryClient(),
     { account } = useSession();
+  const unread =
+    useNotifications().data?.filter((row) => !row.read).length ?? 0;
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:px-6">
       <a href="#dashboard-main" className="sr-only focus:not-sr-only">
@@ -23,9 +26,20 @@ export function SiteHeader({ title, dark, onTheme }) {
       <SidebarTrigger className="size-10" />
       <span className="me-auto text-label">{title}</span>
       <Badge variant="warning">بيانات تجريبية</Badge>
-      <Button asChild variant="ghost" size="icon">
+      <Button
+        asChild
+        variant="ghost"
+        size="icon"
+        className="w-auto min-w-9 px-2"
+      >
         <Link aria-label="الإشعارات والمهام" to="/admin/notifications">
           <Bell />
+          {unread > 0 && (
+            <Badge variant="secondary">
+              {new Intl.NumberFormat("ar-SY").format(unread)}
+              <span className="sr-only"> غير مقروءة</span>
+            </Badge>
+          )}
         </Link>
       </Button>
       <Button

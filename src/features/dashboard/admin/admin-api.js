@@ -568,3 +568,9 @@ export async function settings() {
     ]),
   };
 }
+
+/** @param {ServiceTab} key */
+export function operationRows(key) {
+  requireAdmin();
+  return serviceRows(key);
+}
