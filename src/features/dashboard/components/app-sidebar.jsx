@@ -1,99 +1,38 @@
 import { Link } from "react-router";
-import {
-  IconDatabase,
-  IconFileWord,
-  IconHelp,
-  IconInnerShadowTop,
-  IconReport,
-  IconSearch,
-  IconSettings,
-} from "@tabler/icons-react";
-import { NavDocuments } from "@/features/dashboard/components/nav-documents";
+import { Store } from "lucide-react";
+import logo from "@/assets/images/admin/loopie-logo.png";
 import { dashboardSections } from "../dashboard-sections";
-import { NavMain } from "@/features/dashboard/components/nav-main";
-import { NavSecondary } from "@/features/dashboard/components/nav-secondary";
-import { NavUser } from "@/features/dashboard/components/nav-user";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-} from "@/features/dashboard/ui/sidebar";
-const data = {
-  user: {
-    name: "حساب الإدارة",
-    email: "m@example.com",
-    avatar: "/avatars/shadcn.jpg",
-  },
-  navSecondary: [
-    {
-      title: "الإعدادات",
-      url: "#",
-      icon: IconSettings,
-    },
-    {
-      title: "المساعدة",
-      url: "#",
-      icon: IconHelp,
-    },
-    {
-      title: "البحث",
-      url: "#",
-      icon: IconSearch,
-    },
-  ],
-  documents: [
-    {
-      name: "مكتبة البيانات",
-      url: "#",
-      icon: IconDatabase,
-    },
-    {
-      name: "التقارير",
-      url: "#",
-      icon: IconReport,
-    },
-    {
-      name: "مساعد المستندات",
-      url: "#",
-      icon: IconFileWord,
-    },
-  ],
-};
-export function AppSidebar({ ...props }) {
+} from "../ui/sidebar";
+import { NavMain } from "./nav-main";
+export function AppSidebar({ side = "right", ...props }) {
   return (
-    <Sidebar
-      side="right"
-      dir="rtl"
-      lang="ar"
-      collapsible="offcanvas"
-      {...props}
-    >
-      <SidebarHeader className="[[data-mobile=true]_&]:pe-12">
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              asChild
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
-            >
-              <Link to="/">
-                <IconInnerShadowTop className="size-5!" />
-                <span className="text-base font-semibold">لوبي</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
+    <Sidebar side={side} {...props}>
+      <SidebarHeader className="border-b p-4">
+        <Link
+          to="/admin"
+          aria-label="لوبي، لوحة الإدارة"
+          className="flex items-center gap-3"
+        >
+          <img src={logo} alt="لوبي" className="h-9 w-20 object-contain" />
+          <span className="border-s ps-3 text-caption">لوحة الإدارة</span>
+        </Link>
       </SidebarHeader>
       <SidebarContent>
         <NavMain items={dashboardSections} />
-        <NavDocuments items={data.documents} />
-        <NavSecondary items={data.navSecondary} className="mt-auto" />
       </SidebarContent>
-      <SidebarFooter>
-        <NavUser user={data.user} />
+      <SidebarFooter className="border-t p-4">
+        <Link
+          className="flex min-h-10 items-center gap-2 text-label text-primary"
+          to="/"
+        >
+          <Store size={18} />
+          العودة إلى المتجر
+        </Link>
       </SidebarFooter>
     </Sidebar>
   );

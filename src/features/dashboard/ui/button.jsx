@@ -3,11 +3,12 @@ import { cn } from "@/features/dashboard/lib/cn.js";
 import { Slot } from "radix-ui";
 import { Spinner } from "./spinner";
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-button whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-button whitespace-nowrap transition-[background-color,border-color,box-shadow,translate] enabled:cursor-pointer enabled:active:translate-y-px motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
+        default:
+          "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:shadow-sm",
         destructive:
           "bg-destructive text-error-foreground hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:focus-visible:ring-destructive/40",
         outline:
@@ -41,6 +42,7 @@ function Button({
   size = "default",
   asChild = false,
   loading = false,
+  icon: Icon,
   disabled,
   children,
   ...props
@@ -64,9 +66,9 @@ function Button({
         "aria-busy": loading || props["aria-busy"],
       })}
     >
-      {!asChild && loading ? (
+      {!asChild ? (
         <>
-          <Spinner />
+          {loading ? <Spinner /> : Icon && <Icon aria-hidden="true" />}
           {children}
         </>
       ) : (

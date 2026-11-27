@@ -8,7 +8,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/features/dashboard/ui/card";
-export function SectionCards() {
+export function SectionCards({ metrics } = {}) {
+  if (metrics)
+    return (
+      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {metrics.map(({ label, value, note }) => (
+          <Card key={label} className="min-w-0 gap-2 px-4">
+            <dt className="text-label text-muted-foreground">{label}</dt>
+            <dd className="text-heading-lg tabular-nums text-primary">
+              {value}
+            </dd>
+            {note && (
+              <dd className="text-caption text-muted-foreground">{note}</dd>
+            )}
+          </Card>
+        ))}
+      </dl>
+    );
   return (
     <div className="grid grid-cols-1 gap-3 @lg/main:grid-cols-2 @5xl/main:grid-cols-4">
       <Card className="@container/card min-w-0 gap-4 py-4 shadow-none">

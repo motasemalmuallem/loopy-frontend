@@ -1,76 +1,116 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 import AdminPage from "@/features/auth/pages/AdminPage.jsx";
 import ProfilePage from "@/features/auth/pages/ProfilePage.jsx";
 import RegisterPage from "@/features/auth/pages/RegisterPage.jsx";
 import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
+import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import {
   dashboardPath,
   dashboardSections,
 } from "@/features/dashboard/dashboard-sections";
+import { Login, RequireAdmin } from "@/features/dashboard/admin/Access";
 import NotFoundPage from "./NotFoundPage.jsx";
 
 const DashboardLayout = lazy(
   () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
 );
+const SectionPage = lazy(
+  () => import("@/features/dashboard/admin/SectionPage.jsx"),
+);
+const Products = lazy(
+  () => import("@/features/dashboard/features/products/ProductsPage.jsx"),
+);
+const Inventory = lazy(
+  () => import("@/features/dashboard/features/inventory/InventoryPage.jsx"),
+);
+const Subscriptions = lazy(
+  () => import("@/features/dashboard/features/subscriptions/SubscriptionsPage.jsx"),
+);
 const DashboardUIShowcase = import.meta.env.DEV
-  ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase.jsx"))
+  ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase"))
   : null;
+
+function AdminAccess() {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isRestoring = useAuthStore((state) => state.isRestoring);
+
+  if (isRestoring) {
+    return <p role="status">جارٍ التحقق من الجلسة...</p>;
+  }
+  if (accessToken) {
+    return (
+      <AuthGuard roles={["admin"]}>
+        <Outlet />
+      </AuthGuard>
+    );
+  }
+  return <RequireAdmin />;
+}
+
+function LegacyDashboard() {
+  const location = useLocation();
+  return <Navigate replace to={"/admin" + location.search} />;
+}
 
 export default function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route
-        path={dashboardPath}
-        element={
-          <Suspense fallback={<p role="status">Loading dashboard…</p>}>
-            <DashboardLayout />
-          </Suspense>
-        }
-      >
-        {dashboardSections.map(({ path, Component }) =>
-          Component ? (
-            <Route
-              key={path}
-              index={!path}
-              path={path || undefined}
-              element={<Component />}
-            />
-          ) : null,
-        )}
-      </Route>
-      {DashboardUIShowcase && (
+    <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/sign-in" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route
-          path="/dev/dashboard-ui"
+          path="/account"
           element={
-            <Suspense fallback={<p role="status">جارٍ تحميل المعاينة…</p>}>
-              <DashboardUIShowcase />
-            </Suspense>
+            <AuthGuard>
+              <ProfilePage />
+            </AuthGuard>
           }
         />
-      )}
-      <Route path="/sign-in" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route
-        path="/account"
-        element={
-          <AuthGuard>
-            <ProfilePage />
-          </AuthGuard>
-        }
-      />
-      <Route
-        path="/admin"
-        element={
-          <AuthGuard roles={["admin"]}>
-            <AdminPage />
-          </AuthGuard>
-        }
-      />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route
+          path="/account/admin"
+          element={
+            <AuthGuard roles={["admin"]}>
+              <AdminPage />
+            </AuthGuard>
+          }
+        />
+        <Route element={<AdminAccess />}>
+          <Route path={dashboardPath} element={<DashboardLayout />}>
+            {dashboardSections.map(({ path }) => (
+              <Route
+                key={path}
+                index={!path}
+                path={path || undefined}
+                element={
+                  path === "products" ? (
+                    <Products />
+                  ) : (
+                    <SectionPage section={path} />
+                  )
+                }
+              />
+            ))}
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          <Route path="/dashboard" element={<DashboardLayout />}>
+            <Route index element={<LegacyDashboard />} />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="subscriptions" element={<Subscriptions />} />
+          </Route>
+          {DashboardUIShowcase && (
+            <Route
+              path="/dev/dashboard-ui"
+              element={<DashboardUIShowcase />}
+            />
+          )}
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }

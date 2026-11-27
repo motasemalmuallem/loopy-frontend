@@ -1,29 +1,57 @@
-import { SidebarTrigger } from "@/features/dashboard/ui/sidebar";
-
-export function SiteHeader({ title }) {
+import { getDashboardDirection } from "../dashboard-sections";
+import { Link } from "react-router";
+import { Bell, Moon, Sun, UserRound } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { logout, useSession } from "../admin/session";
+import { SidebarTrigger } from "../ui/sidebar";
+import { Badge } from "../ui/badge";
+import { Button } from "../ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "../ui/dropdown-menu";
+export function SiteHeader({ title, dark, onTheme }) {
+  const client = useQueryClient(),
+    { account } = useSession();
   return (
-    <header className="flex min-h-14 flex-wrap items-center gap-3 border-b bg-card px-4 py-2 sm:px-6">
-      <a
-        href="#dashboard-main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-30 focus:rounded-md focus:bg-card focus:p-2"
-      >
-        تخطّي إلى محتوى لوحة الإدارة
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:px-6">
+      <a href="#dashboard-main" className="sr-only focus:not-sr-only">
+        تخطّي إلى المحتوى
       </a>
-      <SidebarTrigger className="order-last size-11" />
-      <span
-        className="min-w-0 flex-1 text-label text-muted-foreground"
-        lang="ar"
+      <SidebarTrigger className="size-10" />
+      <span className="me-auto text-label">{title}</span>
+      <Badge variant="warning">بيانات تجريبية</Badge>
+      <Button asChild variant="ghost" size="icon">
+        <Link aria-label="الإشعارات والمهام" to="/admin/notifications">
+          <Bell />
+        </Link>
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="تبديل المظهر"
+        aria-pressed={dark}
+        onClick={onTheme}
       >
-        {title}
-      </span>
-      <a
-        href="https://github.com/shadcn-ui/ui/tree/main/apps/v4/app/(examples)/dashboard"
-        rel="noopener noreferrer"
-        target="_blank"
-        className="inline-flex min-h-11 items-center rounded-md px-2 text-caption text-muted-foreground hover:bg-muted hover:text-foreground"
-      >
-        Template source
-      </a>
+        {dark ? <Sun /> : <Moon />}
+      </Button>
+      <DropdownMenu dir={getDashboardDirection()}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" size="icon" aria-label={account.name}>
+            <UserRound />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem asChild>
+            <Link to="/admin/settings?tab=security">حساب الإدارة</Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => logout(client)}>
+            تسجيل الخروج
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </header>
   );
 }

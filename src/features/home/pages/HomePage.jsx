@@ -52,10 +52,10 @@ export default function HomePage() {
           transition={{ duration: 0.45 }}
         >
           <p>اختيارات مميزة للعائلات في كل مراحل النمو</p>
-          <h1>مرحباً بكم في لوبي</h1>
+          <h1>أهلاً بك في لوبي</h1>
         </motion.div>
-        <Link className="home-auth-link" to="/dashboard">
-          Open dashboard
+        <Link className="home-auth-link" to="/admin">
+          لوحة الإدارة
         </Link>
       </section>
     </main>
