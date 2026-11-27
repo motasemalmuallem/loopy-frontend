@@ -407,7 +407,7 @@ export async function report(days = 30) {
 }
 /** @param {"orders"|"products"|"users"|"services"|"notifications"} section
  * @param {URLSearchParams} params
- * @returns {Promise<{rows:AdminRow[],total:number,page:number,pages:number,size:number,hasDates:boolean,tabCounts:Record<string,number>,taskCounts:{key:string,label:string,count:number}[],filters:Record<string,string[]>,userSummary?:{accounts:number,admins:number,sellers:number}}>} */
+ * @returns {Promise<{rows:AdminRow[],total:number,page:number,pages:number,size:number,hasDates:boolean,tabCounts:Record<string,number>,taskCounts:{key:string,label:string,count:number}[],filters:Record<string,string[]>,attentionCount?:number,userSummary?:{accounts:number,admins:number,sellers:number}}>} */
 export async function listRecords(section, params) {
   requireAdmin();
   const tab = Object.hasOwn(serviceTabs, params.get("tab"))
@@ -452,7 +452,10 @@ export async function listRecords(section, params) {
           (!until || r.dateKey?.slice(0, 10) <= until))) &&
       keys.every((k) => !params.get(k) || params.get(k) === r.fields[k]),
   );
-  const size = section === "users" ? getTablePageSize(params.get("size")) : 5;
+  const size =
+    section === "users" || section === "services"
+      ? getTablePageSize(params.get("size"))
+      : 5;
   const pages = Math.ceil(rows.length / size),
     page = Math.max(1, Math.min(pages, parseInt(params.get("page")) || 1));
   return {
@@ -462,6 +465,9 @@ export async function listRecords(section, params) {
       return result;
     }),
     total: rows.length,
+    ...(section === "services" && {
+      attentionCount: source.filter((row) => row.attention).length,
+    }),
     ...(section === "users" && {
       userSummary: {
         accounts: source.length,

@@ -17,15 +17,18 @@ export default function SectionPage({ section }) {
   const meta = dashboardSections.find((s) => s.path === section);
   const isUsers = section === "users";
   const isOrders = section === "orders";
+  const sharedHeader = isUsers || section === "services";
 
   return (
-    <PageFrame className={isUsers || isOrders ? undefined : "gap-5"}>
-      {isUsers ? (
+    <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
+      {sharedHeader ? (
         <PageHeader
           divided
           title={meta.title}
-          description="إدارة الحسابات وملفات البائعين."
-          icon={Users}
+          description={
+            isUsers ? "إدارة الحسابات وملفات البائعين." : meta.description
+          }
+          icon={isUsers ? Users : meta.icon}
           breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         />
       ) : !isOrders ? (
