@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { deliverBox } from "./fulfillment.js";
 
-let server, api, session;
+let server, api, analytics, session;
 before(async () => {
   const storage = new Map();
   Object.defineProperty(globalThis, "sessionStorage", {
@@ -24,6 +24,9 @@ before(async () => {
   api = await server.ssrLoadModule(
     "/src/features/dashboard/admin/admin-api.js",
   );
+  analytics = await server.ssrLoadModule(
+    "/src/features/dashboard/admin/analytics-service.js",
+  );
 });
 after(async () => {
   await server?.close();
@@ -33,6 +36,10 @@ test("read and command access requires an admin, regardless of store ownership",
   for (const id of [null, "user-1", "user-3"]) {
     if (id) session.enterDemo(id);
     await assert.rejects(api.report(), /صلاحية/);
+    await assert.rejects(
+      analytics.fetchAnalyticsReport(analyticsFilters()),
+      /صلاحية/,
+    );
     await assert.rejects(
       api.perform({ tab: "care", id: "unit-8", action: "care", value: "فحص" }),
       /صلاحية/,
@@ -63,6 +70,252 @@ test("reports, pagination, masked search and task filters use source records", a
     (await query("notifications")).total >
       (await query("notifications", { view: "pending" })).total,
   );
+});
+function analyticsSource(overrides = {}) {
+  return {
+    asOf: "2024-02-29",
+    orders: [],
+    users: [],
+    subscriptions: [],
+    exchanges: [],
+    rentals: [],
+    trades: [],
+    ...overrides,
+  };
+}
+function analyticsFilters(overrides = {}) {
+  return {
+    period: "custom",
+    from: "2024-02-26",
+    to: "2024-02-29",
+    granularity: "week",
+    ...overrides,
+  };
+}
+test("analytics validates calendar dates and canonicalizes filter params", () => {
+  assert(analytics.isValidDateKey("2024-02-29"));
+  assert(!analytics.isValidDateKey("2024-02-30"));
+  assert(!analytics.isValidDateKey("2023-02-29"));
+  const normalized = analytics.normalizeAnalyticsSearchParams(
+    new URLSearchParams(
+      "days=custom&from=2024-02-30&to=2024-02-29&group=invalid",
+    ),
+  );
+  assert.equal(normalized.get("days"), "custom");
+  assert.equal(normalized.get("from"), null);
+  assert.equal(normalized.get("to"), "2024-02-29");
+  assert.equal(normalized.get("group"), null);
+  assert.equal(
+    analytics.validateAnalyticsRange(analyticsFilters({ from: "2024-02-30" }))
+      .valid,
+    false,
+  );
+  assert.equal(
+    analytics.validateAnalyticsRange(
+      analyticsFilters({ from: "2024-02-29", to: "2024-02-01" }),
+    ).valid,
+    false,
+  );
+  assert.equal(
+    analytics.validateAnalyticsRange(
+      analyticsFilters({ from: "2023-02-28", to: "2024-02-29" }),
+    ).valid,
+    false,
+  );
+});
+test("analytics URL updates preserve state and reset pagination on every filter", () => {
+  const next = analytics.updateAnalyticsSearchParams(
+    new URLSearchParams(
+      "days=custom&from=2024-02-01&to=2024-02-29&group=week&page=4&cursor=abc&tab=orders",
+    ),
+    "group",
+    "month",
+  );
+  assert.equal(next.get("group"), "month");
+  assert.equal(next.get("from"), "2024-02-01");
+  assert.equal(next.get("to"), "2024-02-29");
+  assert.equal(next.get("page"), null);
+  assert.equal(next.get("cursor"), null);
+  assert.equal(next.get("tab"), "orders");
+  const preset = analytics.updateAnalyticsSearchParams(next, "days", "7");
+  assert.equal(preset.get("days"), "7");
+  assert.equal(preset.get("from"), null);
+  assert.equal(preset.get("to"), null);
+  assert.equal(preset.get("group"), "month");
+});
+test("analytics fetch respects cancellation before reading demo data", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(
+    analytics.fetchAnalyticsReport(analyticsFilters(), {
+      signal: controller.signal,
+    }),
+    (error) => error.name === "AbortError",
+  );
+});
+test("analytics fails explicitly instead of substituting demo data when disabled", async () => {
+  await assert.rejects(
+    analytics.fetchAnalyticsReport(analyticsFilters(), {
+      demoDataEnabled: false,
+    }),
+    /لم يتم ربط واجهة التحليلات بالخادم/,
+  );
+});
+test("analytics counts unique orders by confirmation date and groups buckets", () => {
+  const firstOrder = {
+    id: "order-a",
+    status: "confirmed",
+    confirmedAt: "2024-02-26T08:00:00Z",
+    createdAt: "2030-01-01T10:00:00Z",
+    pointsSpent: 100,
+    items: [{ condition: "new", quantity: 1 }],
+  };
+  const result = analytics.buildAnalyticsReport(
+    analyticsSource({
+      orders: [
+        firstOrder,
+        { ...firstOrder, createdAt: "2024-02-26T08:00:00Z" },
+        {
+          id: "order-b",
+          status: "confirmed",
+          confirmedAt: "2024-02-29T10:00:00Z",
+          createdAt: "2024-03-01T10:00:00Z",
+          pointsSpent: 200,
+          items: [{ condition: "used", quantity: 2 }],
+        },
+        {
+          id: "order-c",
+          status: "confirmed",
+          confirmedAt: "2024-03-01T01:00:00Z",
+          pointsSpent: 300,
+          items: [{ condition: "new", quantity: 4 }],
+        },
+      ],
+      users: [
+        {
+          id: "user-1",
+          role: "user",
+          createdAt: "2024-02-29T10:00:00Z",
+        },
+        { id: "admin-demo", role: "admin" },
+      ],
+    }),
+    analyticsFilters(),
+  );
+  assert.equal(result.metrics.confirmedOrders.value, 2);
+  assert.equal(result.metrics.itemsSold.value, 3);
+  assert.equal(result.metrics.pointsSpent.value, 300);
+  assert.equal(result.metrics.newUsers.value, 1);
+  assert.deepEqual(result.conditionTotals, [
+    { condition: "new", value: 1 },
+    { condition: "used", value: 2 },
+  ]);
+  assert.deepEqual(result.series, [
+    {
+      date: "2024-02-26",
+      startDate: "2024-02-26",
+      endDate: "2024-02-29",
+      count: 2,
+    },
+  ]);
+
+  const monthly = analytics.buildAnalyticsReport(
+    analyticsSource({
+      orders: [
+        {
+          id: "month-order",
+          status: "confirmed",
+          confirmedAt: "2024-02-29T10:00:00Z",
+          pointsSpent: 20,
+          items: [{ condition: "new", quantity: 1 }],
+        },
+      ],
+    }),
+    analyticsFilters({ granularity: "month" }),
+  );
+  assert.deepEqual(monthly.series, [
+    {
+      date: "2024-02-26",
+      startDate: "2024-02-26",
+      endDate: "2024-02-29",
+      count: 1,
+    },
+  ]);
+});
+test("analytics distinguishes zero from unavailable dates and values", () => {
+  const empty = analytics.buildAnalyticsReport(
+    analyticsSource(),
+    analyticsFilters({ granularity: "day" }),
+  );
+  assert.equal(empty.metrics.confirmedOrders.value, 0);
+  assert.equal(empty.metrics.itemsSold.value, 0);
+  assert.equal(empty.metrics.pointsSpent.value, 0);
+  assert.equal(empty.metrics.newUsers.value, 0);
+  assert(empty.series.every((bucket) => bucket.count === 0));
+  assert(
+    empty.series.every(({ startDate, endDate }) =>
+      [startDate, endDate].every(analytics.isValidDateKey),
+    ),
+  );
+  assert.deepEqual(empty.conditionTotals, [
+    { condition: "new", value: 0 },
+    { condition: "used", value: 0 },
+  ]);
+
+  const missingConfirmationDate = analytics.buildAnalyticsReport(
+    analyticsSource({
+      orders: [
+        {
+          id: "order-undated",
+          status: "confirmed",
+          createdAt: "2024-02-28T10:00:00Z",
+          pointsSpent: 25,
+          items: [{ condition: "new", quantity: 1 }],
+        },
+      ],
+      users: [{ id: "user-1", role: "user" }],
+    }),
+    analyticsFilters(),
+  );
+  assert.equal(missingConfirmationDate.metrics.confirmedOrders.value, null);
+  assert.equal(missingConfirmationDate.metrics.pointsSpent.value, null);
+  assert.equal(missingConfirmationDate.series, null);
+  assert.match(missingConfirmationDate.metrics.newUsers.reason, /تسجيل/);
+
+  const malformedPoints = analytics.buildAnalyticsReport(
+    analyticsSource({
+      orders: [
+        {
+          id: "order-zero",
+          status: "confirmed",
+          confirmedAt: "2024-02-28T10:00:00Z",
+          pointsSpent: Number.NaN,
+          items: [{ condition: "new", quantity: 0 }],
+        },
+      ],
+    }),
+    analyticsFilters(),
+  );
+  assert.equal(malformedPoints.metrics.confirmedOrders.value, 1);
+  assert.equal(malformedPoints.metrics.pointsSpent.value, null);
+  assert.equal(malformedPoints.metrics.itemsSold.value, 0);
+
+  const unknownCondition = analytics.buildAnalyticsReport(
+    analyticsSource({
+      orders: [
+        {
+          id: "order-unknown-condition",
+          status: "confirmed",
+          confirmedAt: "2024-02-28T10:00:00Z",
+          pointsSpent: 12,
+          items: [{ condition: "unknown", quantity: 3 }],
+        },
+      ],
+    }),
+    analyticsFilters(),
+  );
+  assert.equal(unknownCondition.metrics.itemsSold.value, 3);
+  assert.equal(unknownCondition.conditionTotals, null);
 });
 test("invalid decisions retain the trade; acceptance and unit care apply once", async () => {
   session.enterDemo("admin-demo");

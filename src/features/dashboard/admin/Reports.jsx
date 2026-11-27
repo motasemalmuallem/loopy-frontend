@@ -8,9 +8,8 @@ import {
   YAxis,
   Tooltip,
 } from "recharts";
-import { Card, CardHeader, CardTitle, CardContent } from "../ui/card";
+import { ContentPanel, SummaryMetrics } from "../ui/page-layout";
 import { RecordTable, Filter, QueryState } from "./Records";
-import { SectionCards } from "../features/overview/section-cards";
 import { report, asOf, number, date } from "./admin-api";
 export function Reports({ analytics }) {
   const [params, setParams] = useSearchParams();
@@ -38,20 +37,22 @@ export function Reports({ analytics }) {
       ];
   return (
     <div className="grid min-w-0 grid-cols-1 gap-4">
-      <div className="flex flex-wrap items-end gap-4">
-        <Filter
-          label="الفترة"
-          value={String(days)}
-          onChange={(v) => setParams({ days: v })}
-          options={[
-            ["7", "آخر أسبوع"],
-            ["30", "آخر شهر"],
-            ["90", "آخر ثلاثة أشهر"],
-          ]}
-        />
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="w-full sm:w-48">
+          <Filter
+            label="الفترة"
+            value={String(days)}
+            onChange={(v) => setParams({ days: v })}
+            options={[
+              ["7", "آخر أسبوع"],
+              ["30", "آخر شهر"],
+              ["90", "آخر ثلاثة أشهر"],
+            ]}
+          />
+        </div>
         <span className="text-caption">حتى {date(asOf)}</span>
       </div>
-      <SectionCards
+      <SummaryMetrics
         metrics={metrics.map(([label, value]) => ({
           label,
           value: value == null ? "—" : number(value),
@@ -59,122 +60,106 @@ export function Reports({ analytics }) {
         }))}
       />
       <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card className="min-w-0">
-          <CardHeader>
-            <CardTitle>الطلبات المؤكدة حسب اليوم</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div
-              dir="ltr"
-              className="h-48"
-              role="img"
-              aria-label={"عدد الطلبات خلال الفترة " + number(d.confirmed)}
+        <ContentPanel title="الطلبات المؤكدة حسب اليوم">
+          <div
+            dir="ltr"
+            className="h-48"
+            role="img"
+            aria-label={"عدد الطلبات خلال الفترة " + number(d.confirmed)}
+          >
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              initialDimension={{ width: 260, height: 192 }}
             >
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
-                initialDimension={{ width: 260, height: 192 }}
-              >
-                <BarChart data={d.daysData}>
-                  <XAxis
-                    stroke="var(--dashboard-muted-foreground)"
-                    dataKey="day"
-                    tickFormatter={date}
-                    minTickGap={40}
-                  />
-                  <YAxis
-                    stroke="var(--dashboard-muted-foreground)"
-                    allowDecimals={false}
-                    width={28}
-                    tickFormatter={number}
-                  />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "var(--dashboard-card)",
-                      color: "var(--dashboard-foreground)",
-                      borderColor: "var(--sidebar-border)",
-                    }}
-                    itemStyle={{ color: "var(--dashboard-foreground)" }}
-                    labelFormatter={date}
-                    formatter={(n) => [number(n), "الطلبات"]}
-                  />
-                  <Bar
-                    dataKey="count"
-                    fill="var(--primary)"
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <details className="mt-2 text-caption">
-              <summary className="cursor-pointer py-2 text-primary">
-                الأيام التي سُجّلت فيها طلبات
-              </summary>
-              {d.confirmed ? (
-                <ul>
-                  {d.daysData
-                    .filter((day) => day.count > 0)
-                    .map((day) => (
-                      <li key={day.day}>
-                        {date(day.day)} · {number(day.count)} طلب
-                      </li>
-                    ))}
-                </ul>
-              ) : (
-                <p>لا توجد طلبات مؤكدة خلال الفترة.</p>
-              )}
-            </details>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {analytics ? "القطع المباعة حسب الحالة" : "بحاجة إلى متابعة"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {analytics
-              ? d.conditions.map(([k, v]) => (
-                  <p key={k}>
-                    {k} · {number(v)}
-                  </p>
+              <BarChart data={d.daysData}>
+                <XAxis
+                  stroke="var(--dashboard-muted-foreground)"
+                  dataKey="day"
+                  tickFormatter={date}
+                  minTickGap={40}
+                />
+                <YAxis
+                  stroke="var(--dashboard-muted-foreground)"
+                  allowDecimals={false}
+                  width={28}
+                  tickFormatter={number}
+                />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "var(--dashboard-card)",
+                    color: "var(--dashboard-foreground)",
+                    borderColor: "var(--sidebar-border)",
+                  }}
+                  itemStyle={{ color: "var(--dashboard-foreground)" }}
+                  labelFormatter={date}
+                  formatter={(n) => [number(n), "الطلبات"]}
+                />
+                <Bar
+                  dataKey="count"
+                  fill="var(--primary)"
+                  isAnimationActive={false}
+                />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <details className="mt-2 text-caption">
+            <summary className="cursor-pointer py-2 text-primary">
+              الأيام التي سُجّلت فيها طلبات
+            </summary>
+            {d.confirmed ? (
+              <ul>
+                {d.daysData
+                  .filter((day) => day.count > 0)
+                  .map((day) => (
+                    <li key={day.day}>
+                      {date(day.day)} · {number(day.count)} طلب
+                    </li>
+                  ))}
+              </ul>
+            ) : (
+              <p>لا توجد طلبات مؤكدة خلال الفترة.</p>
+            )}
+          </details>
+        </ContentPanel>
+        <ContentPanel
+          title={analytics ? "القطع المباعة حسب الحالة" : "بحاجة إلى متابعة"}
+          contentClassName="space-y-3"
+        >
+          {analytics
+            ? d.conditions.map(([k, v]) => (
+                <p key={k}>
+                  {k} · {number(v)}
+                </p>
+              ))
+            : d.tasks.length
+              ? d.tasks.map((t) => (
+                  <Link
+                    key={t.id}
+                    className="flex justify-between gap-2 border-b py-2 text-primary"
+                    to={t.link}
+                  >
+                    {t.fields["المهمة"]}
+                    <bdi>{t.id}</bdi>
+                  </Link>
                 ))
-              : d.tasks.length
-                ? d.tasks.map((t) => (
-                    <Link
-                      key={t.id}
-                      className="flex justify-between gap-2 border-b py-2 text-primary"
-                      to={t.link}
-                    >
-                      {t.fields["المهمة"]}
-                      <bdi>{t.id}</bdi>
-                    </Link>
-                  ))
-                : "لا توجد مهام معلّقة"}
-          </CardContent>
-        </Card>
+              : "لا توجد مهام معلّقة"}
+        </ContentPanel>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>نشاط الخدمات الحالي</CardTitle>
-        </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {d.services.map(([k, v]) => (
-            <p key={k}>
-              {k} · {number(v)}
-            </p>
-          ))}
-        </CardContent>
-      </Card>
+      <ContentPanel
+        title="نشاط الخدمات الحالي"
+        contentClassName="grid grid-cols-2 gap-3 md:grid-cols-4"
+      >
+        {d.services.map(([k, v]) => (
+          <p key={k}>
+            {k} · {number(v)}
+          </p>
+        ))}
+      </ContentPanel>
       {!analytics && (
-        <Card>
-          <CardHeader>
-            <CardTitle>أحدث الطلبات المؤكدة</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <RecordTable rows={d.recent} />
-          </CardContent>
-        </Card>
+        <ContentPanel title="أحدث الطلبات المؤكدة">
+          <RecordTable rows={d.recent} />
+        </ContentPanel>
       )}
     </div>
   );
