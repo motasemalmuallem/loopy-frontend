@@ -1,4 +1,5 @@
-﻿import { z } from "zod";
+import { tablePageSizes as pageSizes } from "../../ui/table-page-size.js";
+import { z } from "zod";
 
 export const transitions = {
   approve: { pending: "published" },
@@ -78,7 +79,7 @@ const localCreationDate = new Intl.DateTimeFormat("sv-SE", {
   day: "2-digit",
 });
 
-export const pageSizes = [5, 10, 25, 50];
+export { pageSizes };
 const sortFields = { date: "createdAt", price: "price", stock: "stock" };
 
 export function matchingProducts(products, params) {
