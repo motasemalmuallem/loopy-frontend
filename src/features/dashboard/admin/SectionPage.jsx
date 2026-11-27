@@ -1,5 +1,8 @@
 import { lazy, Suspense } from "react";
+import { Users } from "lucide-react";
 import { dashboardSections } from "../dashboard-sections";
+import { PageFrame } from "../ui/page-frame";
+import { PageHeader } from "../ui/page-header";
 import { Reports } from "./Reports";
 import { Records } from "./Records";
 import { Settings } from "./Settings";
@@ -10,12 +13,23 @@ const OrdersPage = lazy(() =>
 );
 export default function SectionPage({ section }) {
   const meta = dashboardSections.find((s) => s.path === section);
+  const isUsers = section === "users";
   return (
-    <section className="mx-auto grid w-full grid-cols-1 max-w-content min-w-0 gap-5 px-4 py-6 md:p-8">
-      <div>
-        <h1 className="text-heading-lg text-primary">{meta.title}</h1>
-        <p className="mt-1 text-muted-foreground">{meta.description}</p>
-      </div>
+    <PageFrame className={isUsers ? undefined : "gap-5"}>
+      {isUsers ? (
+        <PageHeader
+          divided
+          title={meta.title}
+          description="إدارة الحسابات وملفات البائعين."
+          icon={Users}
+          breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
+        />
+      ) : (
+        <div>
+          <h1 className="text-heading-lg text-primary">{meta.title}</h1>
+          <p className="mt-1 text-muted-foreground">{meta.description}</p>
+        </div>
+      )}
       {section === "settings" ? (
         <Settings />
       ) : section === "" || section === "analytics" ? (
@@ -33,6 +47,6 @@ export default function SectionPage({ section }) {
       ) : (
         <Records key={section} section={section} />
       )}
-    </section>
+    </PageFrame>
   );
 }

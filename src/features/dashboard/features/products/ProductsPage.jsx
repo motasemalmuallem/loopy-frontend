@@ -14,14 +14,13 @@ import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
 import { EmptyState } from "../../ui/empty-state";
-import { Pagination } from "../../ui/pagination";
+import { TablePagination } from "../../ui/table-pagination";
 import { Skeleton } from "../../ui/skeleton";
 import ProductFilters from "./ProductFilters";
-import ProductForm, { ProductSelect } from "./ProductForm";
+import ProductForm from "./ProductForm";
 import { ProductCommand, ProductDetails } from "./ProductDialogs";
 import ProductsTable from "./ProductsTable";
 import { productText as t } from "./product-copy";
-import { pageSizes } from "./product-rules";
 import {
   exportProductsCsv,
   changeProduct,
@@ -160,10 +159,6 @@ export default function ProductsPage() {
       toast.error(t("exportError"));
     }
   }
-  const requestedSize = Number(params.get("size"));
-  const selectedSize = pageSizes.includes(requestedSize)
-    ? requestedSize
-    : data?.size;
   const close = () => setModal(null);
   const open = (action, product) => {
     if (!lock.current) setModal({ action, product });
@@ -256,63 +251,13 @@ export default function ProductsPage() {
                   }
                 />
               )}
-              <footer className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 rounded-surface border bg-muted/30 p-2 sm:flex sm:flex-wrap sm:justify-between sm:gap-3 sm:p-3">
-                <p
-                  aria-live="polite"
-                  className="min-w-0 text-start text-xs text-muted-foreground sm:text-sm"
-                >
-                  {data.total > 0 ? (
-                    <>
-                      {t("showingResults")}{" "}
-                      <bdi dir="ltr" className="font-medium text-foreground">
-                        {number.format((data.page - 1) * data.size + 1)}–
-                        {number.format(
-                          (data.page - 1) * data.size + data.rows.length,
-                        )}
-                      </bdi>{" "}
-                      {t("ofResults")}{" "}
-                      <bdi className="font-medium text-foreground">
-                        {number.format(data.total)}
-                      </bdi>
-                    </>
-                  ) : (
-                    <>
-                      {t("results")} · {number.format(data.total)}
-                    </>
-                  )}
-                </p>
-                <Pagination
-                  numbered
-                  className="col-span-2 row-start-2 border-t pt-2 sm:border-0 sm:pt-0"
-                  formatPage={number.format}
-                  page={data.page}
-                  pageCount={data.pages}
-                  onPageChange={(page) => update("page", String(page))}
-                  label={t("pages")}
-                  previousLabel={t("prev")}
-                  nextLabel={t("next")}
-                />
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground sm:gap-2 sm:text-sm">
-                  <span aria-hidden="true" className="sm:hidden">
-                    {t("perPage")}
-                  </span>
-                  <span aria-hidden="true" className="hidden sm:inline">
-                    {t("size")}
-                  </span>
-                  <span className="w-14 shrink-0 sm:w-16">
-                    <ProductSelect
-                      className="h-8 px-1.5"
-                      aria-label={t("size")}
-                      value={selectedSize}
-                      options={pageSizes.map((size) => [
-                        size,
-                        number.format(size),
-                      ])}
-                      onChange={(e) => update("size", e.target.value)}
-                    />
-                  </span>
-                </label>
-              </footer>
+              <TablePagination
+                data={data}
+                format={number.format}
+                t={t}
+                onPageChange={(page) => update("page", String(page))}
+                onSizeChange={(size) => update("size", String(size))}
+              />
             </>
           )}
         </CardContent>

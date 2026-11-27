@@ -1,6 +1,7 @@
 import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
 import { useInventoryStore } from "@/shared/inventory/inventory-store";
 import { requireAdmin, demoAccounts } from "./session";
+import { getTablePageSize } from "../ui/table-page-size.js";
 
 import { allocation, deliverBox } from "./fulfillment";
 
@@ -21,6 +22,24 @@ const accounts = demoAccounts.map((a, i) => ({
   city: [null, db.profile.city, db.sellerDashboard.seller.city, null][i],
 }));
 const owner = accounts.find((a) => a.id === db.profile.id);
+const removedUserIds = new Set();
+
+export async function updateDemoUser({ id, name, city }) {
+  requireAdmin();
+  const account = accounts.find((entry) => entry.id === id);
+  if (!account || removedUserIds.has(id)) throw Error("الحساب غير موجود.");
+  if (!name.trim()) throw Error("أدخل اسم المستخدم.");
+  account.name = name.trim();
+  account.city = city.trim() || null;
+}
+
+export async function removeDemoUser(id) {
+  requireAdmin();
+  const account = accounts.find((entry) => entry.id === id);
+  if (!account || removedUserIds.has(id)) throw Error("الحساب غير موجود.");
+  if (account.role === "admin") throw Error("حساب الإدارة محمي من الحذف.");
+  removedUserIds.add(id);
+}
 const labels = {
   new: "جديد",
   used: "مستعمل",
@@ -122,24 +141,26 @@ function productRows() {
   }));
 }
 function userRows() {
-  return accounts.map((a) => ({
-    id: a.id,
-    search: a.phone ?? "",
-    fields: {
-      الاسم: a.name,
-      الهاتف: a.phone ? "•••• " + a.phone.slice(-2) : "—",
-      المدينة: a.city ?? "—",
-      الدور: a.role === "admin" ? "مسؤول" : "مستخدم",
-      "ملف بائع": a.sellerProfile ? "نعم" : "لا",
-    },
-    detail: [
-      a.sellerProfile ?? "لا يوجد متجر",
-      "طلبات مؤكدة: " + number(a.id === owner.id ? orders.length : 0),
-      "قطع معروضة: " +
-        number(products.filter((p) => p.seller.id === a.id).length),
-      "اشتراكات: " + number(a.id === owner.id ? db.subscriptions.length : 0),
-    ],
-  }));
+  return accounts
+    .filter((a) => !removedUserIds.has(a.id))
+    .map((a) => ({
+      id: a.id,
+      canRemove: a.role !== "admin",
+      search: a.phone ?? "",
+      fields: {
+        الاسم: a.name,
+        الهاتف: a.phone ? "•••• " + a.phone.slice(-2) : "—",
+        المدينة: a.city ?? "—",
+        الدور: a.role === "admin" ? "مسؤول" : "مستخدم",
+        "ملف بائع": a.sellerProfile ? "نعم" : "لا",
+      },
+      userProfile: {
+        seller: a.sellerProfile,
+        orders: a.id === owner.id ? orders.length : 0,
+        listings: products.filter((p) => p.seller.id === a.id).length,
+        subscriptions: a.id === owner.id ? db.subscriptions.length : 0,
+      },
+    }));
 }
 function boxContext(box) {
   const subscription = db.subscriptions.find(
@@ -352,7 +373,7 @@ export async function report(days = 30) {
     confirmed: list.length,
     items: lines.reduce((n, i) => n + i.quantity, 0),
     points: list.reduce((n, o) => n + o.pointsSpent, 0),
-    users: accounts.length,
+    users: accounts.length - removedUserIds.size,
     listings: products.length,
     active: db.subscriptions.filter((s) => s.status === "active").length,
     daysData,
@@ -386,7 +407,7 @@ export async function report(days = 30) {
 }
 /** @param {"orders"|"products"|"users"|"services"|"notifications"} section
  * @param {URLSearchParams} params
- * @returns {Promise<{rows:AdminRow[],total:number,page:number,pages:number,hasDates:boolean,tabCounts:Record<string,number>,taskCounts:{key:string,label:string,count:number}[],filters:Record<string,string[]>}>} */
+ * @returns {Promise<{rows:AdminRow[],total:number,page:number,pages:number,size:number,hasDates:boolean,tabCounts:Record<string,number>,taskCounts:{key:string,label:string,count:number}[],filters:Record<string,string[]>,userSummary?:{accounts:number,admins:number,sellers:number}}>} */
 export async function listRecords(section, params) {
   requireAdmin();
   const tab = Object.hasOwn(serviceTabs, params.get("tab"))
@@ -431,17 +452,28 @@ export async function listRecords(section, params) {
           (!until || r.dateKey?.slice(0, 10) <= until))) &&
       keys.every((k) => !params.get(k) || params.get(k) === r.fields[k]),
   );
-  const pages = Math.ceil(rows.length / 5),
+  const size = section === "users" ? getTablePageSize(params.get("size")) : 5;
+  const pages = Math.ceil(rows.length / size),
     page = Math.max(1, Math.min(pages, parseInt(params.get("page")) || 1));
   return {
-    rows: rows.slice((page - 1) * 5, page * 5).map((row) => {
+    rows: rows.slice((page - 1) * size, page * size).map((row) => {
       const result = { ...row };
       delete result.search;
       return result;
     }),
     total: rows.length,
+    ...(section === "users" && {
+      userSummary: {
+        accounts: source.length,
+        admins: source.filter(({ fields }) => fields["الدور"] === "مسؤول")
+          .length,
+        sellers: source.filter(({ fields }) => fields["ملف بائع"] === "نعم")
+          .length,
+      },
+    }),
     page,
     pages,
+    size,
     filters,
     hasDates,
     tabCounts:
