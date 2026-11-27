@@ -5,7 +5,7 @@ import { PageFrame } from "../ui/page-frame";
 import { PageHeader } from "../ui/page-header";
 import { Reports } from "./Reports";
 import { Records } from "./Records";
-import { Settings } from "./Settings";
+import SettingsPage from "../features/settings/pages/SettingsPage";
 
 const OrdersPage = lazy(() =>
   import("@/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
@@ -14,6 +14,7 @@ const OrdersPage = lazy(() =>
 );
 
 export default function SectionPage({ section }) {
+  if (section === "settings") return <SettingsPage />;
   const meta = dashboardSections.find((s) => s.path === section);
   const isUsers = section === "users";
   const isOrders = section === "orders";
@@ -38,9 +39,7 @@ export default function SectionPage({ section }) {
         </div>
       ) : null}
 
-      {section === "settings" ? (
-        <Settings />
-      ) : section === "" || section === "analytics" ? (
+      {section === "" || section === "analytics" ? (
         <Reports analytics={section === "analytics"} />
       ) : section === "orders" ? (
         <Suspense
