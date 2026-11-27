@@ -1,6 +1,8 @@
-﻿import { MoreHorizontal, Package } from "lucide-react";
+import { MoreHorizontal, Package } from "lucide-react";
 import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
+import { RowActionButton } from "../../ui/row-action-button";
+import { RecordListTable } from "../../ui/record-list";
+import { getDashboardDirection } from "../../dashboard-sections";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -8,7 +10,6 @@ import {
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
 import {
-  Table,
   TableBody,
   TableCell,
   TableHead,
@@ -44,8 +45,8 @@ export function ProductBadge({ status, t }) {
 
 export default function ProductsTable({ rows, sellers, t, onAction }) {
   return (
-    <Table scrollLabel={t("listings")} className="min-w-0">
-      <TableHeader className="bg-muted/50">
+    <RecordListTable scrollLabel={t("listings")} aria-label={t("listings")}>
+      <TableHeader>
         <TableRow>
           <TableHead className="ps-3 text-start sm:ps-4">{t("name")}</TableHead>
           {productColumns.map(([key, style]) => (
@@ -107,15 +108,12 @@ export default function ProductsTable({ rows, sellers, t, onAction }) {
                 </TableCell>
               ))}
               <TableCell>
-                <DropdownMenu dir="rtl">
+                <DropdownMenu dir={getDashboardDirection()}>
                   <DropdownMenuTrigger asChild>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={t("actions") + " · " + name}
-                    >
-                      <MoreHorizontal />
-                    </Button>
+                    <RowActionButton
+                      icon={MoreHorizontal}
+                      label={t("actions") + " · " + name}
+                    />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     {["view", "edit", "stockAction", ...actions].map(
@@ -135,6 +133,6 @@ export default function ProductsTable({ rows, sellers, t, onAction }) {
           );
         })}
       </TableBody>
-    </Table>
+    </RecordListTable>
   );
 }
