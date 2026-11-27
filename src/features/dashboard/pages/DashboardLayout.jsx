@@ -1,41 +1,52 @@
-import { Suspense } from "react";
-import { matchPath, Outlet, useLocation } from "react-router";
+import { Suspense, useState } from "react";
+import { Outlet, useLocation } from "react-router";
+import { AppSidebar } from "../components/app-sidebar";
+import { SiteHeader } from "../components/site-header";
+import { SidebarInset, SidebarProvider } from "../ui/sidebar";
 import {
   dashboardSections,
+  getDashboardDirection,
   getDashboardSectionUrl,
 } from "../dashboard-sections";
-import { AppSidebar } from "@/features/dashboard/components/app-sidebar";
-import { SiteHeader } from "@/features/dashboard/components/site-header";
-import { SidebarInset, SidebarProvider } from "@/features/dashboard/ui/sidebar";
-
 export default function DashboardLayout() {
+  const dir = getDashboardDirection();
   const { pathname } = useLocation();
-  const section = dashboardSections.find(
-    ({ path, Component }) =>
-      Component && matchPath(getDashboardSectionUrl(path), pathname),
+  const title =
+    dashboardSections.find(
+      (s) => getDashboardSectionUrl(s.path) === pathname.replace(/\/$/, ""),
+    )?.title ?? (pathname.endsWith("inventory") ? "المخزون" : "الاشتراكات");
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("loopie.admin.theme") === "dark",
   );
-
   return (
     <SidebarProvider
-      className="loopy-dashboard md:flex-row-reverse"
+      className="loopy-dashboard"
+      data-admin-theme={dark ? "dark" : "light"}
+      dir={dir}
+      lang="ar"
       style={{ "--sidebar-width": "15rem" }}
     >
-      <AppSidebar />
-      <SidebarInset
-        id="dashboard-main"
-        className="min-w-0 bg-background"
-        tabIndex={-1}
-      >
-        <SiteHeader title={section?.title} />
-        <Suspense
-          fallback={
-            <p role="status" lang="ar" dir="rtl" className="p-4">
-              جارٍ تحميل القسم…
-            </p>
-          }
-        >
-          <Outlet />
-        </Suspense>
+      <AppSidebar side={dir === "rtl" ? "right" : "left"} dir={dir} lang="ar" />
+      <SidebarInset className="min-w-0 bg-background">
+        <SiteHeader
+          title={title}
+          dark={dark}
+          onTheme={() => {
+            localStorage.setItem("loopie.admin.theme", dark ? "light" : "dark");
+            setDark(!dark);
+          }}
+        />
+        <div id="dashboard-main" tabIndex={-1}>
+          <Suspense
+            fallback={
+              <p role="status" className="p-4">
+                جارٍ تحميل القسم…
+              </p>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

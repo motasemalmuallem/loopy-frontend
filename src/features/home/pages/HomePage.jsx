@@ -9,13 +9,13 @@ export default function HomePage() {
         animate={{ opacity: 1, y: 0 }}
         className="text-5xl font-bold text-purple-600"
       >
-        Welcome to Loopy
+        أهلاً بك في لوبي
       </motion.h1>
       <Link
-        to="/dashboard"
+        to="/admin"
         className="rounded-md bg-purple-600 px-4 py-2 font-medium text-white hover:bg-purple-700"
       >
-        Open dashboard
+        لوحة الإدارة
       </Link>
     </main>
   );

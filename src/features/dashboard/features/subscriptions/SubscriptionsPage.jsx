@@ -5,7 +5,7 @@ import { Badge } from "@/features/dashboard/ui/badge";
 import { Input } from "@/features/dashboard/ui/input";
 import { getInventoryAvailability } from "@/shared/inventory/inventory.js";
 import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
-import mockData from "@/shared/mocks/loopie.json";
+import {adminData as mockData} from "@/shared/mocks/admin-data";
 
 const { adminDashboard, children, plans, subscriptions, wardrobe } = mockData;
 const { fulfillment } = adminDashboard;
@@ -15,6 +15,7 @@ const statusLabels = {
   cancelled: "ملغى",
   pending: "قيد المراجعة",
   completed: "مكتمل",
+  returned: "تم الإرجاع",
   rejected: "مرفوض",
   delivered: "مستلَم",
   awaiting_preparation: "بانتظار التجهيز",

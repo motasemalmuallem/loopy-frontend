@@ -8,9 +8,7 @@
     "testCode": "246810",
     "verified": {
       "userId": "user-1",
-      "roles": [
-        "buyer"
-      ]
+      "role": "user"
     },
     "errors": {
       "invalidCode": {
@@ -88,6 +86,7 @@
     "items": [
       {
         "id": "stripe",
+        "sellerId": "user-1",
         "name": "طقم المشاوير المخطّط",
         "en": "Striped play set",
         "image": "play",
@@ -101,6 +100,7 @@
       },
       {
         "id": "knit",
+        "sellerId": "user-2",
         "name": "كنزة العسل مع بنطال",
         "en": "Honey knit set",
         "image": "warm",
@@ -114,6 +114,7 @@
       },
       {
         "id": "romper",
+        "sellerId": "user-1",
         "name": "أفرول الإجاصة",
         "en": "Little pear romper",
         "image": "tiny",
@@ -127,6 +128,7 @@
       },
       {
         "id": "waistcoat",
+        "sellerId": "user-1",
         "name": "طقم الصديري",
         "en": "Teal occasion suit",
         "image": "suit",
@@ -140,6 +142,7 @@
       },
       {
         "id": "petal",
+        "sellerId": "user-1",
         "name": "فستان الورد",
         "en": "Petal party dress",
         "image": "dress",
@@ -153,6 +156,7 @@
       },
       {
         "id": "denim",
+        "sellerId": "user-1",
         "name": "سالوبيت الجينز",
         "en": "Denim overalls",
         "image": "denim",
@@ -231,6 +235,8 @@
       "items": [
         {
           "productId": "knit",
+          "sellerId": "user-2",
+          "sellerName": "نور أحمد",
           "quantity": 1,
           "unitPoints": 520,
           "name": "كنزة العسل مع بنطال",
@@ -306,15 +312,7 @@
       "monthlyPrice": 1500,
       "currency": "SYP",
       "pieceCount": 5,
-      "sizes": [
-        "0–6",
-        "6–12",
-        "12–18",
-        "18–24",
-        "24–36",
-        "36–48",
-        "48–60"
-      ]
+      "sizes": ["0–6", "6–12", "12–18", "18–24", "24–36", "36–48", "48–60"]
     },
     {
       "id": "warm",
@@ -323,15 +321,7 @@
       "monthlyPrice": 1600,
       "currency": "SYP",
       "pieceCount": 5,
-      "sizes": [
-        "0–6",
-        "6–12",
-        "12–18",
-        "18–24",
-        "24–36",
-        "36–48",
-        "48–60"
-      ]
+      "sizes": ["0–6", "6–12", "12–18", "18–24", "24–36", "36–48", "48–60"]
     },
     {
       "id": "tiny",
@@ -340,15 +330,7 @@
       "monthlyPrice": 1400,
       "currency": "SYP",
       "pieceCount": 5,
-      "sizes": [
-        "0–6",
-        "6–12",
-        "12–18",
-        "18–24",
-        "24–36",
-        "36–48",
-        "48–60"
-      ]
+      "sizes": ["0–6", "6–12", "12–18", "18–24", "24–36", "36–48", "48–60"]
     }
   ],
   "subscriptions": [
@@ -653,29 +635,17 @@
           "note": "زر بحاجة لتثبيت"
         }
       ],
-      "completedEventIds": [
-        "care-1",
-        "care-2"
-      ]
+      "completedEventIds": ["care-1", "care-2"]
     },
     "rentals": {
-      "bookingIds": [
-        "rental-1"
-      ],
+      "bookingIds": ["rental-1"],
       "nextDeliveryDate": "2026-12-05",
       "nextStep": "prepare_for_delivery"
     },
     "purchasesAndCredits": {
-      "keepPurchaseIds": [
-        "keep-1"
-      ],
-      "tradeInIds": [
-        "trade-1",
-        "trade-2"
-      ],
-      "creditEntryIds": [
-        "entry-3"
-      ]
+      "keepPurchaseIds": ["keep-1"],
+      "tradeInIds": ["trade-1", "trade-2"],
+      "creditEntryIds": ["entry-3"]
     },
     "overview": {
       "boxesToPrepare": 1,
