@@ -1,4 +1,5 @@
 export const statuses = {
+  completed: ["مكتمل", "bg-success/10 text-success"],
   available: ["متاحة", "bg-success/10 text-success"],
   reserved: ["محجوزة", "bg-primary/10 text-primary"],
   delivered: ["مسلّمة", "bg-muted text-muted-foreground"],

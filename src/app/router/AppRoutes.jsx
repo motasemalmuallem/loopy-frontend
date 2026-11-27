@@ -1,53 +1,55 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router";
-import HomePage from "@/features/home/pages/HomePage.jsx";
-import {
-  dashboardPath,
-  dashboardSections,
-} from "@/features/dashboard/dashboard-sections";
-import NotFoundPage from "./NotFoundPage.jsx";
-
-const DashboardLayout = lazy(
-  () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
+import { Navigate, Route, Routes, useLocation } from "react-router";
+import HomePage from "@/features/home/pages/HomePage";
+import NotFoundPage from "./NotFoundPage";
+import { dashboardSections } from "@/features/dashboard/dashboard-sections";
+import { Login, RequireAdmin } from "@/features/dashboard/admin/Access";
+const Layout = lazy(() => import("@/features/dashboard/pages/DashboardLayout"));
+const SectionPage = lazy(
+  () => import("@/features/dashboard/admin/SectionPage"),
 );
-const DashboardUIShowcase = import.meta.env.DEV
-  ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase.jsx"))
+const Inventory = lazy(
+  () => import("@/features/dashboard/features/inventory/InventoryPage"),
+);
+const Subscriptions = lazy(
+  () => import("@/features/dashboard/features/subscriptions/SubscriptionsPage"),
+);
+const Showcase = import.meta.env.DEV
+  ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase"))
   : null;
-
+function LegacyDashboard() {
+  const location = useLocation();
+  return <Navigate replace to={"/admin" + location.search} />;
+}
 export default function AppRoutes() {
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route
-        path={dashboardPath}
-        element={
-          <Suspense fallback={<p role="status">Loading dashboard…</p>}>
-            <DashboardLayout />
-          </Suspense>
-        }
-      >
-        {dashboardSections.map(({ path, Component }) =>
-          Component ? (
-            <Route
-              key={path}
-              index={!path}
-              path={path || undefined}
-              element={<Component />}
-            />
-          ) : null,
-        )}
-      </Route>
-      {DashboardUIShowcase && (
-        <Route
-          path="/dev/dashboard-ui"
-          element={
-            <Suspense fallback={<p role="status">جارٍ تحميل المعاينة…</p>}>
-              <DashboardUIShowcase />
-            </Suspense>
-          }
-        />
-      )}
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+    <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/login" element={<Login />} />
+        <Route element={<RequireAdmin />}>
+          <Route path="/admin" element={<Layout />}>
+            {dashboardSections.map(({ path }) => (
+              <Route
+                key={path}
+                index={!path}
+                path={path || undefined}
+                element={<SectionPage section={path} />}
+              />
+            ))}
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          <Route path="/dashboard" element={<Layout />}>
+            <Route index element={<LegacyDashboard />} />
+            <Route path="inventory" element={<Inventory />} />
+            <Route path="subscriptions" element={<Subscriptions />} />
+          </Route>
+          {Showcase && (
+            <Route path="/dev/dashboard-ui" element={<Showcase />} />
+          )}
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }

@@ -71,3 +71,20 @@ html:has(.loopy-dashboard) [data-sonner-toaster][data-sonner-theme] {
   --warning-text: var(--warning-foreground);
   --warning-border: var(--warning);
 }
+
+html:has(.loopy-dashboard[data-admin-theme="dark"]) {
+  color-scheme: dark;
+  --dashboard-background: var(--foreground);
+  --dashboard-card: color-mix(in srgb, var(--foreground) 85%, var(--primary));
+  --dashboard-muted: color-mix(in srgb, var(--foreground) 65%, var(--border));
+  --dashboard-foreground: var(--background);
+  --dashboard-muted-foreground: var(--muted);
+  --dashboard-ring: var(--warning);
+  --sidebar-border: var(--border);
+  --sidebar-accent: var(--dashboard-muted);
+  --primary: #a6d6ef;
+  --dashboard-destructive: #bd263a;
+  --warning-foreground: var(--background);
+  --success: #96dfb0;
+  --success-foreground: var(--foreground);
+}
