@@ -6,15 +6,18 @@ import { PageHeader } from "../ui/page-header";
 import { Reports } from "./Reports";
 import { Records } from "./Records";
 import { Settings } from "./Settings";
+
 const OrdersPage = lazy(() =>
   import("@/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
     default: OrdersPage,
   })),
 );
+
 export default function SectionPage({ section }) {
   const meta = dashboardSections.find((s) => s.path === section);
   const isUsers = section === "users";
   const isOrders = section === "orders";
+
   return (
     <PageFrame className={isUsers || isOrders ? undefined : "gap-5"}>
       {isUsers ? (
@@ -31,6 +34,7 @@ export default function SectionPage({ section }) {
           <p className="mt-1 text-muted-foreground">{meta.description}</p>
         </div>
       ) : null}
+
       {section === "settings" ? (
         <Settings />
       ) : section === "" || section === "analytics" ? (

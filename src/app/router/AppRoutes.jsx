@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+﻿import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router";
 import HomePage from "@/features/home/pages/HomePage";
 import NotFoundPage from "./NotFoundPage";
@@ -7,6 +7,9 @@ import { Login, RequireAdmin } from "@/features/dashboard/admin/Access";
 const Layout = lazy(() => import("@/features/dashboard/pages/DashboardLayout"));
 const SectionPage = lazy(
   () => import("@/features/dashboard/admin/SectionPage"),
+);
+const Products = lazy(
+  () => import("@/features/dashboard/features/products/ProductsPage"),
 );
 const Inventory = lazy(
   () => import("@/features/dashboard/features/inventory/InventoryPage"),
@@ -34,7 +37,13 @@ export default function AppRoutes() {
                 key={path}
                 index={!path}
                 path={path || undefined}
-                element={<SectionPage section={path} />}
+                element={
+                  path === "products" ? (
+                    <Products />
+                  ) : (
+                    <SectionPage section={path} />
+                  )
+                }
               />
             ))}
             <Route path="*" element={<NotFoundPage />} />
