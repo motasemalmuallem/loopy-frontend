@@ -8,6 +8,35 @@ export const orderStatuses = [
   "confirmed",
 ];
 
+export const saleListingSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, "أدخل اسم المنتج.")
+    .max(120, "يجب ألا يتجاوز اسم المنتج 120 حرفاً."),
+  sellerName: z
+    .string()
+    .trim()
+    .min(1, "أدخل اسم البائع.")
+    .max(100, "يجب ألا يتجاوز اسم البائع 100 حرف."),
+  price: z.preprocess(
+    (value) =>
+      typeof value === "string" && !value.trim() ? Number.NaN : value,
+    z.coerce
+      .number({ error: "أدخل سعراً صالحاً." })
+      .int("يجب أن يكون السعر عدداً صحيحاً.")
+      .nonnegative("لا يمكن أن يكون السعر سالباً."),
+  ),
+  stock: z.preprocess(
+    (value) =>
+      typeof value === "string" && !value.trim() ? Number.NaN : value,
+    z.coerce
+      .number({ error: "أدخل كمية مخزون صالحة." })
+      .int("يجب أن يكون المخزون عدداً صحيحاً.")
+      .nonnegative("لا يمكن أن يكون المخزون سالباً."),
+  ),
+});
+
 export function createOrderSchema(products, lineSnapshots = []) {
   const productById = new Map(products.map((product) => [product.id, product]));
   const snapshotById = new Map(
@@ -117,6 +146,19 @@ export const persistedOrdersSchema = z.array(
           phone: z.string(),
         })
         .optional(),
+    })
+    .passthrough(),
+);
+
+export const persistedSaleListingsSchema = z.array(
+  z
+    .object({
+      id: z.string().min(1),
+      name: z.string().min(1),
+      sellerId: z.string().min(1),
+      sellerName: z.string().min(1),
+      price: z.number().finite().nonnegative(),
+      stock: z.number().int().nonnegative(),
     })
     .passthrough(),
 );

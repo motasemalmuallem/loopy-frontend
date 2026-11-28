@@ -23,6 +23,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/features/dashboard/ui/dialog.jsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/features/dashboard/ui/tabs.jsx";
 import { EmptyState } from "@/features/dashboard/ui/empty-state.jsx";
 import { Input } from "@/features/dashboard/ui/input.jsx";
 import { ConfirmationDialog } from "@/features/dashboard/ui/confirmation-dialog.jsx";
@@ -56,14 +62,17 @@ import {
 } from "@/features/dashboard/ui/table.jsx";
 import { TablePagination } from "@/features/dashboard/ui/table-pagination.jsx";
 import {
+  createSaleListing,
   createOrder,
+  deleteSaleListing,
   deleteOrder,
   listOrderProducts,
   listOrders,
   orderStatusLabels,
+  updateSaleListing,
   updateOrder,
 } from "./orders-api.js";
-import { createOrderSchema } from "./orders-schema.js";
+import { createOrderSchema, saleListingSchema } from "./orders-schema.js";
 
 const statusVariants = {
   pending: "warning",
@@ -421,16 +430,206 @@ function OrderDetails({ order, products }) {
   );
 }
 
+function SaleListingForm({
+  listing,
+  defaultSellerName,
+  busy,
+  onCancel,
+  onSave,
+}) {
+  const [name, setName] = useState(listing?.name ?? "");
+  const [sellerName, setSellerName] = useState(
+    listing?.sellerName ?? defaultSellerName,
+  );
+  const [price, setPrice] = useState(String(listing?.price ?? ""));
+  const [stock, setStock] = useState(String(listing?.stock ?? ""));
+  const [errors, setErrors] = useState({});
+
+  function submit(event) {
+    event.preventDefault();
+    const result = saleListingSchema.safeParse({
+      name,
+      sellerName,
+      price,
+      stock,
+    });
+    if (!result.success) {
+      setErrors(
+        Object.fromEntries(
+          result.error.issues.map((issue) => [
+            issue.path.join("."),
+            issue.message,
+          ]),
+        ),
+      );
+      return;
+    }
+    setErrors({});
+    onSave(result.data);
+  }
+
+  return (
+    <form className="min-w-0 space-y-4" onSubmit={submit}>
+      <DialogHeader>
+        <DialogTitle>{listing ? "تعديل العرض" : "إضافة عرض للبيع"}</DialogTitle>
+        <DialogDescription>
+          أدخل بيانات المنتج والسعر والمخزون المتاح.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1 text-label sm:col-span-2">
+          اسم المنتج
+          <Input
+            required
+            maxLength={120}
+            value={name}
+            aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? "listing-name-error" : undefined}
+            onChange={(event) => {
+              setName(event.target.value);
+              setErrors((current) => ({ ...current, name: undefined }));
+            }}
+          />
+          <FieldError id="listing-name-error">{errors.name}</FieldError>
+        </label>
+        <label className="grid gap-1 text-label sm:col-span-2">
+          اسم البائع
+          <Input
+            required
+            maxLength={100}
+            value={sellerName}
+            aria-invalid={Boolean(errors.sellerName)}
+            aria-describedby={
+              errors.sellerName ? "listing-seller-error" : undefined
+            }
+            onChange={(event) => {
+              setSellerName(event.target.value);
+              setErrors((current) => ({ ...current, sellerName: undefined }));
+            }}
+          />
+          <FieldError id="listing-seller-error">{errors.sellerName}</FieldError>
+        </label>
+        <label className="grid gap-1 text-label">
+          السعر (بالنقاط)
+          <Input
+            required
+            type="number"
+            min="0"
+            step="1"
+            value={price}
+            aria-invalid={Boolean(errors.price)}
+            aria-describedby={errors.price ? "listing-price-error" : undefined}
+            onChange={(event) => {
+              setPrice(event.target.value);
+              setErrors((current) => ({ ...current, price: undefined }));
+            }}
+          />
+          <FieldError id="listing-price-error">{errors.price}</FieldError>
+        </label>
+        <label className="grid gap-1 text-label">
+          المخزون
+          <Input
+            required
+            type="number"
+            min="0"
+            step="1"
+            value={stock}
+            aria-invalid={Boolean(errors.stock)}
+            aria-describedby={errors.stock ? "listing-stock-error" : undefined}
+            onChange={(event) => {
+              setStock(event.target.value);
+              setErrors((current) => ({ ...current, stock: undefined }));
+            }}
+          />
+          <FieldError id="listing-stock-error">{errors.stock}</FieldError>
+        </label>
+      </div>
+      <DialogFooter className="sm:items-center">
+        <Button
+          className="min-h-11 w-full sm:w-auto"
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+        >
+          إلغاء
+        </Button>
+        <Button
+          className="min-h-11 w-full sm:w-auto"
+          type="submit"
+          loading={busy}
+        >
+          {listing ? "حفظ التعديلات" : "إضافة العرض"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function SaleListingDetails({ listing }) {
+  return (
+    <DialogContent
+      dir={getDashboardDirection()}
+      className="w-[calc(100%-1rem)] max-w-xl p-4 sm:w-[calc(100%-2rem)] sm:p-6"
+    >
+      <DialogHeader>
+        <DialogTitle>تفاصيل العرض</DialogTitle>
+        <DialogDescription>
+          مرجع العرض: <bdi>{listing.id}</bdi>
+        </DialogDescription>
+      </DialogHeader>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <dt className="text-caption text-muted-foreground">المنتج</dt>
+          <dd>{listing.name}</dd>
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">البائع</dt>
+          <dd>{listing.sellerName}</dd>
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">السعر</dt>
+          <dd>
+            <bdi>{formatNumber(listing.price)} نقطة</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">المخزون</dt>
+          <dd>
+            <bdi>{formatNumber(listing.stock)}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-caption text-muted-foreground">الحالة</dt>
+          <dd>
+            <Badge variant={listing.stock > 0 ? "success" : "secondary"}>
+              {listing.stock > 0 ? "متوفر" : "نفد المخزون"}
+            </Badge>
+          </dd>
+        </div>
+      </dl>
+    </DialogContent>
+  );
+}
+
 export function OrdersPage() {
+
+  const [activeTab, setActiveTab] = useState("sale");
   const [params] = useSearchParams();
   const [search, setSearch] = useState(() => params.get("q") ?? "");
   const [statusFilter, setStatusFilter] = useState("all");
   const [period, setPeriod] = useState("30");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(5);
+  const [listingSearch, setListingSearch] = useState("");
+  const [listingStockFilter, setListingStockFilter] = useState("all");
+  const [listingPage, setListingPage] = useState(1);
+  const [listingPageSize, setListingPageSize] = useState(5);
   const [dialog, setDialog] = useState(null);
+  const [listingDialog, setListingDialog] = useState(null);
   const [detailsOrder, setDetailsOrder] = useState(null);
+  const [detailsListing, setDetailsListing] = useState(null);
   const [deletingOrderId, setDeletingOrderId] = useState(null);
+  const [deletingListingId, setDeletingListingId] = useState(null);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["admin", "orders"],
@@ -463,6 +662,18 @@ export function OrdersPage() {
       id ? updateOrder(id, input) : createOrder(input),
     ...mutationOptions,
   });
+  const saveListingMutation = useMutation({
+    mutationFn: ({ id, input }) =>
+      id ? updateSaleListing(id, input) : createSaleListing(input),
+    onSuccess: async (_listing, variables) => {
+      await refresh();
+      setListingDialog(null);
+      toast.success(
+        variables.id ? "تم تحديث العرض بنجاح." : "تمت إضافة العرض بنجاح.",
+      );
+    },
+    onError: (error) => toast.error(error.message),
+  });
   const deleteMutation = useMutation({
     mutationFn: deleteOrder,
     onSuccess: async () => {
@@ -470,6 +681,16 @@ export function OrdersPage() {
       setDeletingOrderId(null);
       setPage(1);
       toast.success("تم حذف الطلب.");
+    },
+    onError: (error) => toast.error(error.message),
+  });
+  const deleteListingMutation = useMutation({
+    mutationFn: deleteSaleListing,
+    onSuccess: async () => {
+      await refresh();
+      setDeletingListingId(null);
+      setListingPage(1);
+      toast.success("تم حذف العرض.");
     },
     onError: (error) => toast.error(error.message),
   });
@@ -494,6 +715,29 @@ export function OrdersPage() {
       );
     });
   }, [query.data, search, statusFilter, period]);
+  const listings = useMemo(() => {
+    const term = listingSearch.trim().toLocaleLowerCase();
+    return (query.data?.products ?? []).filter((product) => {
+      const matchesSearch = [product.id, product.name, product.sellerName]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(term);
+      const matchesStock =
+        listingStockFilter === "all" ||
+        (listingStockFilter === "available" && product.stock > 0) ||
+        (listingStockFilter === "out" && product.stock === 0);
+      return matchesSearch && matchesStock;
+    });
+  }, [query.data, listingSearch, listingStockFilter]);
+  const listingPageCount = Math.max(
+    1,
+    Math.ceil(listings.length / listingPageSize),
+  );
+  const currentListingPage = Math.min(listingPage, listingPageCount);
+  const pageListings = listings.slice(
+    (currentListingPage - 1) * listingPageSize,
+    currentListingPage * listingPageSize,
+  );
   const pageCount = Math.max(1, Math.ceil(orders.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pageOrders = orders.slice(
@@ -506,27 +750,30 @@ export function OrdersPage() {
       <PageHeader
         divided
         title="الطلبات"
-        description="مراجعة مشتريات السوق المؤكدة وتفاصيلها."
+        description="استعراض المنتجات المعروضة للبيع وطلبات الشراء."
         icon={ShoppingBag}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         action={
           <Button
             icon={Plus}
             disabled={!query.data}
-            onClick={() => setDialog({ order: null })}
+            onClick={() => {
+              if (activeTab === "sale") setListingDialog({ listing: null });
+              else setDialog({ order: null });
+            }}
           >
-            إضافة طلب
+            {activeTab === "sale" ? "إضافة عرض للبيع" : "إضافة طلب"}
           </Button>
         }
       />
-      <ContentPanel animated>
+      <ContentPanel animated dir={getDashboardDirection()}>
         {query.data && (
           <SummaryMetrics
-            label="ملخّص الطلبات"
+            label="ملخّص السوق"
             items={[
               {
-                label: "إجمالي الطلبات",
-                value: formatNumber(query.data.orders.length),
+                label: "العروض المعروضة للبيع",
+                value: formatNumber(query.data.products.length),
                 icon: ShoppingBag,
                 tone: "primary",
               },
@@ -557,7 +804,7 @@ export function OrdersPage() {
           query.isError ? (
             <EmptyState
               role="alert"
-              title="تعذّر تحميل الطلبات"
+              title="تعذّر تحميل الطلبات والعروض"
               action={
                 <Button onClick={() => query.refetch()}>إعادة المحاولة</Button>
               }
@@ -569,188 +816,454 @@ export function OrdersPage() {
             </div>
           )
         ) : (
-          <RecordListPanel>
-            <RecordListToolbar layout="two-filters">
-              <RecordSearch
-                layout="two-filters"
-                value={search}
-                placeholder="رقم الطلب أو العميل أو المنتج"
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-              />
-              <Filter
-                label="الحالة"
-                compact
-                value={statusFilter}
-                options={[
-                  ["all", "جميع الحالات"],
-                  ...Object.entries(orderStatusLabels),
-                ]}
-                onChange={(value) => {
-                  setStatusFilter(value || "all");
-                  setPage(1);
-                }}
-              />
-              <Filter
-                label="الفترة"
-                compact
-                value={period}
-                options={[
-                  ["7", "آخر أسبوع"],
-                  ["30", "آخر شهر"],
-                  ["90", "آخر ثلاثة أشهر"],
-                ]}
-                onChange={(value) => {
-                  setPeriod(value || "30");
-                  setPage(1);
-                }}
-              />
-              <RecordClearFilters
-                layout="two-filters"
-                disabled={!search && statusFilter === "all" && period === "30"}
-                onClick={() => {
-                  setSearch("");
-                  setStatusFilter("all");
-                  setPeriod("30");
-                  setPage(1);
-                }}
-              />
-            </RecordListToolbar>
-            <RecordListTable
-              scrollLabel="تمرير جدول الطلبات"
-              aria-label="الطلبات"
+          <Tabs
+            dir={getDashboardDirection()}
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="space-y-4"
+          >
+            <TabsList
+              aria-label="التنقل بين العروض والطلبات"
+              className="grid h-auto w-full grid-cols-2 sm:w-fit"
             >
-              <TableHeader>
-                <TableRow>
-                  {[
-                    "المرجع",
-                    "العميل",
-                    "الكمية / المنتجات",
-                    "التاريخ",
-                    "المجموع",
-                    "الحالة",
-                    "الإجراءات",
-                  ].map((heading) => (
-                    <TableHead key={heading}>{heading}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pageOrders.length ? (
-                  pageOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell>
-                        <bdi className="block max-w-40 break-all">
-                          {order.id}
-                        </bdi>
-                      </TableCell>
-                      <TableCell>
-                        <span className="block">{order.customer.name}</span>
-                        <bdi className="text-caption text-muted-foreground">
-                          {order.customer.phone}
-                        </bdi>
-                      </TableCell>
-                      <TableCell className="max-w-64 whitespace-normal">
-                        <span className="block">
-                          {formatNumber(
-                            order.items.reduce(
-                              (total, item) => total + item.quantity,
-                              0,
-                            ),
-                          )}{" "}
-                          قطعة
-                        </span>
-                        <span className="text-caption text-muted-foreground">
-                          {order.items
-                            .map(
-                              (item) =>
-                                `${item.name} × ${formatNumber(item.quantity)}`,
-                            )
-                            .join("، ")}
-                        </span>
-                      </TableCell>
-                      <TableCell>{formatDate(order.createdAt)}</TableCell>
-                      <TableCell>
-                        <bdi>{formatNumber(order.pointsSpent)} نقطة</bdi>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={statusVariants[order.status] ?? "secondary"}
-                        >
-                          {orderStatusLabels[order.status] ?? order.status}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex min-w-max items-center justify-center gap-0.5">
-                          <RowActionButton
-                            label="عرض التفاصيل"
-                            icon={Eye}
-                            aria-label={`عرض تفاصيل الطلب ${order.id}`}
-                            onClick={() => setDetailsOrder(order)}
-                          />
-                          <RowActionButton
-                            label="تعديل"
-                            icon={Pencil}
-                            aria-label={`تعديل الطلب ${order.id}`}
-                            onClick={() => setDialog({ order })}
-                          />
-                          <ConfirmationDialog
-                            dir={getDashboardDirection()}
-                            open={deletingOrderId === order.id}
-                            onOpenChange={(open) => {
-                              if (!deleteMutation.isPending)
-                                setDeletingOrderId(open ? order.id : null);
-                            }}
-                            title="حذف الطلب؟"
-                            description={`سيتم حذف الطلب ${order.id} نهائياً من القائمة.`}
-                            confirmLabel="حذف الطلب"
-                            confirmIcon={Trash2}
-                            pending={deleteMutation.isPending}
-                            trigger={
-                              <RowActionButton
-                                label="حذف"
-                                destructive
-                                icon={Trash2}
-                                disabled={deleteMutation.isPending}
-                                aria-label={`حذف الطلب ${order.id}`}
-                              />
-                            }
-                            onConfirm={(event) => {
-                              event.preventDefault();
-                              if (!deleteMutation.isPending)
-                                deleteMutation.mutate(order.id);
-                            }}
-                          />
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableState colSpan={7}>لا توجد طلبات مطابقة.</TableState>
-                )}
-              </TableBody>
-            </RecordListTable>
-            <RecordListFooter>
-              <TablePagination
-                data={{
-                  page: currentPage,
-                  pages: pageCount,
-                  size: pageSize,
-                  total: orders.length,
-                  rows: pageOrders,
-                }}
-                format={formatNumber}
-                onPageChange={setPage}
-                onSizeChange={(size) => {
-                  setPageSize(size);
-                  setPage(1);
-                }}
-              />
-            </RecordListFooter>
-          </RecordListPanel>
+              <TabsTrigger value="sale">
+                معروض للبيع
+                <Badge variant="outline">
+                  {formatNumber(query.data.products.length)}
+                </Badge>
+              </TabsTrigger>
+              <TabsTrigger value="purchase">
+                مطلوب شراؤها
+                <Badge variant="outline">
+                  {formatNumber(query.data.orders.length)}
+                </Badge>
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent
+              dir={getDashboardDirection()}
+              value="sale"
+              className="space-y-3"
+            >
+              <section
+                aria-labelledby="sale-listings-heading"
+                className="space-y-3 text-right"
+              >
+                <div>
+                  <h2
+                    id="sale-listings-heading"
+                    className="text-heading-md text-primary"
+                  >
+                    معروض للبيع
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    المنتجات المسجلة في كتالوج السوق وحالة توفرها.
+                  </p>
+                </div>
+                <RecordListPanel>
+                  <RecordListToolbar>
+                    <RecordSearch
+                      value={listingSearch}
+                      placeholder="اسم المنتج أو البائع أو المرجع"
+                      onChange={(event) => {
+                        setListingSearch(event.target.value);
+                        setListingPage(1);
+                      }}
+                    />
+                    <Filter
+                      label="التوفر"
+                      compact
+                      value={listingStockFilter}
+                      options={[
+                        ["all", "جميع العروض"],
+                        ["available", "متوفر"],
+                        ["out", "نفد المخزون"],
+                      ]}
+                      onChange={(value) => {
+                        setListingStockFilter(value || "all");
+                        setListingPage(1);
+                      }}
+                    />
+                    <RecordClearFilters
+                      disabled={!listingSearch && listingStockFilter === "all"}
+                      onClick={() => {
+                        setListingSearch("");
+                        setListingStockFilter("all");
+                        setListingPage(1);
+                      }}
+                    />
+                  </RecordListToolbar>
+                  <RecordListTable
+                    dir={getDashboardDirection()}
+                    scrollLabel="تمرير جدول المنتجات المعروضة للبيع"
+                    aria-label="المنتجات المعروضة للبيع"
+                  >
+                    <TableHeader>
+                      <TableRow>
+                        {[
+                          "المرجع",
+                          "المنتج",
+                          "البائع",
+                          "السعر",
+                          "المخزون",
+                          "الحالة",
+                          "الإجراءات",
+                        ].map((heading) => (
+                          <TableHead key={heading}>{heading}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pageListings.length ? (
+                        pageListings.map((product) => (
+                          <TableRow key={product.id}>
+                            <TableCell>
+                              <bdi className="block max-w-40 break-all">
+                                {product.id}
+                              </bdi>
+                            </TableCell>
+                            <TableCell>{product.name}</TableCell>
+                            <TableCell>{product.sellerName}</TableCell>
+                            <TableCell>
+                              <bdi>{formatNumber(product.price)} نقطة</bdi>
+                            </TableCell>
+                            <TableCell>
+                              <bdi>{formatNumber(product.stock)}</bdi>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  product.stock > 0 ? "success" : "secondary"
+                                }
+                              >
+                                {product.stock > 0 ? "متوفر" : "نفد المخزون"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex min-w-max items-center justify-center gap-0.5">
+                                <RowActionButton
+                                  label="عرض التفاصيل"
+                                  icon={Eye}
+                                  aria-label={`عرض تفاصيل العرض ${product.id}`}
+                                  onClick={() => setDetailsListing(product)}
+                                />
+                                <RowActionButton
+                                  label="تعديل"
+                                  icon={Pencil}
+                                  aria-label={`تعديل العرض ${product.id}`}
+                                  onClick={() =>
+                                    setListingDialog({ listing: product })
+                                  }
+                                />
+                                <ConfirmationDialog
+                                  dir={getDashboardDirection()}
+                                  open={deletingListingId === product.id}
+                                  onOpenChange={(open) => {
+                                    if (!deleteListingMutation.isPending)
+                                      setDeletingListingId(
+                                        open ? product.id : null,
+                                      );
+                                  }}
+                                  title="حذف العرض؟"
+                                  description={`سيتم حذف العرض ${product.id} نهائياً من القائمة.`}
+                                  confirmLabel="حذف العرض"
+                                  confirmIcon={Trash2}
+                                  pending={deleteListingMutation.isPending}
+                                  trigger={
+                                    <RowActionButton
+                                      label="حذف"
+                                      destructive
+                                      icon={Trash2}
+                                      disabled={deleteListingMutation.isPending}
+                                      aria-label={`حذف العرض ${product.id}`}
+                                    />
+                                  }
+                                  onConfirm={(event) => {
+                                    event.preventDefault();
+                                    if (!deleteListingMutation.isPending)
+                                      deleteListingMutation.mutate(product.id);
+                                  }}
+                                />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableState colSpan={7}>
+                          لا توجد عروض مطابقة.
+                        </TableState>
+                      )}
+                    </TableBody>
+                  </RecordListTable>
+                  <RecordListFooter>
+                    <TablePagination
+                      data={{
+                        page: currentListingPage,
+                        pages: listingPageCount,
+                        size: listingPageSize,
+                        total: listings.length,
+                        rows: pageListings,
+                      }}
+                      format={formatNumber}
+                      onPageChange={setListingPage}
+                      onSizeChange={(size) => {
+                        setListingPageSize(size);
+                        setListingPage(1);
+                      }}
+                    />
+                  </RecordListFooter>
+                </RecordListPanel>
+              </section>
+            </TabsContent>
+            <TabsContent
+              dir={getDashboardDirection()}
+              value="purchase"
+              className="space-y-3"
+            >
+              <section
+                aria-labelledby="purchase-orders-heading"
+                className="space-y-3 text-right"
+              >
+                <div>
+                  <h2
+                    id="purchase-orders-heading"
+                    className="text-heading-md text-primary"
+                  >
+                    مطلوب شراؤها
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    الطلبات التي تم إنشاؤها لشراء منتجات السوق.
+                  </p>
+                </div>
+                <RecordListPanel>
+                  <RecordListToolbar layout="two-filters">
+                    <RecordSearch
+                      layout="two-filters"
+                      value={search}
+                      placeholder="رقم الطلب أو العميل أو المنتج"
+                      onChange={(event) => {
+                        setSearch(event.target.value);
+                        setPage(1);
+                      }}
+                    />
+                    <Filter
+                      label="الحالة"
+                      compact
+                      value={statusFilter}
+                      options={[
+                        ["all", "جميع الحالات"],
+                        ...Object.entries(orderStatusLabels),
+                      ]}
+                      onChange={(value) => {
+                        setStatusFilter(value || "all");
+                        setPage(1);
+                      }}
+                    />
+                    <Filter
+                      label="الفترة"
+                      compact
+                      value={period}
+                      options={[
+                        ["7", "آخر أسبوع"],
+                        ["30", "آخر شهر"],
+                        ["90", "آخر ثلاثة أشهر"],
+                      ]}
+                      onChange={(value) => {
+                        setPeriod(value || "30");
+                        setPage(1);
+                      }}
+                    />
+                    <RecordClearFilters
+                      layout="two-filters"
+                      disabled={
+                        !search && statusFilter === "all" && period === "30"
+                      }
+                      onClick={() => {
+                        setSearch("");
+                        setStatusFilter("all");
+                        setPeriod("30");
+                        setPage(1);
+                      }}
+                    />
+                  </RecordListToolbar>
+                  <RecordListTable
+                    dir={getDashboardDirection()}
+                    scrollLabel="تمرير جدول الطلبات"
+                    aria-label="الطلبات"
+                  >
+                    <TableHeader>
+                      <TableRow>
+                        {[
+                          "المرجع",
+                          "العميل",
+                          "الكمية / المنتجات",
+                          "التاريخ",
+                          "المجموع",
+                          "الحالة",
+                          "الإجراءات",
+                        ].map((heading) => (
+                          <TableHead key={heading}>{heading}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {pageOrders.length ? (
+                        pageOrders.map((order) => (
+                          <TableRow key={order.id}>
+                            <TableCell>
+                              <bdi className="block max-w-40 break-all">
+                                {order.id}
+                              </bdi>
+                            </TableCell>
+                            <TableCell>
+                              <span className="block">
+                                {order.customer.name}
+                              </span>
+                              <bdi className="text-caption text-muted-foreground">
+                                {order.customer.phone}
+                              </bdi>
+                            </TableCell>
+                            <TableCell className="max-w-64 whitespace-normal">
+                              <span className="block">
+                                {formatNumber(
+                                  order.items.reduce(
+                                    (total, item) => total + item.quantity,
+                                    0,
+                                  ),
+                                )}{" "}
+                                قطعة
+                              </span>
+                              <span className="text-caption text-muted-foreground">
+                                {order.items
+                                  .map(
+                                    (item) =>
+                                      `${item.name} × ${formatNumber(item.quantity)}`,
+                                  )
+                                  .join("، ")}
+                              </span>
+                            </TableCell>
+                            <TableCell>{formatDate(order.createdAt)}</TableCell>
+                            <TableCell>
+                              <bdi>{formatNumber(order.pointsSpent)} نقطة</bdi>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                variant={
+                                  statusVariants[order.status] ?? "secondary"
+                                }
+                              >
+                                {orderStatusLabels[order.status] ??
+                                  order.status}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex min-w-max items-center justify-center gap-0.5">
+                                <RowActionButton
+                                  label="عرض التفاصيل"
+                                  icon={Eye}
+                                  aria-label={`عرض تفاصيل الطلب ${order.id}`}
+                                  onClick={() => setDetailsOrder(order)}
+                                />
+                                <RowActionButton
+                                  label="تعديل"
+                                  icon={Pencil}
+                                  aria-label={`تعديل الطلب ${order.id}`}
+                                  onClick={() => setDialog({ order })}
+                                />
+                                <ConfirmationDialog
+                                  dir={getDashboardDirection()}
+                                  open={deletingOrderId === order.id}
+                                  onOpenChange={(open) => {
+                                    if (!deleteMutation.isPending)
+                                      setDeletingOrderId(
+                                        open ? order.id : null,
+                                      );
+                                  }}
+                                  title="حذف الطلب؟"
+                                  description={`سيتم حذف الطلب ${order.id} نهائياً من القائمة.`}
+                                  confirmLabel="حذف الطلب"
+                                  confirmIcon={Trash2}
+                                  pending={deleteMutation.isPending}
+                                  trigger={
+                                    <RowActionButton
+                                      label="حذف"
+                                      destructive
+                                      icon={Trash2}
+                                      disabled={deleteMutation.isPending}
+                                      aria-label={`حذف الطلب ${order.id}`}
+                                    />
+                                  }
+                                  onConfirm={(event) => {
+                                    event.preventDefault();
+                                    if (!deleteMutation.isPending)
+                                      deleteMutation.mutate(order.id);
+                                  }}
+                                />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      ) : (
+                        <TableState colSpan={7}>
+                          لا توجد طلبات مطابقة.
+                        </TableState>
+                      )}
+                    </TableBody>
+                  </RecordListTable>
+                  <RecordListFooter>
+                    <TablePagination
+                      data={{
+                        page: currentPage,
+                        pages: pageCount,
+                        size: pageSize,
+                        total: orders.length,
+                        rows: pageOrders,
+                      }}
+                      format={formatNumber}
+                      onPageChange={setPage}
+                      onSizeChange={(size) => {
+                        setPageSize(size);
+                        setPage(1);
+                      }}
+                    />
+                  </RecordListFooter>
+                </RecordListPanel>
+              </section>
+            </TabsContent>
+          </Tabs>
         )}
+        <Dialog
+          open={Boolean(listingDialog)}
+          onOpenChange={(open) => {
+            if (!saveListingMutation.isPending && !open) setListingDialog(null);
+          }}
+        >
+          {listingDialog && query.data && (
+            <DialogContent
+              dir={getDashboardDirection()}
+              className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
+            >
+              <SaleListingForm
+                key={listingDialog.listing?.id ?? "new-listing"}
+                listing={listingDialog.listing}
+                defaultSellerName={query.data.products[0]?.sellerName ?? ""}
+                busy={saveListingMutation.isPending}
+                onCancel={() => setListingDialog(null)}
+                onSave={(input) =>
+                  saveListingMutation.mutate({
+                    id: listingDialog.listing?.id,
+                    input,
+                  })
+                }
+              />
+            </DialogContent>
+          )}
+        </Dialog>
+        <Dialog
+          open={Boolean(detailsListing)}
+          onOpenChange={(open) => !open && setDetailsListing(null)}
+        >
+          {detailsListing && <SaleListingDetails listing={detailsListing} />}
+        </Dialog>
         <Dialog
           open={Boolean(dialog)}
           onOpenChange={(open) => {

@@ -15,14 +15,22 @@ const OrdersPage = lazy(() =>
 
 export default function SectionPage({ section }) {
   if (section === "settings") return <SettingsPage />;
+
   const meta = dashboardSections.find((s) => s.path === section);
-  if (section === "analytics")
+
+  if (section === "analytics") {
     return (
       <PageFrame>
-        <PageHeader title={meta.title} description={meta.description} divided />
+        <PageHeader
+          title={meta?.title}
+          description={meta?.description}
+          divided
+        />
         <AnalyticsPage />
       </PageFrame>
     );
+  }
+
   const isUsers = section === "users";
   const isOrders = section === "orders";
   const sharedHeader = isUsers || section === "services" || section === "";
@@ -32,19 +40,19 @@ export default function SectionPage({ section }) {
       {sharedHeader ? (
         <PageHeader
           divided
-          title={meta.title}
+          title={meta?.title}
           description={
-            isUsers ? "إدارة الحسابات وملفات البائعين." : meta.description
+            isUsers ? "إدارة الحسابات وملفات البائعين." : meta?.description
           }
-          icon={isUsers ? Users : meta.icon}
+          icon={isUsers ? Users : meta?.icon}
           breadcrumbs={
             section ? [{ label: "لوحة الإدارة", to: "/admin" }] : undefined
           }
         />
       ) : !isOrders ? (
         <div>
-          <h1 className="text-heading-lg text-primary">{meta.title}</h1>
-          <p className="mt-1 text-muted-foreground">{meta.description}</p>
+          <h1 className="text-heading-lg text-primary">{meta?.title}</h1>
+          <p className="mt-1 text-muted-foreground">{meta?.description}</p>
         </div>
       ) : null}
 
