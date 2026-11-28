@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Boxes,
   CheckCircle2,
   ClipboardCheck,
+  Eye,
   PackageCheck,
+  Pencil,
   Plus,
-  Search,
   Wrench,
 } from "lucide-react";
 import {
@@ -14,47 +15,51 @@ import {
   summarizeInventory,
 } from "@/shared/inventory/inventory.js";
 import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
-import { InventoryDialog, StatusBadge } from "./InventoryDialog.jsx";
+import { Button } from "../../ui/button";
+import { ContentPanel } from "../../ui/content-panel";
+import { EmptyState } from "../../ui/empty-state";
+import { PageFrame } from "../../ui/page-frame";
+import { PageHeader } from "../../ui/page-header";
 import {
-  fieldClass,
-  primaryButton,
-  secondaryButton,
-  statuses,
-} from "./inventory-ui.js";
+  RecordClearFilters,
+  RecordListFooter,
+  RecordListPanel,
+  RecordListTable,
+  RecordListToolbar,
+  RecordSearch,
+} from "../../ui/record-list";
+import { RowActionButton } from "../../ui/row-action-button";
+import { Filter } from "../../ui/select-filter";
+import { SummaryMetrics } from "../../ui/summary-metrics";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../ui/table";
+import { TablePagination } from "../../ui/table-pagination";
+import { useLocalTablePage } from "../../ui/use-local-table-page";
+import { InventoryDialog, StatusBadge } from "./InventoryDialog.jsx";
+import { statuses } from "./inventory-ui.js";
 
 const emptyFilters = { query: "", size: "", status: "" };
 const number = new Intl.NumberFormat("ar-SY");
+const toolbarLayout = "two-filters";
+const columns = [
+  "المرجع",
+  "اسم القطعة",
+  "المقاس",
+  "الحالة",
+  "الصندوق أو الحجز",
+  "الإجراءات",
+];
 const metrics = [
-  {
-    key: "total",
-    label: "إجمالي القطع",
-    icon: Boxes,
-    color: "bg-primary/10 text-primary",
-  },
-  {
-    key: "available",
-    label: "متاحة",
-    icon: CheckCircle2,
-    color: "bg-success/10 text-success",
-  },
-  {
-    key: "reserved",
-    label: "محجوزة",
-    icon: PackageCheck,
-    color: "bg-primary/10 text-primary",
-  },
-  {
-    key: "inCare",
-    label: "ضمن مسار العناية",
-    icon: ClipboardCheck,
-    color: "bg-warning/20 text-warning-foreground",
-  },
-  {
-    key: "needsRepair",
-    label: "بحاجة لإصلاح",
-    icon: Wrench,
-    color: "bg-error/10 text-error",
-  },
+  { key: "total", label: "إجمالي القطع", icon: Boxes, tone: "primary" },
+  { key: "available", label: "متاحة", icon: CheckCircle2, tone: "success" },
+  { key: "reserved", label: "محجوزة", icon: PackageCheck },
+  { key: "inCare", label: "ضمن مسار العناية", icon: ClipboardCheck },
+  { key: "needsRepair", label: "بحاجة لإصلاح", icon: Wrench },
 ];
 
 function UnitReferences({ unit }) {
@@ -62,7 +67,7 @@ function UnitReferences({ unit }) {
     return <span className="text-muted-foreground">بدون ارتباط</span>;
   }
   return (
-    <div className="flex flex-wrap gap-x-3 gap-y-1">
+    <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
       {unit.boxIds.map((id) => (
         <span key={id}>
           صندوق <bdi dir="ltr">{id}</bdi>
@@ -83,225 +88,205 @@ export default function InventoryPage() {
   const [filters, setFilters] = useState(emptyFilters);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState("");
+  const opener = useRef(null);
+  const addButton = useRef(null);
   const summary = summarizeInventory(units);
   const matchingUnits = filterInventory(units, filters);
+  const pagination = useLocalTablePage(matchingUnits);
   const selectedUnit = units.find((unit) => unit.id === dialog?.id);
   const statusOptions = [...new Set(units.map(({ status }) => status))];
   const availability = filters.size
     ? getInventoryAvailability(units, filters.size)
     : null;
 
-  function changeFilter(event) {
-    setFilters({ ...filters, [event.target.name]: event.target.value });
+  function updateFilters(next) {
+    setFilters(next);
+    pagination.setPage(1);
   }
 
-  function openDialog(nextDialog) {
+  function openDialog(event, mode, id) {
+    opener.current = event.currentTarget;
     setNotice("");
-    setDialog(nextDialog);
+    setDialog({ mode, id });
   }
 
   function handleSave(message) {
     setDialog(null);
-    setFilters(emptyFilters);
+    updateFilters(emptyFilters);
     setNotice(message);
   }
 
   return (
-    <div
-      dir="rtl"
-      lang="ar"
-      className="inventory-page min-w-0 grow bg-background px-4 py-6 text-foreground sm:px-6 lg:px-8"
-    >
-      <div className="mx-auto max-w-7xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-heading-lg">المخزون وقطع الملابس</h1>
-            <p className="mt-1 text-label text-muted-foreground">
-              تابع قطع صناديق الاشتراك والإيجار، وحالة كل قطعة على حدة.
-            </p>
-          </div>
-          <button
+    <PageFrame dir="rtl" lang="ar">
+      <PageHeader
+        divided
+        title="المخزون وقطع الملابس"
+        description="تابع قطع صناديق الاشتراك والإيجار، وحالة كل قطعة على حدة."
+        icon={Boxes}
+        breadcrumbs={[
+          { label: "لوحة الإدارة", to: "/admin" },
+          { label: "الاشتراكات والخدمات", to: "/admin/services" },
+        ]}
+        action={
+          <Button
+            ref={addButton}
             type="button"
-            className={primaryButton}
-            onClick={() => openDialog({ mode: "add" })}
+            icon={Plus}
+            onClick={(event) => openDialog(event, "add")}
           >
-            <Plus className="size-4" aria-hidden="true" /> إضافة قطعة
-          </button>
-        </header>
-
-        <dl
-          aria-label="ملخص المخزون"
-          className="grid grid-cols-2 gap-3 xl:grid-cols-5"
-        >
-          {metrics.map(({ key, label, icon: Icon, color }) => (
-            <div
-              key={key}
-              className="flex flex-wrap items-start justify-between gap-2 rounded-surface border border-border/35 bg-background p-3 shadow-surface sm:p-4"
-            >
-              <div>
-                <dt className="text-label text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-heading-md tabular-nums">
-                  {number.format(summary[key])}
-                </dd>
-              </div>
-              <span
-                className={`grid size-8 shrink-0 place-items-center rounded-lg ${color}`}
-              >
-                <Icon className="size-4" aria-hidden="true" />
-              </span>
-            </div>
-          ))}
-        </dl>
-
-        <section
-          aria-labelledby="inventory-list-heading"
-          className="overflow-hidden rounded-surface border border-border/35 bg-background"
-        >
-          <div className="space-y-4 border-b border-border/30 p-4 sm:p-5">
-            <h2 id="inventory-list-heading" className="text-heading-sm">
-              قائمة القطع
-            </h2>
-            <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,2fr)_1fr_1fr_auto]">
-              <label className="block space-y-1.5">
-                <span className="text-label">بحث بالاسم أو المعرّف</span>
-                <span className="relative block">
-                  <Search
-                    className="pointer-events-none absolute inset-s-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                  <input
-                    name="query"
-                    type="search"
-                    placeholder="مثال: قميص أو unit-7"
-                    className={`${fieldClass} ps-9`}
-                    value={filters.query}
-                    onChange={changeFilter}
-                  />
-                </span>
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-label">المقاس بالأشهر</span>
-                <select
-                  name="size"
-                  className={fieldClass}
-                  value={filters.size}
-                  onChange={changeFilter}
-                >
-                  <option value="">كل المقاسات</option>
-                  {sizes.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-label">الحالة</span>
-                <select
-                  name="status"
-                  className={fieldClass}
-                  value={filters.status}
-                  onChange={changeFilter}
-                >
-                  <option value="">كل الحالات</option>
-                  {statusOptions.map((status) => (
-                    <option key={status} value={status}>
-                      {Object.hasOwn(statuses, status)
-                        ? statuses[status][0]
-                        : status}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                className={secondaryButton}
-                onClick={() => setFilters(emptyFilters)}
-              >
-                مسح الفلاتر
-              </button>
-            </div>
-            <p
-              aria-live="polite"
-              className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted-foreground"
-            >
-              <span>
-                النتائج{" "}
-                <strong className="text-foreground">
-                  {number.format(matchingUnits.length)}
-                </strong>
-              </span>
+            إضافة قطعة
+          </Button>
+        }
+      />
+      <ContentPanel animated>
+        <SummaryMetrics
+          label="ملخص المخزون"
+          items={metrics.map(({ key, ...metric }) => ({
+            ...metric,
+            value: number.format(summary[key]),
+          }))}
+        />
+        <RecordListPanel>
+          <RecordListToolbar layout={toolbarLayout}>
+            <RecordSearch
+              layout={toolbarLayout}
+              value={filters.query}
+              placeholder="اسم القطعة أو معرّفها"
+              onChange={(event) =>
+                updateFilters({ ...filters, query: event.target.value })
+              }
+            />
+            <Filter
+              compact
+              label="المقاس بالأشهر"
+              value={filters.size}
+              options={[
+                ["all", "كل المقاسات"],
+                ...sizes.map((size) => [size, size]),
+              ]}
+              onChange={(size) => updateFilters({ ...filters, size })}
+            />
+            <Filter
+              compact
+              label="الحالة"
+              value={filters.status}
+              options={[
+                ["all", "كل الحالات"],
+                ...statusOptions.map((status) => [
+                  status,
+                  statuses[status]?.[0] ?? status,
+                ]),
+              ]}
+              onChange={(status) => updateFilters({ ...filters, status })}
+            />
+            <RecordClearFilters
+              layout={toolbarLayout}
+              disabled={!Object.values(filters).some(Boolean)}
+              onClick={() => updateFilters(emptyFilters)}
+            />
+          </RecordListToolbar>
+          {(availability || notice) && (
+            <div className="space-y-1 border-b bg-muted/30 px-4 py-3 text-label sm:px-5">
               {availability && (
-                <span>
+                <p aria-live="polite" className="text-muted-foreground">
                   القطع المتاحة في مقاس <bdi dir="ltr">{filters.size}</bdi>{" "}
                   <strong className="text-foreground">
                     {number.format(availability.count)}
                   </strong>
-                </span>
+                </p>
               )}
-            </p>
-            {notice && (
-              <p
-                role="status"
-                className="rounded-lg bg-success/10 px-3 py-2 text-label text-success"
-              >
-                {notice}
-              </p>
-            )}
-          </div>
-
-          {matchingUnits.length === 0 ? (
-            <div className="p-8 text-center">
-              <p className="font-semibold">ما في قطع بتطابق البحث والفلاتر.</p>
-              <p className="mt-1 text-label text-muted-foreground">
-                غيّر شروط البحث أو امسح الفلاتر لعرض باقي القطع.
-              </p>
+              {notice && (
+                <p role="status" className="text-success">
+                  {notice}
+                </p>
+              )}
             </div>
-          ) : (
-            <ul aria-label="قطع المخزون" className="divide-y divide-border/25">
-              {matchingUnits.map((unit) => (
-                <li
-                  key={unit.id}
-                  className="grid gap-3 p-4 sm:p-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,.75fr)_minmax(0,1fr)_minmax(0,1.25fr)_auto] lg:items-center"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold wrap-anywhere">{unit.name}</p>
-                    <p className="text-caption text-muted-foreground wrap-anywhere">
-                      <bdi dir="ltr">{unit.id}</bdi>
-                    </p>
-                  </div>
-                  <span className="text-label">
-                    <bdi dir="ltr">{unit.size}</bdi> شهر
-                  </span>
-                  <StatusBadge status={unit.status} />
-                  <div className="text-label">
-                    <UnitReferences unit={unit} />
-                  </div>
-                  <button
-                    type="button"
-                    className={`${secondaryButton} justify-self-start`}
-                    aria-label={`تفاصيل القطعة ${unit.id}`}
-                    onClick={() => openDialog({ mode: "details", id: unit.id })}
-                  >
-                    التفاصيل
-                  </button>
-                </li>
-              ))}
-            </ul>
           )}
-        </section>
-      </div>
-
-      {dialog && (
-        <InventoryDialog
-          mode={dialog.mode}
-          unit={selectedUnit}
-          sizes={sizes}
-          onDismiss={() => setDialog(null)}
-          onEdit={() => setDialog({ ...dialog, mode: "edit" })}
-          onSave={handleSave}
-        />
-      )}
-    </div>
+          {pagination.data.total ? (
+            <RecordListTable
+              scrollLabel="تمرير جدول المخزون"
+              aria-label="قطع المخزون"
+            >
+              <TableHeader>
+                <TableRow>
+                  {columns.map((column) => (
+                    <TableHead key={column}>{column}</TableHead>
+                  ))}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {pagination.data.rows.map((unit) => (
+                  <TableRow key={unit.id}>
+                    <TableCell>
+                      <bdi
+                        dir="ltr"
+                        className="text-caption text-muted-foreground"
+                      >
+                        {unit.id}
+                      </bdi>
+                    </TableCell>
+                    <TableCell className="font-semibold">{unit.name}</TableCell>
+                    <TableCell>
+                      <bdi dir="ltr">{unit.size}</bdi> شهر
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge status={unit.status} />
+                    </TableCell>
+                    <TableCell>
+                      <UnitReferences unit={unit} />
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-center gap-0.5">
+                        <RowActionButton
+                          icon={Eye}
+                          label="عرض"
+                          aria-label={`تفاصيل القطعة ${unit.id}`}
+                          onClick={(event) =>
+                            openDialog(event, "details", unit.id)
+                          }
+                        />
+                        <RowActionButton
+                          icon={Pencil}
+                          label="تعديل"
+                          aria-label={`تعديل القطعة ${unit.id}`}
+                          onClick={(event) =>
+                            openDialog(event, "edit", unit.id)
+                          }
+                        />
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </RecordListTable>
+          ) : (
+            <EmptyState title="ما في قطع بتطابق البحث والفلاتر." />
+          )}
+          <RecordListFooter>
+            <TablePagination
+              data={pagination.data}
+              format={number.format}
+              onPageChange={pagination.setPage}
+              onSizeChange={pagination.changeSize}
+            />
+          </RecordListFooter>
+        </RecordListPanel>
+      </ContentPanel>
+      <InventoryDialog
+        mode={dialog?.mode}
+        unit={selectedUnit}
+        sizes={sizes}
+        onDismiss={() => setDialog(null)}
+        onEdit={() => setDialog({ mode: "edit", id: selectedUnit.id })}
+        onSave={handleSave}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          (opener.current?.isConnected
+            ? opener.current
+            : addButton.current
+          )?.focus();
+        }}
+      />
+    </PageFrame>
   );
 }

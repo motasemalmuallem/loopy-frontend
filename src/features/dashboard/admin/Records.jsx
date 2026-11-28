@@ -1,13 +1,29 @@
 import { getDashboardDirection } from "../dashboard-sections";
 import { useState } from "react";
+import { Bell, Boxes, ClipboardList, Eye, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import { Card, CardContent } from "../ui/card";
+import { ContentPanel } from "../ui/content-panel";
+import {
+  RecordListPanel,
+  RecordListToolbar,
+  RecordSearch,
+  RecordClearFilters,
+  RecordListTable,
+  RecordListFooter,
+} from "../ui/record-list";
 import { Input } from "../ui/input";
 import { Pagination } from "../ui/pagination";
+import { TablePagination } from "../ui/table-pagination";
 import {
   Table,
   TableHeader,
@@ -28,13 +44,12 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { ConfirmationDialog } from "../ui/confirmation-dialog";
-import {
-  Select,
-  SelectTrigger,
-  SelectContent,
-  SelectValue,
-  SelectItem,
-} from "../ui/select";
+import { RowActionButton } from "../ui/row-action-button";
+import { UserActions } from "../features/users/UserActions";
+import { UserDetails } from "../features/users/UserDetails";
+import { UsersSummary } from "../features/users/UsersSummary";
+import { Filter } from "../ui/select-filter";
+export { Filter };
 import {
   actionLabels,
   listRecords,
@@ -46,29 +61,6 @@ const images = import.meta.glob("/src/assets/images/admin/*.webp", {
   eager: true,
   import: "default",
 });
-export function Filter({ label, value, options, onChange }) {
-  return (
-    <label className="grid min-w-0 gap-1 text-label">
-      {label}
-      <Select
-        dir={getDashboardDirection()}
-        value={value || "all"}
-        onValueChange={(v) => onChange(v === "all" ? "" : v)}
-      >
-        <SelectTrigger className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map(([key, title]) => (
-            <SelectItem key={key} value={key}>
-              {title}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </label>
-  );
-}
 export function QueryState({ query }) {
   if (query.isError)
     return (
@@ -85,7 +77,7 @@ export function QueryState({ query }) {
     </div>
   );
 }
-function RecordDetail({ row, tab }) {
+function RecordDetail({ row, tab, compact }) {
   const [value, setValue] = useState(""),
     client = useQueryClient();
   const mutation = useMutation({
@@ -99,9 +91,22 @@ function RecordDetail({ row, tab }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label={"عرض تفاصيل " + row.id}>
-          عرض
-        </Button>
+        {compact ? (
+          <RowActionButton
+            icon={Eye}
+            label="عرض"
+            aria-label={"عرض تفاصيل " + row.id}
+          />
+        ) : (
+          <Button
+            variant="outline"
+            size="sm"
+            icon={Eye}
+            aria-label={"عرض تفاصيل " + row.id}
+          >
+            عرض
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent dir={getDashboardDirection()}>
         <DialogHeader>
@@ -209,28 +214,51 @@ const statusStyles = {
   "بحاجة لإصلاح": "destructive",
   مرفوض: "destructive",
 };
-export function RecordTable({ rows, tab }) {
+export function RecordTable({
+  rows,
+  tab,
+  userActions = false,
+  compact = userActions,
+  label = userActions ? "المستخدمون" : "السجلات",
+}) {
   if (!rows.length) return <EmptyState title="لا توجد سجلات مطابقة" />;
   const columns = Object.keys(rows[0].fields);
+  const ListTable = compact ? RecordListTable : Table;
   return (
-    <Table scrollLabel="تمرير السجلات" aria-label="السجلات">
+    <ListTable scrollLabel={`تمرير جدول ${label}`} aria-label={label}>
       <TableHeader>
         <TableRow>
-          {["المرجع", ...columns, "التفاصيل"].map((c) => (
-            <TableHead key={c} className="text-start">
-              {c}
-            </TableHead>
-          ))}
+          {["المرجع", ...columns, compact ? "الإجراءات" : "التفاصيل"].map(
+            (c) => (
+              <TableHead
+                key={c}
+                className={compact ? "text-center" : "text-start"}
+              >
+                {c}
+              </TableHead>
+            ),
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.id}>
             <TableCell>
-              <bdi>{row.id}</bdi>
+              <bdi
+                className={
+                  compact ? "text-caption text-muted-foreground" : undefined
+                }
+              >
+                {row.id}
+              </bdi>
             </TableCell>
             {columns.map((c, i) => (
-              <TableCell key={c}>
+              <TableCell
+                key={c}
+                className={
+                  userActions && c === "الاسم" ? "font-semibold" : undefined
+                }
+              >
                 {row.image && i === 0 && (
                   <img
                     alt=""
@@ -241,7 +269,16 @@ export function RecordTable({ rows, tab }) {
                   />
                 )}
                 {c === "الحالة" || c === "الدور" ? (
-                  <Badge variant={statusStyles[row.fields[c]] ?? "secondary"}>
+                  <Badge
+                    variant={statusStyles[row.fields[c]] ?? "secondary"}
+                    className={
+                      userActions && c === "الدور"
+                        ? row.fields[c] === "مسؤول"
+                          ? "border-primary/20 bg-primary/10 text-primary"
+                          : "border-success/20 bg-success/10 text-success"
+                        : undefined
+                    }
+                  >
                     {row.fields[c]}
                   </Badge>
                 ) : (
@@ -250,21 +287,48 @@ export function RecordTable({ rows, tab }) {
               </TableCell>
             ))}
             <TableCell>
-              {row.link && !row.detail ? (
-                <Button asChild variant="link">
-                  <Link to={row.link}>فتح</Link>
-                </Button>
-              ) : (
-                <RecordDetail row={row} tab={tab} />
-              )}
+              <div
+                className={
+                  compact
+                    ? "flex items-center justify-center gap-0.5"
+                    : "flex items-center gap-1"
+                }
+              >
+                {row.link && !row.detail ? (
+                  <Button asChild variant="link">
+                    <Link to={row.link}>فتح</Link>
+                  </Button>
+                ) : userActions ? (
+                  <UserDetails row={row} />
+                ) : (
+                  <RecordDetail row={row} tab={tab} compact={compact} />
+                )}
+                {userActions && <UserActions row={row} />}
+              </div>
             </TableCell>
           </TableRow>
         ))}
       </TableBody>
-    </Table>
+    </ListTable>
   );
 }
+function DefaultRecordsPanel({ children }) {
+  return (
+    <Card>
+      <CardContent className="space-y-4">{children}</CardContent>
+    </Card>
+  );
+}
+
+function DefaultRecordsToolbar({ children }) {
+  return <div className="flex flex-wrap items-end gap-3">{children}</div>;
+}
+
 export function Records({ section }) {
+  const isUsers = section === "users";
+  const services = section === "services";
+  const sharedList = isUsers || services;
+  const toolbarLayout = isUsers ? "two-filters" : undefined;
   const [params, setParams] = useSearchParams();
   const tab = Object.hasOwn(serviceTabs, params.get("tab"))
     ? params.get("tab")
@@ -272,7 +336,25 @@ export function Records({ section }) {
   const query = useQuery({
     queryKey: ["admin", section, params.toString()],
     queryFn: () => listRecords(section, params),
+    placeholderData: isUsers
+      ? keepPreviousData
+      : services
+        ? (previous, previousQuery) =>
+            (new URLSearchParams(previousQuery?.queryKey[2]).get("tab") ??
+              "boxes") === tab
+              ? previous
+              : undefined
+        : undefined,
   });
+  const attentionOnly = params.get("attention") === "1";
+  const filterKeys = isUsers
+    ? ["q", "الدور", "ملف بائع"]
+    : ["q", "الحالة", "from", "to", "attention"];
+  function clearFilters() {
+    const next = new URLSearchParams(params);
+    for (const key of [...filterKeys, "page"]) next.delete(key);
+    setParams(next);
+  }
   function update(key, value) {
     const next = new URLSearchParams(params);
     next.delete("page");
@@ -280,65 +362,96 @@ export function Records({ section }) {
     else next.delete(key);
     setParams(next, { replace: key === "q" });
   }
+  const Panel = sharedList ? RecordListPanel : DefaultRecordsPanel;
+  const Toolbar = sharedList ? RecordListToolbar : DefaultRecordsToolbar;
   const results = (
-    <Card>
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-end gap-3">
+    <Panel>
+      <Toolbar layout={toolbarLayout}>
+        {sharedList ? (
+          <RecordSearch
+            layout={toolbarLayout}
+            value={params.get("q") ?? ""}
+            placeholder={isUsers ? "اسم أو معرّف أو رقم هاتف" : "اسم أو مرجع"}
+            onChange={(e) => update("q", e.target.value)}
+          />
+        ) : (
           <label className="grid min-w-0 grow basis-48 gap-1 text-label">
             بحث
             <Input
+              type="search"
+              icon={Search}
               value={params.get("q") ?? ""}
               placeholder="اسم أو مرجع"
               onChange={(e) => update("q", e.target.value)}
             />
           </label>
-          {params.get("attention") === "1" && (
-            <Button variant="outline" onClick={() => update("attention", "")}>
-              عرض جميع الحالات
-            </Button>
-          )}
-          {query.data?.hasDates &&
-            ["from", "to"].map((k) => (
-              <label key={k} className="grid gap-1 text-label">
-                {k === "from" ? "من تاريخ" : "إلى تاريخ"}
-                <Input
-                  type="date"
-                  value={params.get(k) ?? ""}
-                  min={
-                    k === "to" ? (params.get("from") ?? undefined) : undefined
-                  }
-                  max={
-                    k === "from" ? (params.get("to") ?? undefined) : undefined
-                  }
-                  onChange={(e) => update(k, e.target.value)}
-                />
-              </label>
-            ))}
-          {section === "orders" && (
-            <Filter
-              label="الفترة"
-              value={params.get("days") || "30"}
-              options={[
-                ["7", "آخر أسبوع"],
-                ["30", "آخر شهر"],
-                ["90", "آخر ثلاثة أشهر"],
-              ]}
-              onChange={(v) => update("days", v)}
-            />
-          )}
-          {Object.entries(query.data?.filters ?? {}).map(([k, values]) => (
-            <Filter
-              key={k}
-              label={k}
-              value={params.get(k)}
-              onChange={(v) => update(k, v)}
-              options={[["all", "الكل"], ...values.map((v) => [v, v])]}
-            />
+        )}
+        {!services && attentionOnly && (
+          <Button variant="outline" onClick={() => update("attention", "")}>
+            عرض جميع الحالات
+          </Button>
+        )}
+        {query.data?.hasDates &&
+          ["from", "to"].map((k) => (
+            <label key={k} className="grid gap-1 text-label">
+              {k === "from" ? "من تاريخ" : "إلى تاريخ"}
+              <Input
+                type="date"
+                value={params.get(k) ?? ""}
+                min={k === "to" ? (params.get("from") ?? undefined) : undefined}
+                max={k === "from" ? (params.get("to") ?? undefined) : undefined}
+                onChange={(e) => update(k, e.target.value)}
+              />
+            </label>
           ))}
-        </div>
-        {query.data ? (
-          <>
-            <RecordTable rows={query.data.rows} tab={tab} />
+        {section === "orders" && (
+          <Filter
+            label="الفترة"
+            value={params.get("days") || "30"}
+            options={[
+              ["7", "آخر أسبوع"],
+              ["30", "آخر شهر"],
+              ["90", "آخر ثلاثة أشهر"],
+            ]}
+            onChange={(v) => update("days", v)}
+          />
+        )}
+        {Object.entries(query.data?.filters ?? {}).map(([k, values]) => (
+          <Filter
+            key={k}
+            compact={sharedList}
+            label={k}
+            value={params.get(k)}
+            onChange={(v) => update(k, v)}
+            options={[["all", "الكل"], ...values.map((v) => [v, v])]}
+          />
+        ))}
+        {sharedList && (
+          <RecordClearFilters
+            layout={toolbarLayout}
+            disabled={!filterKeys.some((key) => params.has(key))}
+            onClick={clearFilters}
+          />
+        )}
+      </Toolbar>
+      {query.data ? (
+        <>
+          <RecordTable
+            rows={query.data.rows}
+            tab={tab}
+            userActions={isUsers}
+            compact={sharedList}
+          />
+          {sharedList ? (
+            <RecordListFooter>
+              <TablePagination
+                data={query.data}
+                format={number}
+                onPageChange={(page) => update("page", String(page))}
+                onSizeChange={(size) => update("size", String(size))}
+              />
+            </RecordListFooter>
+          ) : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-caption">
                 {number(query.data.total)} سجل
@@ -346,17 +459,26 @@ export function Records({ section }) {
               <Pagination
                 page={query.data.page}
                 pageCount={query.data.pages}
-                onPageChange={(v) => update("page", String(v))}
+                onPageChange={(page) => update("page", String(page))}
               />
             </div>
-          </>
-        ) : (
-          <QueryState query={query} />
-        )}
-      </CardContent>
-    </Card>
+          )}
+        </>
+      ) : (
+        <QueryState query={query} />
+      )}
+    </Panel>
   );
-  const services = section === "services";
+  if (isUsers) {
+    return (
+      <ContentPanel animated>
+        {query.data?.userSummary && (
+          <UsersSummary summary={query.data.userSummary} />
+        )}
+        {results}
+      </ContentPanel>
+    );
+  }
   if (!services && section !== "notifications") return results;
   const active = services
     ? tab
@@ -366,23 +488,37 @@ export function Records({ section }) {
   const choices = services
     ? serviceTabs
     : { all: "الكل", pending: "بحاجة إلى إجراء" };
-  return (
+  const tabs = (
     <Tabs
       dir={getDashboardDirection()}
       value={active}
-      onValueChange={(v) =>
-        services ? setParams({ tab: v }) : update("view", v)
-      }
+      onValueChange={(v) => {
+        if (!services) return update("view", v);
+        const size = params.get("size");
+        setParams(size ? { tab: v, size } : { tab: v });
+      }}
     >
       <TabsList
-        className="h-auto! max-w-full flex-wrap"
+        className={
+          services
+            ? "h-auto! max-w-full justify-start flex-wrap gap-1.5 rounded-surface border border-border bg-muted/50 p-1.5"
+            : "h-auto! max-w-full flex-wrap"
+        }
         aria-label={services ? "أنواع الخدمات" : "عرض المهام"}
       >
         {Object.entries(choices).map(([v, label]) => (
-          <TabsTrigger value={v} key={v}>
+          <TabsTrigger
+            value={v}
+            key={v}
+            className={
+              services
+                ? "min-h-10 flex-none cursor-pointer border-border bg-card px-3 text-foreground hover:border-primary/40 hover:bg-primary/10 hover:text-primary data-[state=active]:border-primary/40 data-[state=active]:bg-primary/15 data-[state=active]:font-semibold data-[state=active]:text-primary"
+                : undefined
+            }
+          >
             {label}
             {services && query.data && (
-              <span className="ms-1 text-caption">
+              <span className="ms-1 min-w-5 rounded-full bg-primary/10 px-1 text-center text-caption text-primary tabular-nums">
                 {number(query.data.tabCounts[v])}
               </span>
             )}
@@ -391,16 +527,29 @@ export function Records({ section }) {
       </TabsList>
       <TabsContent value={active} className="min-w-0 space-y-4">
         {services ? (
-          <div className="flex gap-3">
-            <Link className="text-primary underline" to="/dashboard/inventory">
-              سجل المخزون
-            </Link>
-            <Link
-              className="text-primary underline"
-              to="/dashboard/subscriptions"
-            >
-              ملفات الاشتراكات
-            </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline">
+              <Link to="/dashboard/inventory">
+                <Boxes aria-hidden="true" /> سجل المخزون
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/dashboard/subscriptions">
+                <ClipboardList aria-hidden="true" /> ملفات الاشتراكات
+              </Link>
+            </Button>
+            {(attentionOnly || query.data?.attentionCount > 0) && (
+              <Button
+                type="button"
+                variant={attentionOnly ? "default" : "outline"}
+                icon={Bell}
+                aria-pressed={attentionOnly}
+                onClick={() => update("attention", attentionOnly ? "" : "1")}
+              >
+                بحاجة إلى متابعة
+                {query.data && <bdi>{number(query.data.attentionCount)}</bdi>}
+              </Button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -426,4 +575,5 @@ export function Records({ section }) {
       </TabsContent>
     </Tabs>
   );
+  return services ? <ContentPanel animated>{tabs}</ContentPanel> : tabs;
 }
