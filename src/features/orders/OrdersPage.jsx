@@ -614,7 +614,6 @@ function SaleListingDetails({ listing }) {
 export function OrdersPage() {
 
   const [activeTab, setActiveTab] = useState("sale");
-  const [search, setSearch] = useState("");
   const [params] = useSearchParams();
   const [search, setSearch] = useState(() => params.get("q") ?? "");
   const [statusFilter, setStatusFilter] = useState("all");
