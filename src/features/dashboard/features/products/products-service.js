@@ -5,6 +5,7 @@ import { productText } from "./product-copy";
 import {
   filterProducts,
   matchingProducts,
+  publicationStatus,
   productSchema,
   stockSchema,
   transitions,
@@ -117,7 +118,7 @@ export function exportProductsCsv(search) {
       product.maxHeight,
       product.price,
       product.stock,
-      productText(product.status),
+      productText(publicationStatus(product.status)),
       product.createdAt,
     ]),
   ];
@@ -176,7 +177,8 @@ function readImage(file) {
 
 export async function saveProduct({ id, values, files, retained }) {
   requireAdmin();
-  const input = productSchema.parse(values);
+  const parsed = productSchema.parse(values);
+  const { publicationStatus: requestedPublication, ...input } = parsed;
   if (!sellers.some((s) => s.id === input.sellerId)) throw Error("seller");
   const original = id ? products.get(id) : null;
   if (id && !original) throw Error("missing");
@@ -194,6 +196,23 @@ export async function saveProduct({ id, values, files, retained }) {
   if (actor !== productsScope() || (id && current !== original))
     throw Error("conflict");
   const now = new Date().toISOString();
+  let status = current?.status;
+  const desiredPublication =
+    requestedPublication ??
+    (current ? publicationStatus(current.status) : "published");
+  if (!current) {
+    status = requiresProductApproval()
+      ? "pending"
+      : desiredPublication === "published"
+        ? "published"
+        : "hidden";
+  } else if (desiredPublication !== publicationStatus(current.status)) {
+    status =
+      desiredPublication === "published"
+        ? transitions.publish[current.status]
+        : transitions.hide[current.status];
+    if (!status) throw Error("transition");
+  }
   const product = {
     ...current,
     ...input,
@@ -201,12 +220,14 @@ export async function saveProduct({ id, values, files, retained }) {
     id: id ?? "PRD-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
     createdAt: current?.createdAt ?? now,
     updatedAt: now,
-    status: current?.status ?? (requiresProductApproval() ? "pending" : "published"),
+    status,
     createdBy: current?.createdBy ?? useSession.getState().account.name,
   };
   products.set(product.id, product);
   if (current) {
-    record(product, "updatedEvent");
+    if (current.status !== product.status)
+      record(product, product.status === "published" ? "publish" : "hide");
+    else record(product, "updatedEvent");
     if (current.price !== product.price)
       record(product, "priceEvent", {
         before: current.price,

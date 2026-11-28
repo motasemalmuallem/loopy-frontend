@@ -16,12 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "../../ui/table";
-import { transitions } from "./product-rules";
+import { publicationStatus, transitions } from "./product-rules";
 import { productValues } from "./product-copy";
 
 const productColumns = [
   ["sellerId", "hidden md:table-cell"],
-  ["condition", "hidden lg:table-cell"],
+  ["condition", "hidden md:table-cell"],
   ["age", "hidden 2xl:table-cell"],
   ["height", "hidden 2xl:table-cell"],
   ["price", "hidden sm:table-cell"],
@@ -31,6 +31,9 @@ const productColumns = [
 ];
 
 export function ProductBadge({ status, t }) {
+  const label = ["in", "low", "out"].includes(status)
+    ? status
+    : publicationStatus(status);
   const variant =
     {
       published: "success",
@@ -40,7 +43,7 @@ export function ProductBadge({ status, t }) {
       low: "warning",
       out: "destructive",
     }[status] ?? "secondary";
-  return <Badge variant={variant}>{t(status)}</Badge>;
+  return <Badge variant={variant}>{t(label)}</Badge>;
 }
 
 export default function ProductsTable({ rows, sellers, t, onAction }) {

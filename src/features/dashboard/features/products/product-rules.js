@@ -18,6 +18,9 @@ export const transitions = {
 export const stockStatus = ({ stock, condition }) =>
   stock === 0 ? "out" : condition === "new" && stock <= 2 ? "low" : "in";
 
+export const publicationStatus = (status) =>
+  status === "published" ? "published" : "unpublished";
+
 export const imageTypes = [
   "image/jpeg",
   "image/png",
@@ -35,6 +38,7 @@ export const productSchema = z
     description: z.string().trim().min(1),
     sellerId: z.string().min(1),
     condition: z.enum(["new", "used"]),
+    publicationStatus: z.enum(["published", "unpublished"]).optional(),
     price: z.number().positive(),
     stock: stockSchema,
     minAge: stockSchema,
@@ -84,6 +88,7 @@ const sortFields = { date: "createdAt", price: "price", stock: "stock" };
 
 export function matchingProducts(products, params) {
   const q = (params.get("q") ?? "").trim().toLowerCase();
+  const statusFilter = params.get("status");
   const bounds = ranges.map((key) => [
     key,
     params.get(key + "From"),
@@ -97,9 +102,13 @@ export function matchingProducts(products, params) {
       validBounds &&
       (!q ||
         [p.id, p.name].some((value) => value?.toLowerCase().includes(q))) &&
-      ["sellerId", "condition", "status"].every(
+      ["sellerId", "condition"].every(
         (key) => !params.get(key) || params.get(key) === p[key],
       ) &&
+      (!statusFilter ||
+        (["published", "unpublished"].includes(statusFilter)
+          ? publicationStatus(p.status) === statusFilter
+          : p.status === statusFilter)) &&
       (!params.get("availability") ||
         stockStatus(p) === params.get("availability")) &&
       bounds.every(([key, from, to]) => {

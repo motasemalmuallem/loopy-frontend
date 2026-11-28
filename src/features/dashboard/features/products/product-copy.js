@@ -19,6 +19,7 @@ const copy = {
   mock: "بيانات تجريبية",
   total: "إجمالي المنتجات",
   published: "منشور",
+  unpublished: "غير منشور",
   publishedStat: "المنتجات المنشورة",
   pending: "بانتظار المراجعة",
   rejected: "مرفوض",

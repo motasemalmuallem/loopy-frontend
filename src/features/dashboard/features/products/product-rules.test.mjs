@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filterProducts } from "./product-rules.js";
+import { filterProducts, matchingProducts } from "./product-rules.js";
 
 const products = [
   {
@@ -46,5 +46,34 @@ test("height and price bounds work together and include exact matches", () => {
   assert.deepEqual(matchingIds({ heightTo: 110, priceTo: 380 }), [
     "stripe",
     "romper",
+  ]);
+});
+
+test("publication filters group internal workflow states without replacing condition", () => {
+  const listings = [
+    "published",
+    "pending",
+    "rejected",
+    "hidden",
+    "archived",
+  ].map((status) => ({
+    id: status,
+    name: status,
+    status,
+    condition: "used",
+    createdAt: "2026-11-20T09:00:00Z",
+  }));
+  const matchingStatus = (status) =>
+    matchingProducts(
+      listings,
+      new URLSearchParams({ status, condition: "used" }),
+    ).map((product) => product.id);
+
+  assert.deepEqual(matchingStatus("published"), ["published"]);
+  assert.deepEqual(matchingStatus("unpublished"), [
+    "pending",
+    "rejected",
+    "hidden",
+    "archived",
   ]);
 });

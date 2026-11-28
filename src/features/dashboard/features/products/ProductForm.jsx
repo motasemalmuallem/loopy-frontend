@@ -13,7 +13,13 @@ import { Input } from "../../ui/input";
 import { Textarea } from "../../ui/textarea";
 import { fieldClassName } from "../../ui/field-styles";
 import { cn } from "../../lib/cn";
-import { imageTypes, productSchema, validImage } from "./product-rules";
+import { requiresProductApproval } from "../settings/api/settings";
+import {
+  imageTypes,
+  productSchema,
+  transitions,
+  validImage,
+} from "./product-rules";
 
 export function ProductField({ label, error, children }) {
   const id = useId();
@@ -39,8 +45,8 @@ export function ProductField({ label, error, children }) {
 export function ProductSelect({ options, className, ...props }) {
   return (
     <select className={cn(fieldClassName, "h-10", className)} {...props}>
-      {options.map(([value, label]) => (
-        <option key={value} value={value}>
+      {options.map(([value, label, disabled]) => (
+        <option key={value} value={value} disabled={disabled}>
           {label}
         </option>
       ))}
@@ -58,13 +64,25 @@ const numeric = [
 ];
 
 export default function ProductForm({ product, sellers, t, onClose, onSave }) {
+  const approvalRequired = !product && requiresProductApproval();
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(productSchema),
-    defaultValues: product ?? { sellerId: "", condition: "new", stock: 0 },
+    defaultValues: product
+      ? {
+          ...product,
+          publicationStatus:
+            product.status === "published" ? "published" : "unpublished",
+        }
+      : {
+          sellerId: "",
+          condition: "new",
+          stock: 0,
+          publicationStatus: approvalRequired ? "unpublished" : "published",
+        },
   });
   const [retained, setRetained] = useState(product?.images ?? []);
   const [uploads, setUploads] = useState([]);
@@ -163,6 +181,24 @@ export default function ProductForm({ product, sellers, t, onClose, onSave }) {
               {field("condition", ProductSelect, {
                 options: ["new", "used"].map((key) => [key, t(key)]),
               })}
+              {field(
+                "publicationStatus",
+                ProductSelect,
+                {
+                  options: [
+                    [
+                      "published",
+                      t("published"),
+                      product
+                        ? product.status !== "published" &&
+                          !transitions.publish[product.status]
+                        : approvalRequired,
+                    ],
+                    ["unpublished", t("unpublished")],
+                  ],
+                },
+                "status",
+              )}
               {numeric.map((key) =>
                 field(key, Input, { type: "number", step: "any" }),
               )}

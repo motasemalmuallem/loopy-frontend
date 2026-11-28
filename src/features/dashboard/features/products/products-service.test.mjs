@@ -45,11 +45,42 @@ test("individual moderation preserves order history and exports the filtered cat
       .map((line) => line.split(",")[0]),
     expected.rows.map((row) => '"' + row.id + '"'),
   );
+  const editable = await api.getProduct("knit");
+  const unpublished = await api.saveProduct({
+    id: editable.id,
+    values: {
+      ...editable,
+      description: editable.description || "updated",
+      publicationStatus: "unpublished",
+    },
+    retained: editable.images,
+    files: [],
+  });
+  assert.equal(unpublished.status, "hidden");
+  const republished = await api.saveProduct({
+    id: unpublished.id,
+    values: {
+      ...unpublished,
+      publicationStatus: "published",
+    },
+    retained: unpublished.images,
+    files: [],
+  });
+  assert.equal(republished.status, "published");
   for (const action of ["hide", "publish", "archive"]) {
     await api.changeProduct({ id: "knit", action });
   }
   const archived = await api.getProduct("knit");
   assert.equal(archived.status, "archived");
+  await assert.rejects(
+    api.saveProduct({
+      id: archived.id,
+      values: { ...archived, publicationStatus: "published" },
+      retained: archived.images,
+      files: [],
+    }),
+    /transition/,
+  );
   assert.equal(archived.orderHistory[0].unitPoints, 520);
   const actor = session.useSession.getState().account.name;
   for (const event of archived.activity.slice(0, 3)) {
@@ -58,7 +89,7 @@ test("individual moderation preserves order history and exports the filtered cat
   }
   assert.deepEqual(
     archived.activity.map((e) => e.type),
-    ["archive", "publish", "hide", "createdEvent"],
+    ["archive", "publish", "hide", "publish", "hide", "createdEvent"],
   );
   const edited = await api.saveProduct({
     id: archived.id,

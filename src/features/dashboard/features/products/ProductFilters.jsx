@@ -51,7 +51,7 @@ export default function ProductFilters({
   const options = {
     sellerId: sellers.map((s) => [s.id, s.name]),
     condition: ["new", "used"],
-    status: ["pending", "published", "rejected", "hidden", "archived"],
+    status: ["published", "unpublished"],
     availability: ["in", "low", "out"],
   };
   const keys = [
