@@ -105,6 +105,89 @@ test("malformed persisted orders fail explicitly and are not overwritten", async
   storage.delete("loopy.admin.orders.v1");
 });
 
+test("sale listing CRUD requires admin access and persists validated data", async () => {
+  storage.delete("loopy.admin.sale-listings.v1");
+  session.useSession.setState({ account: null });
+  await assert.rejects(api.listOrderProducts(), /صلاحية/);
+  session.enterDemo("admin-demo");
+
+  const initialListings = await api.listOrderProducts();
+  const created = await api.createSaleListing({
+    name: "فستان تجريبي",
+    sellerName: "نور أحمد",
+    price: "275",
+    stock: "2",
+  });
+  assert.equal(created.price, 275);
+  assert.equal(created.stock, 2);
+  assert.equal(
+    JSON.parse(storage.get("loopy.admin.sale-listings.v1"))[0].id,
+    created.id,
+  );
+  assert.equal(
+    (await api.listOrderProducts()).length,
+    initialListings.length + 1,
+  );
+  const purchase = await api.createOrder({
+    customer: { name: "ليلى أحمد", phone: "+963900000010" },
+    status: "pending",
+    items: [{ productId: created.id, quantity: 1 }],
+  });
+  assert.equal(purchase.pointsSpent, created.price);
+  await api.deleteOrder(purchase.id);
+  await assert.rejects(
+    api.createSaleListing({
+      name: " ",
+      sellerName: "نور أحمد",
+      price: 275,
+      stock: 2,
+    }),
+    /أدخل اسم المنتج/,
+  );
+  await assert.rejects(
+    api.createSaleListing({
+      name: "فستان تجريبي",
+      sellerName: "نور أحمد",
+      price: "",
+      stock: 2,
+    }),
+    /أدخل سعراً صالحاً/,
+  );
+
+  const updated = await api.updateSaleListing(created.id, {
+    name: "فستان معدل",
+    sellerName: "نور أحمد",
+    price: 300,
+    stock: 0,
+  });
+  assert.equal(updated.name, "فستان معدل");
+  assert.equal(
+    (await api.listOrderProducts()).find((listing) => listing.id === created.id)
+      .stock,
+    0,
+  );
+
+  await api.deleteSaleListing(created.id);
+  assert.equal((await api.listOrderProducts()).length, initialListings.length);
+  await assert.rejects(
+    api.updateSaleListing(created.id, {}),
+    /لم يعد العرض موجوداً/,
+  );
+  await assert.rejects(
+    api.deleteSaleListing(created.id),
+    /لم يعد العرض موجوداً/,
+  );
+});
+
+test("malformed persisted listings fail explicitly and are not overwritten", async () => {
+  session.enterDemo("admin-demo");
+  const malformed = "{not valid json";
+  storage.set("loopy.admin.sale-listings.v1", malformed);
+  await assert.rejects(api.listOrderProducts(), /تعذّرت قراءة العروض المحفوظة/);
+  assert.equal(storage.get("loopy.admin.sale-listings.v1"), malformed);
+  storage.delete("loopy.admin.sale-listings.v1");
+});
+
 test("zod order schema reports invalid customer and item fields in Arabic", async () => {
   const schema = await server.ssrLoadModule(
     "/src/features/orders/orders-schema.js",

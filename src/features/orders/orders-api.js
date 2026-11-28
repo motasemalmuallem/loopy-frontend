@@ -3,8 +3,14 @@ import {
   demoAccounts,
   requireAdmin,
 } from "@/features/dashboard/admin/session.js";
-import { createOrderSchema, persistedOrdersSchema } from "./orders-schema.js";
+import {
+  createOrderSchema,
+  persistedOrdersSchema,
+  persistedSaleListingsSchema,
+  saleListingSchema,
+} from "./orders-schema.js";
 const storageKey = "loopy.admin.orders.v1";
+const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
 const initialMockOrders = structuredClone(adminData.orders);
 
 function customerFallback() {
@@ -22,6 +28,7 @@ function productCatalog() {
     stock: product.stock,
     sellerId: product.sellerId,
     sellerName:
+      product.sellerName ??
       demoAccounts.find((account) => account.id === product.sellerId)?.name ??
       "بائع غير معروف",
   }));
@@ -61,7 +68,7 @@ function isMarketplacePurchase(order, catalog) {
 }
 
 function validateOrder(input, previousOrder) {
-  const catalog = productCatalog();
+  const catalog = readSaleListings();
   const lineSnapshots = previousOrder?.items ?? [];
   const snapshots = new Map(
     lineSnapshots.map((item) => [item.productId, item]),
@@ -147,6 +154,56 @@ function writeOrders(orders) {
   adminData.orders = parsed.data;
 }
 
+function readSaleListings() {
+  let raw;
+  try {
+    raw = getStorage().getItem(saleListingsStorageKey);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("التخزين المحلي"))
+      throw error;
+    throw Error("تعذّرت قراءة العروض من التخزين المحلي.", { cause: error });
+  }
+  if (raw === null) return structuredClone(productCatalog());
+
+  let value;
+  try {
+    value = JSON.parse(raw);
+  } catch (error) {
+    throw Error("تعذّرت قراءة العروض المحفوظة. لم يتم استبدال بياناتك.", {
+      cause: error,
+    });
+  }
+  const parsed = persistedSaleListingsSchema.safeParse(value);
+  if (!parsed.success)
+    throw Error("بيانات العروض المحفوظة غير صالحة. لم يتم استبدالها.");
+  return parsed.data;
+}
+
+function writeSaleListings(listings) {
+  const parsed = persistedSaleListingsSchema.safeParse(listings);
+  if (!parsed.success)
+    throw Error("تعذّر حفظ العروض بسبب وجود بيانات غير صالحة.");
+  try {
+    getStorage().setItem(saleListingsStorageKey, JSON.stringify(parsed.data));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("التخزين المحلي"))
+      throw error;
+    throw Error("تعذّر حفظ العروض في التخزين المحلي. تحقّق من مساحة المتصفح.", {
+      cause: error,
+    });
+  }
+}
+
+function validateSaleListing(input, previousListing) {
+  const parsed = saleListingSchema.safeParse(input);
+  if (!parsed.success) throw Error(parsed.error.issues[0].message);
+  return {
+    ...previousListing,
+    ...parsed.data,
+    sellerId: previousListing?.sellerId ?? adminData.profile.id,
+  };
+}
+
 export async function listOrders() {
   requireAdmin();
   const fallback = customerFallback();
@@ -163,16 +220,48 @@ export async function listOrders() {
 
 export async function listOrderProducts() {
   requireAdmin();
-  return productCatalog();
+  return readSaleListings();
+}
+
+export async function createSaleListing(input) {
+  requireAdmin();
+  const listings = readSaleListings();
+  const listing = {
+    id: `listing-${crypto.randomUUID()}`,
+    ...validateSaleListing(input),
+  };
+  writeSaleListings([listing, ...listings]);
+  return listing;
+}
+
+export async function updateSaleListing(id, input) {
+  requireAdmin();
+  const listings = readSaleListings();
+  const index = listings.findIndex((listing) => listing.id === id);
+  if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
+  const listing = {
+    ...listings[index],
+    ...validateSaleListing(input, listings[index]),
+  };
+  listings[index] = listing;
+  writeSaleListings(listings);
+  return listing;
+}
+
+export async function deleteSaleListing(id) {
+  requireAdmin();
+  const listings = readSaleListings();
+  const index = listings.findIndex((listing) => listing.id === id);
+  if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
+  listings.splice(index, 1);
+  writeSaleListings(listings);
 }
 
 export async function createOrder(input, creationKey) {
   requireAdmin();
   const orders = readOrders();
   if (creationKey) {
-    const existing = orders.find(
-      (order) => order.creationKey === creationKey,
-    );
+    const existing = orders.find((order) => order.creationKey === creationKey);
     if (existing) return existing;
   }
   const validated = validateOrder(input);
