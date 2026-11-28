@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "../../ui/button";
@@ -63,7 +63,7 @@ const numeric = [
   "maxHeight",
 ];
 
-export default function ProductForm({ product, sellers, t, onClose, onSave }) {
+export default function ProductForm({ product, t, onClose, onSave }) {
   const approvalRequired = !product && requiresProductApproval();
   const {
     register,
@@ -78,7 +78,6 @@ export default function ProductForm({ product, sellers, t, onClose, onSave }) {
             product.status === "published" ? "published" : "unpublished",
         }
       : {
-          sellerId: "",
           condition: "new",
           stock: 0,
           publicationStatus: approvalRequired ? "unpublished" : "published",
@@ -175,9 +174,6 @@ export default function ProductForm({ product, sellers, t, onClose, onSave }) {
             {field("name", Input)}
             {field("description", Textarea, {}, "descriptionField")}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {field("sellerId", ProductSelect, {
-                options: [["", "—"], ...sellers.map((s) => [s.id, s.name])],
-              })}
               {field("condition", ProductSelect, {
                 options: ["new", "used"].map((key) => [key, t(key)]),
               })}

@@ -1,4 +1,4 @@
-﻿import { stockStatus } from "./product-rules";
+import { stockStatus } from "./product-rules";
 
 const copy = {
   exportCsv: "تصدير النتائج CSV",
@@ -78,9 +78,7 @@ const copy = {
   actions: "الإجراءات",
   view: "عرض التفاصيل",
   edit: "تعديل المنتج",
-  stockAction: "تحديث المخزون",
   approve: "موافقة ونشر",
-  reject: "رفض",
   hide: "إخفاء",
   publish: "إعادة النشر",
   archive: "أرشفة",

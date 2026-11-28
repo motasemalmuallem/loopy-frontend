@@ -1,15 +1,6 @@
-﻿import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import { ConfirmationDialog } from "../../ui/confirmation-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from "../../ui/dialog";
-import { Input } from "../../ui/input";
 import {
   Sheet,
   SheetContent,
@@ -17,11 +8,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "../../ui/sheet";
-import { Textarea } from "../../ui/textarea";
-import { ProductField } from "./ProductForm";
 import { ProductBadge } from "./ProductsTable";
 import { productDate, productTimestamp, productValues } from "./product-copy";
-import { stockSchema } from "./product-rules";
 
 function ProductActivity({ activity, t }) {
   return (
@@ -151,93 +139,19 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
 }
 
 export function ProductCommand({ action, product, t, onClose, onSave }) {
-  const stock = action === "stockAction";
-  const reject = action === "reject";
-  const [value, setValue] = useState(stock ? String(product.stock) : "");
-  const [invalid, setInvalid] = useState(false);
-  const [pending, setPending] = useState(false);
-  const confirm = async (event) => {
-    event?.preventDefault();
-    const parsed = stock ? Number(value) : value.trim();
-    if (!value.trim() || (stock && !stockSchema.safeParse(parsed).success))
-      return setInvalid(true);
-    setPending(true);
-    try {
-      await onSave({
-        id: product.id,
-        action: stock ? "stock" : action,
-        value: parsed,
-      });
-    } finally {
-      setPending(false);
-    }
-  };
-  if (!stock && !reject)
-    return (
-      <ConfirmationDialog
-        open
-        dir="rtl"
-        onOpenChange={(open) => {
-          if (!open) onClose();
-        }}
-        title={t(action)}
-        description={t(
-          action === "archive" ? "confirmArchive" : "confirmChange",
-        )}
-        cancelLabel={t("cancel")}
-        confirmLabel={t("confirm")}
-        variant={
-          ["archive", "hide"].includes(action) ? "destructive" : "default"
-        }
-        onConfirm={() => onSave({ id: product.id, action })}
-      />
-    );
-  const Component = stock ? Input : Textarea;
   return (
-    <Dialog
+    <ConfirmationDialog
       open
+      dir="rtl"
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) onClose();
       }}
-    >
-      <DialogContent dir="rtl" closeLabel={t("close")}>
-        <DialogTitle>{t(action)}</DialogTitle>
-        <DialogDescription>
-          {t("confirmChange")} <bdi>{product.id}</bdi>
-        </DialogDescription>
-        <form noValidate onSubmit={confirm} className="grid gap-4">
-          <ProductField
-            label={t(stock ? "stock" : "reason")}
-            error={invalid && t("invalid")}
-          >
-            {(props) => (
-              <Component
-                {...props}
-                {...(stock ? { type: "number", min: 0, step: 1 } : {})}
-                value={value}
-                disabled={pending}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  setInvalid(false);
-                }}
-              />
-            )}
-          </ProductField>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-            >
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {t("confirm")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      title={t(action)}
+      description={t(action === "archive" ? "confirmArchive" : "confirmChange")}
+      cancelLabel={t("cancel")}
+      confirmLabel={t("confirm")}
+      variant={["archive", "hide"].includes(action) ? "destructive" : "default"}
+      onConfirm={() => onSave({ id: product.id, action })}
+    />
   );
 }

@@ -119,16 +119,14 @@ export default function ProductsTable({ rows, sellers, t, onAction }) {
                     />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    {["view", "edit", "stockAction", ...actions].map(
-                      (action) => (
-                        <DropdownMenuItem
-                          key={action}
-                          onSelect={() => onAction(action, product)}
-                        >
-                          {t(action)}
-                        </DropdownMenuItem>
-                      ),
-                    )}
+                    {["view", "edit", ...actions].map((action) => (
+                      <DropdownMenuItem
+                        key={action}
+                        onSelect={() => onAction(action, product)}
+                      >
+                        {t(action)}
+                      </DropdownMenuItem>
+                    ))}
                   </DropdownMenuContent>
                 </DropdownMenu>
               </TableCell>

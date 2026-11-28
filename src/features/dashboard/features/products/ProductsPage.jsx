@@ -254,7 +254,6 @@ export default function ProductsPage() {
       {form && (
         <ProductForm
           product={modal.product}
-          sellers={data.sellers}
           t={t}
           onClose={close}
           onSave={(payload) => submit("save", payload)}

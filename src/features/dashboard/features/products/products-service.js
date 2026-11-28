@@ -7,7 +7,6 @@ import {
   matchingProducts,
   publicationStatus,
   productSchema,
-  stockSchema,
   transitions,
   validImage,
 } from "./product-rules";
@@ -18,9 +17,9 @@ const assets = import.meta.glob("/src/assets/images/admin/*.webp", {
   query: "?url",
 });
 const sellers = demoAccounts
-  .filter((account) => account.sellerProfile)
+  .filter((account) => account.sellerProfile || account.role === "admin")
   .map(({ id, name, sellerProfile }) => ({ id, name, sellerProfile }));
-/** @typedef {import("zod").infer<typeof productSchema> & {id:string, images:string[], status:string, createdAt:string, updatedAt:string, reason?:string}} Product */
+/** @typedef {import("zod").infer<typeof productSchema> & {id:string, sellerId:string, images:string[], status:string, createdAt:string, updatedAt:string, reason?:string}} Product */
 /** @typedef {{type:string, actor:string, at:string, before?:number, after?:number}} Activity */
 /** @type {Map<string, Activity[]>} */
 const activity = new Map();
@@ -179,7 +178,6 @@ export async function saveProduct({ id, values, files, retained }) {
   requireAdmin();
   const parsed = productSchema.parse(values);
   const { publicationStatus: requestedPublication, ...input } = parsed;
-  if (!sellers.some((s) => s.id === input.sellerId)) throw Error("seller");
   const original = id ? products.get(id) : null;
   if (id && !original) throw Error("missing");
   const actor = productsScope();
@@ -216,6 +214,7 @@ export async function saveProduct({ id, values, files, retained }) {
   const product = {
     ...current,
     ...input,
+    sellerId: current ? current.sellerId : actor,
     images,
     id: id ?? "PRD-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
     createdAt: current?.createdAt ?? now,
@@ -242,39 +241,28 @@ export async function saveProduct({ id, values, files, retained }) {
   return product;
 }
 
-export async function changeProduct({ id, action, value }) {
+export async function changeProduct({ id, action }) {
   requireAdmin();
   const product = products.get(id);
   if (!product) throw Error("missing");
   const nextStatus = transitions[action]?.[product.status];
-  if (action !== "stock" && !nextStatus) throw Error("transition");
-  if (action === "reject" && !value?.trim()) throw Error("reason");
-  const changes =
-    action === "stock"
-      ? { stock: stockSchema.parse(value) }
-      : {
-          status: nextStatus,
-          reason: action === "reject" ? value.trim() : product.reason,
-        };
+  if (!nextStatus) throw Error("transition");
   const updated = {
     ...product,
-    ...changes,
+    status: nextStatus,
     updatedAt: new Date().toISOString(),
   };
   products.set(id, updated);
-  if (action === "stock") {
-    if (product.stock !== updated.stock)
-      record(updated, "stockEvent", {
-        before: product.stock,
-        after: updated.stock,
-      });
-  } else record(updated, action);
+  record(updated, action);
 }
 
 export function reviewProducts() {
   requireAdmin();
-  return [...products.values()].filter((product) =>
-    product.status === "pending" ||
-    activity.get(product.id)?.some(({ type }) => ["approve", "reject"].includes(type))
+  return [...products.values()].filter(
+    (product) =>
+      product.status === "pending" ||
+      activity
+        .get(product.id)
+        ?.some(({ type }) => ["approve", "reject"].includes(type)),
   );
 }

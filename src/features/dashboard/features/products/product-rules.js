@@ -3,7 +3,6 @@ import { z } from "zod";
 
 export const transitions = {
   approve: { pending: "published" },
-  reject: { pending: "rejected" },
   hide: { published: "hidden" },
   publish: { hidden: "published" },
   archive: {
@@ -31,12 +30,11 @@ export const validImage = (file) =>
   imageTypes.includes(file.type) &&
   file.size > 0 &&
   file.size <= 5 * 1024 * 1024;
-export const stockSchema = z.number().int().nonnegative();
+const stockSchema = z.number().int().nonnegative();
 export const productSchema = z
   .object({
     name: z.string().trim().min(1),
     description: z.string().trim().min(1),
-    sellerId: z.string().min(1),
     condition: z.enum(["new", "used"]),
     publicationStatus: z.enum(["published", "unpublished"]).optional(),
     price: z.number().positive(),
