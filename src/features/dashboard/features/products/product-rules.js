@@ -154,3 +154,12 @@ export function filterProducts(products, params) {
     pages,
   };
 }
+export function readProductImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(Error("image"));
+    reader.readAsDataURL(file);
+  });
+}

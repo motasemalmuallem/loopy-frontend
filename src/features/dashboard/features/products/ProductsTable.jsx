@@ -15,6 +15,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableState,
 } from "../../ui/table";
 import { publicationStatus, transitions } from "./product-rules";
 import { productValues } from "./product-copy";
@@ -46,9 +47,18 @@ export function ProductBadge({ status, t }) {
   return <Badge variant={variant}>{t(label)}</Badge>;
 }
 
-export default function ProductsTable({ rows, sellers, t, onAction }) {
+export default function ProductsTable({
+  rows,
+  sellers,
+  t,
+  onAction,
+  renderStatus,
+  renderActions,
+  emptyMessage,
+  label = t("listings"),
+}) {
   return (
-    <RecordListTable scrollLabel={t("listings")} aria-label={t("listings")}>
+    <RecordListTable scrollLabel={label} aria-label={label}>
       <TableHeader>
         <TableRow>
           <TableHead className="ps-3 text-start sm:ps-4">{t("name")}</TableHead>
@@ -63,6 +73,11 @@ export default function ProductsTable({ rows, sellers, t, onAction }) {
         </TableRow>
       </TableHeader>
       <TableBody>
+        {!rows.length && emptyMessage && (
+          <TableState colSpan={productColumns.length + 2}>
+            {emptyMessage}
+          </TableState>
+        )}
         {rows.map((product) => {
           const values = productValues(product, sellers);
           const name = product.name;
@@ -77,7 +92,7 @@ export default function ProductsTable({ rows, sellers, t, onAction }) {
                   className="flex max-w-full items-center gap-2 text-start hover:text-primary focus-visible:outline-ring"
                   onClick={() => onAction("view", product)}
                 >
-                  {product.images[0] ? (
+                  {product.images?.[0] ? (
                     <img
                       src={product.images[0]}
                       alt=""
@@ -102,33 +117,41 @@ export default function ProductsTable({ rows, sellers, t, onAction }) {
               {productColumns.map(([key, style]) => (
                 <TableCell key={key} className={style}>
                   {key === "status" ? (
-                    <ProductBadge status={values[key]} t={t} />
+                    renderStatus ? (
+                      renderStatus(product)
+                    ) : (
+                      <ProductBadge status={values[key]} t={t} />
+                    )
                   ) : key === "age" || key === "height" ? (
-                    <bdi dir="ltr">{values[key]}</bdi>
+                    <bdi dir="ltr">{values[key] ?? "—"}</bdi>
                   ) : (
-                    values[key]
+                    (values[key] ?? "—")
                   )}
                 </TableCell>
               ))}
               <TableCell>
-                <DropdownMenu dir={getDashboardDirection()}>
-                  <DropdownMenuTrigger asChild>
-                    <RowActionButton
-                      icon={MoreHorizontal}
-                      label={t("actions") + " · " + name}
-                    />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {["view", "edit", ...actions].map((action) => (
-                      <DropdownMenuItem
-                        key={action}
-                        onSelect={() => onAction(action, product)}
-                      >
-                        {t(action)}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {renderActions ? (
+                  renderActions(product)
+                ) : (
+                  <DropdownMenu dir={getDashboardDirection()}>
+                    <DropdownMenuTrigger asChild>
+                      <RowActionButton
+                        icon={MoreHorizontal}
+                        label={t("actions") + " · " + name}
+                      />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {["view", "edit", ...actions].map((action) => (
+                        <DropdownMenuItem
+                          key={action}
+                          onSelect={() => onAction(action, product)}
+                        >
+                          {t(action)}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </TableCell>
             </TableRow>
           );

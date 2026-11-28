@@ -1,41 +1,13 @@
 import { z } from "zod";
 
-export const orderStatuses = [
-  "pending",
-  "processing",
-  "completed",
-  "cancelled",
-  "confirmed",
-];
-
-export const saleListingSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "أدخل اسم المنتج.")
-    .max(120, "يجب ألا يتجاوز اسم المنتج 120 حرفاً."),
-  sellerName: z
-    .string()
-    .trim()
-    .min(1, "أدخل اسم البائع.")
-    .max(100, "يجب ألا يتجاوز اسم البائع 100 حرف."),
-  price: z.preprocess(
-    (value) =>
-      typeof value === "string" && !value.trim() ? Number.NaN : value,
-    z.coerce
-      .number({ error: "أدخل سعراً صالحاً." })
-      .int("يجب أن يكون السعر عدداً صحيحاً.")
-      .nonnegative("لا يمكن أن يكون السعر سالباً."),
-  ),
-  stock: z.preprocess(
-    (value) =>
-      typeof value === "string" && !value.trim() ? Number.NaN : value,
-    z.coerce
-      .number({ error: "أدخل كمية مخزون صالحة." })
-      .int("يجب أن يكون المخزون عدداً صحيحاً.")
-      .nonnegative("لا يمكن أن يكون المخزون سالباً."),
-  ),
+export const orderStatus = z.enum(["pending", "completed", "cancelled"], {
+  error: "اختر حالة صالحة للطلب.",
 });
+export const orderStatuses = orderStatus.options;
+/** @typedef {z.infer<typeof orderStatus>} OrderStatus */
+export const orderStatusUpdateSchema = z.strictObject({ status: orderStatus });
+
+export const saleListingStatus = z.enum(["processing", "published"]);
 
 export function createOrderSchema(products, lineSnapshots = []) {
   const productById = new Map(products.map((product) => [product.id, product]));
@@ -63,9 +35,7 @@ export function createOrderSchema(products, lineSnapshots = []) {
             return digits >= 7 && digits <= 15;
           }, "أدخل رقم هاتف صحيحاً يتضمن 7 إلى 15 رقماً."),
       }),
-      status: z.enum(orderStatuses, {
-        error: "اختر حالة صالحة للطلب.",
-      }),
+      status: orderStatus,
       items: z
         .array(
           z.object({
@@ -159,6 +129,8 @@ export const persistedSaleListingsSchema = z.array(
       sellerName: z.string().min(1),
       price: z.number().finite().nonnegative(),
       stock: z.number().int().nonnegative(),
+      status: saleListingStatus.optional(),
+      images: z.array(z.string()).optional(),
     })
     .passthrough(),
 );

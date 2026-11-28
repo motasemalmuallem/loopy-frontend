@@ -1,3 +1,5 @@
+import { productFixtureImages } from "./product-fixture-images";
+import { publishedSaleProducts } from "@/features/orders/orders-api";
 import { requiresProductApproval } from "../settings/api/settings";
 import { adminData } from "@/shared/mocks/admin-data";
 import { demoAccounts, requireAdmin, useSession } from "../../admin/session";
@@ -7,15 +9,11 @@ import {
   matchingProducts,
   publicationStatus,
   productSchema,
+  readProductImage,
   transitions,
   validImage,
 } from "./product-rules";
 
-const assets = import.meta.glob("/src/assets/images/admin/*.webp", {
-  eager: true,
-  import: "default",
-  query: "?url",
-});
 const sellers = demoAccounts
   .filter((account) => account.sellerProfile || account.role === "admin")
   .map(({ id, name, sellerProfile }) => ({ id, name, sellerProfile }));
@@ -45,9 +43,7 @@ const products = new Map(
         createdAt,
         updatedAt: createdAt,
         description: "",
-        images: [
-          assets["/src/assets/images/admin/" + p.image + ".webp"],
-        ].filter(Boolean),
+        images: productFixtureImages(p.image),
         status:
           index < adminData.products.items.length ? "published" : "pending",
       },
@@ -55,12 +51,19 @@ const products = new Map(
   }),
 );
 
+function syncPublishedSales() {
+  for (const product of publishedSaleProducts()) {
+    if (!products.has(product.id)) products.set(product.id, product);
+  }
+}
+
 export function productsScope() {
   return useSession.getState().account?.id;
 }
 
 export async function listProducts(search) {
   requireAdmin();
+  syncPublishedSales();
   const all = [...products.values()];
   return {
     ...filterProducts(all, new URLSearchParams(search)),
@@ -85,6 +88,7 @@ function csvCell(value) {
 
 export function exportProductsCsv(search) {
   requireAdmin();
+  syncPublishedSales();
   const rows = matchingProducts(
     [...products.values()],
     new URLSearchParams(search),
@@ -128,6 +132,7 @@ export function exportProductsCsv(search) {
 
 export async function getProduct(id) {
   requireAdmin();
+  syncPublishedSales();
   const product = products.get(id);
   if (!product) throw Error("missing");
   const orderHistory = adminData.orders.flatMap((order) =>
@@ -164,18 +169,9 @@ function record(product, type, changes = {}) {
   ]);
 }
 
-function readImage(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.onabort = () => reject(Error("image"));
-    reader.readAsDataURL(file);
-  });
-}
-
 export async function saveProduct({ id, values, files, retained }) {
   requireAdmin();
+  syncPublishedSales();
   const parsed = productSchema.parse(values);
   const { publicationStatus: requestedPublication, ...input } = parsed;
   const original = id ? products.get(id) : null;
@@ -188,7 +184,10 @@ export async function saveProduct({ id, values, files, retained }) {
     files.length + retained.length > 5
   )
     throw Error("images");
-  const images = [...retained, ...(await Promise.all(files.map(readImage)))];
+  const images = [
+    ...retained,
+    ...(await Promise.all(files.map(readProductImage))),
+  ];
   requireAdmin();
   const current = id ? products.get(id) : null;
   if (actor !== productsScope() || (id && current !== original))
@@ -243,6 +242,7 @@ export async function saveProduct({ id, values, files, retained }) {
 
 export async function changeProduct({ id, action }) {
   requireAdmin();
+  syncPublishedSales();
   const product = products.get(id);
   if (!product) throw Error("missing");
   const nextStatus = transitions[action]?.[product.status];
@@ -258,6 +258,7 @@ export async function changeProduct({ id, action }) {
 
 export function reviewProducts() {
   requireAdmin();
+  syncPublishedSales();
   return [...products.values()].filter(
     (product) =>
       product.status === "pending" ||

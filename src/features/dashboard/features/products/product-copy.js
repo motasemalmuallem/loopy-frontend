@@ -101,20 +101,24 @@ const copy = {
   noResults: "لا توجد منتجات مطابقة للفلاتر.",
 };
 export const productText = (key) => copy[key];
-export function productValues(product, sellers) {
+const rangeValue = (min, max) =>
+  min == null || max == null ? null : min + "–" + max;
+export function productValues(product, sellers = []) {
   return {
     id: product.id,
     sellerId:
-      sellers.find((s) => s.id === product.sellerId)?.name ?? product.sellerId,
+      sellers.find((s) => s.id === product.sellerId)?.name ??
+      product.sellerName ??
+      product.sellerId,
     condition: productText(product.condition),
-    age: product.minAge + "–" + product.maxAge,
-    height: product.minHeight + "–" + product.maxHeight,
+    age: rangeValue(product.minAge, product.maxAge),
+    height: rangeValue(product.minHeight, product.maxHeight),
     price: product.price,
     stock: product.stock,
     status: product.status,
     availability: stockStatus(product),
-    date: productDate(product.createdAt),
-    updated: productDate(product.updatedAt),
+    date: product.createdAt ? productDate(product.createdAt) : null,
+    updated: product.updatedAt ? productDate(product.updatedAt) : null,
   };
 }
 

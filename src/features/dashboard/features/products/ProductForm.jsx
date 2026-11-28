@@ -63,8 +63,15 @@ const numeric = [
   "maxHeight",
 ];
 
-export default function ProductForm({ product, t, onClose, onSave }) {
-  const approvalRequired = !product && requiresProductApproval();
+export default function ProductForm({
+  product,
+  t,
+  onClose,
+  onSave,
+  requireApproval = false,
+}) {
+  const approvalRequired =
+    requireApproval || (!product && requiresProductApproval());
   const {
     register,
     handleSubmit,
@@ -75,7 +82,9 @@ export default function ProductForm({ product, t, onClose, onSave }) {
       ? {
           ...product,
           publicationStatus:
-            product.status === "published" ? "published" : "unpublished",
+            !requireApproval && product.status === "published"
+              ? "published"
+              : "unpublished",
         }
       : {
           condition: "new",
@@ -185,10 +194,11 @@ export default function ProductForm({ product, t, onClose, onSave }) {
                     [
                       "published",
                       t("published"),
-                      product
-                        ? product.status !== "published" &&
-                          !transitions.publish[product.status]
-                        : approvalRequired,
+                      requireApproval ||
+                        (product
+                          ? product.status !== "published" &&
+                            !transitions.publish[product.status]
+                          : approvalRequired),
                     ],
                     ["unpublished", t("unpublished")],
                   ],
