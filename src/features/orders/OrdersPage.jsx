@@ -1,3 +1,4 @@
+import { useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -611,8 +612,11 @@ function SaleListingDetails({ listing }) {
 }
 
 export function OrdersPage() {
+
   const [activeTab, setActiveTab] = useState("sale");
   const [search, setSearch] = useState("");
+  const [params] = useSearchParams();
+  const [search, setSearch] = useState(() => params.get("q") ?? "");
   const [statusFilter, setStatusFilter] = useState("all");
   const [period, setPeriod] = useState("30");
   const [page, setPage] = useState(1);
@@ -639,7 +643,11 @@ export function OrdersPage() {
     },
   });
   const refresh = () =>
-    client.invalidateQueries({ queryKey: ["admin", "orders"] });
+    Promise.all(
+      ["orders", "notifications", "notification-tasks"].map((key) =>
+        client.invalidateQueries({ queryKey: ["admin", key] }),
+      ),
+    );
   const mutationOptions = {
     onSuccess: async () => {
       await refresh();

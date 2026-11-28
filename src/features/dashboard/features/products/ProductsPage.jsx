@@ -1,4 +1,4 @@
-﻿import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import {
@@ -10,9 +10,13 @@ import {
   Plus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "../../ui/badge";
+import { getDashboardDirection } from "../../dashboard-sections";
 import { Button } from "../../ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../ui/card";
+import { PageFrame } from "../../ui/page-frame";
+import { PageHeader } from "../../ui/page-header";
+import { ContentPanel } from "../../ui/content-panel";
+import { SummaryMetrics } from "../../ui/summary-metrics";
+import { RecordListPanel, RecordListFooter } from "../../ui/record-list";
 import { EmptyState } from "../../ui/empty-state";
 import { TablePagination } from "../../ui/table-pagination";
 import { Skeleton } from "../../ui/skeleton";
@@ -41,34 +45,6 @@ const stats = [
   ["out", "out", Archive],
 ];
 
-function ProductStats({ values, t, number }) {
-  return (
-    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {stats.map(([key, label, Icon]) => (
-        <Card key={key}>
-          <CardContent className="grid gap-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-muted-foreground">
-                {t(label)}
-              </span>
-              <span className="shrink-0 rounded-md bg-primary/10 p-2 text-primary">
-                <Icon className="size-4" aria-hidden />
-              </span>
-            </div>
-            {values ? (
-              <strong className="text-heading-lg tabular-nums">
-                {number.format(values[key])}
-              </strong>
-            ) : (
-              <Skeleton className="h-7 w-12" />
-            )}
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 export default function ProductsPage() {
   const [params, setParams] = useSearchParams();
   const number = new Intl.NumberFormat("ar-SY");
@@ -90,7 +66,7 @@ export default function ProductsPage() {
   });
   const mutation = useMutation({
     mutationFn: ({ type, payload }) => commands[type](payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: scope }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
   });
   const update = useCallback(
     (key, value, replace = false) => {
@@ -165,42 +141,51 @@ export default function ProductsPage() {
   };
   const form = modal && ["add", "edit"].includes(modal.action);
   return (
-    <section
-      lang="ar"
-      dir="rtl"
-      className="mx-auto grid w-full min-w-0 max-w-content grid-cols-1 gap-5 px-4 py-6 md:p-8"
-    >
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-heading-lg text-primary">{t("title")}</h1>
-            <Badge variant="outline">{t("mock")}</Badge>
-          </div>
-          <p className="mt-1 text-muted-foreground">{t("description")}</p>
-        </div>
-        <Button
-          disabled={!data || mutation.isPending}
-          onClick={() => open("add")}
-        >
-          <Plus />
-          {t("add")}
-        </Button>
-      </header>
-      <ProductStats values={data?.stats} t={t} number={number} />
-      <Card className="min-w-0" aria-busy={query.isFetching}>
-        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle>{t("listings")}</CardTitle>
+    <PageFrame lang="ar" dir={getDashboardDirection()}>
+      <PageHeader
+        divided
+        title={t("title")}
+        description={t("description")}
+        icon={Package}
+        breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
+        action={
           <Button
+            icon={Plus}
+            disabled={!data || mutation.isPending}
+            onClick={() => open("add")}
+          >
+            {t("add")}
+          </Button>
+        }
+      />
+      <ContentPanel animated aria-busy={query.isFetching}>
+        <SummaryMetrics
+          label={t("title")}
+          items={stats.map(([key, label, icon]) => ({
+            label: t(label),
+            icon,
+            value: data ? number.format(data.stats[key]) : "—",
+            tone:
+              key === "published"
+                ? "success"
+                : key === "total"
+                  ? "primary"
+                  : "neutral",
+          }))}
+        />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-heading-sm">{t("listings")}</h2>
+          <Button
+            icon={Download}
             variant="outline"
             size="sm"
             disabled={!data?.total || query.isFetching || query.isError}
             onClick={downloadProducts}
           >
-            <Download aria-hidden="true" />
             {t("exportCsv")}
           </Button>
-        </CardHeader>
-        <CardContent className="grid min-w-0 gap-4">
+        </div>
+        <RecordListPanel>
           <ProductFilters
             params={params}
             sellers={data?.sellers ?? []}
@@ -221,7 +206,11 @@ export default function ProductsPage() {
             />
           )}
           {query.isPending && (
-            <div role="status" aria-label={t("loading")} className="grid gap-2">
+            <div
+              role="status"
+              aria-label={t("loading")}
+              className="grid gap-2 p-4"
+            >
               {Array.from({ length: 5 }, (_, i) => (
                 <Skeleton key={i} className="h-12 w-full" />
               ))}
@@ -230,14 +219,12 @@ export default function ProductsPage() {
           {data && (
             <>
               {data.rows.length ? (
-                <div className="min-w-0 rounded-surface border">
-                  <ProductsTable
-                    rows={data.rows}
-                    sellers={data.sellers}
-                    t={t}
-                    onAction={open}
-                  />
-                </div>
+                <ProductsTable
+                  rows={data.rows}
+                  sellers={data.sellers}
+                  t={t}
+                  onAction={open}
+                />
               ) : (
                 <EmptyState
                   title={t(data.stats.total ? "noResults" : "empty")}
@@ -251,17 +238,19 @@ export default function ProductsPage() {
                   }
                 />
               )}
-              <TablePagination
-                data={data}
-                format={number.format}
-                t={t}
-                onPageChange={(page) => update("page", String(page))}
-                onSizeChange={(size) => update("size", String(size))}
-              />
+              <RecordListFooter>
+                <TablePagination
+                  data={data}
+                  format={number.format}
+                  t={t}
+                  onPageChange={(page) => update("page", String(page))}
+                  onSizeChange={(size) => update("size", String(size))}
+                />
+              </RecordListFooter>
             </>
           )}
-        </CardContent>
-      </Card>
+        </RecordListPanel>
+      </ContentPanel>
       {form && (
         <ProductForm
           product={modal.product}
@@ -288,6 +277,6 @@ export default function ProductsPage() {
           onSave={(payload) => submit("change", payload)}
         />
       )}
-    </section>
+    </PageFrame>
   );
 }

@@ -4,8 +4,10 @@ import { dashboardSections } from "../dashboard-sections";
 import { PageFrame } from "../ui/page-frame";
 import { PageHeader } from "../ui/page-header";
 import { Reports } from "./Reports";
+import AnalyticsPage from "./AnalyticsPage";
 import { Records } from "./Records";
-import { Settings } from "./Settings";
+import { OverviewReports } from "../features/overview/OverviewReports";
+import SettingsPage from "../features/settings/pages/SettingsPage";
 
 const OrdersPage = lazy(() =>
   import("@/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
@@ -14,31 +16,46 @@ const OrdersPage = lazy(() =>
 );
 
 export default function SectionPage({ section }) {
+  if (section === "settings") return <SettingsPage />;
+
   const meta = dashboardSections.find((s) => s.path === section);
+
+  if (section === "analytics") {
+    return (
+      <PageFrame>
+        <PageHeader title={meta?.title} description={meta?.description} divided />
+        <AnalyticsPage />
+      </PageFrame>
+    );
+  }
+
   const isUsers = section === "users";
   const isOrders = section === "orders";
+  const sharedHeader = isUsers || section === "services" || section === "";
 
   return (
-    <PageFrame className={isUsers || isOrders ? undefined : "gap-5"}>
-      {isUsers ? (
+    <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
+      {sharedHeader ? (
         <PageHeader
           divided
-          title={meta.title}
-          description="إدارة الحسابات وملفات البائعين."
-          icon={Users}
-          breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
+          title={meta?.title}
+          description={
+            isUsers ? "إدارة الحسابات وملفات البائعين." : meta?.description
+          }
+          icon={isUsers ? Users : meta?.icon}
+          breadcrumbs={
+            section ? [{ label: "لوحة الإدارة", to: "/admin" }] : undefined
+          }
         />
       ) : !isOrders ? (
         <div>
-          <h1 className="text-heading-lg text-primary">{meta.title}</h1>
-          <p className="mt-1 text-muted-foreground">{meta.description}</p>
+          <h1 className="text-heading-lg text-primary">{meta?.title}</h1>
+          <p className="mt-1 text-muted-foreground">{meta?.description}</p>
         </div>
       ) : null}
 
-      {section === "settings" ? (
-        <Settings />
-      ) : section === "" || section === "analytics" ? (
-        <Reports analytics={section === "analytics"} />
+      {section === "" ? (
+        <OverviewReports />
       ) : section === "orders" ? (
         <Suspense
           fallback={

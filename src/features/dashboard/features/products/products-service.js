@@ -1,4 +1,5 @@
-﻿import { adminData } from "@/shared/mocks/admin-data";
+import { requiresProductApproval } from "../settings/api/settings";
+import { adminData } from "@/shared/mocks/admin-data";
 import { demoAccounts, requireAdmin, useSession } from "../../admin/session";
 import { productText } from "./product-copy";
 import {
@@ -200,7 +201,7 @@ export async function saveProduct({ id, values, files, retained }) {
     id: id ?? "PRD-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
     createdAt: current?.createdAt ?? now,
     updatedAt: now,
-    status: current?.status ?? "pending",
+    status: current?.status ?? (requiresProductApproval() ? "pending" : "published"),
     createdBy: current?.createdBy ?? useSession.getState().account.name,
   };
   products.set(product.id, product);
@@ -247,4 +248,12 @@ export async function changeProduct({ id, action, value }) {
         after: updated.stock,
       });
   } else record(updated, action);
+}
+
+export function reviewProducts() {
+  requireAdmin();
+  return [...products.values()].filter((product) =>
+    product.status === "pending" ||
+    activity.get(product.id)?.some(({ type }) => ["approve", "reject"].includes(type))
+  );
 }

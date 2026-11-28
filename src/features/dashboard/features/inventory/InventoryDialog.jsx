@@ -1,12 +1,26 @@
-import { useEffect, useRef, useState } from "react";
-import { Pencil, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Package, Pencil, Plus, Save } from "lucide-react";
 import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
+import { Badge } from "../../ui/badge";
+import { Button } from "../../ui/button";
 import {
-  fieldClass,
-  primaryButton,
-  secondaryButton,
-  statuses,
-} from "./inventory-ui.js";
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../../ui/dialog";
+import { Input } from "../../ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../../ui/select";
+import { statuses } from "./inventory-ui.js";
 
 const dateTime = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
@@ -19,11 +33,9 @@ export function StatusBadge({ status }) {
     ? statuses[status]
     : [status, "bg-muted text-muted-foreground"];
   return (
-    <span
-      className={`inline-flex w-fit rounded-full px-2.5 py-1 text-label ${variant}`}
-    >
+    <Badge variant="outline" className={variant}>
       {label}
-    </span>
+    </Badge>
   );
 }
 
@@ -36,14 +48,11 @@ function Info({ label, children }) {
   );
 }
 
-function UnitDetails({ unit, onEdit }) {
+function UnitDetails({ unit }) {
   const { careEvents, latestCareTask } = unit;
   return (
-    <div className="space-y-6">
-      <dl className="grid gap-4 rounded-surface bg-muted/55 p-4 sm:grid-cols-2">
-        <Info label="معرّف القطعة">
-          <bdi dir="ltr">{unit.id}</bdi>
-        </Info>
+    <div className="space-y-4">
+      <dl className="grid grid-cols-2 gap-4 rounded-surface border bg-muted/40 p-4">
         <Info label="المقاس">
           <bdi dir="ltr">{unit.size}</bdi> شهر
         </Info>
@@ -61,34 +70,13 @@ function UnitDetails({ unit, onEdit }) {
           </Info>
         )}
       </dl>
-      <section aria-labelledby="inventory-care-heading">
-        <h3 id="inventory-care-heading" className="mb-2 text-heading-sm">
-          سجل العناية
+      <section aria-labelledby="inventory-care-heading" className="space-y-3">
+        <h3 id="inventory-care-heading" className="text-heading-sm">
+          العناية بالقطعة
         </h3>
-        {careEvents.length === 0 ? (
-          <p className="text-label text-muted-foreground">
-            ما في تسجيلات عناية لهالقطعة بعد.
-          </p>
-        ) : (
-          <ol className="divide-y divide-border/25 rounded-surface border border-border/30">
-            {careEvents.map((event, index) => (
-              <li key={event.id} className="space-y-1 p-3">
-                <p className="text-label">
-                  {event.method}
-                  {index === 0 && " (آخر تسجيل)"}
-                </p>
-                <p className="text-caption text-muted-foreground">
-                  {dateTime.format(new Date(event.performedAt))} ·{" "}
-                  {event.performedBy} ·{" "}
-                  {event.result === "passed" ? "اجتازت الفحص" : event.result}
-                </p>
-              </li>
-            ))}
-          </ol>
-        )}
         {latestCareTask && (
-          <div className="mt-3 rounded-surface border border-border/30 p-3">
-            <h4 className="mb-2 text-label">آخر متابعة للعناية</h4>
+          <div className="rounded-surface border bg-muted/40 p-3">
+            <h4 className="mb-2 text-label">آخر متابعة</h4>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge status={latestCareTask.status} />
               <span className="text-caption text-muted-foreground">
@@ -105,15 +93,36 @@ function UnitDetails({ unit, onEdit }) {
             )}
           </div>
         )}
+        <div className="space-y-2">
+          <h4 className="text-label">سجل العناية</h4>
+          {careEvents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              ما في تسجيلات عناية لهالقطعة بعد.
+            </p>
+          ) : (
+            <ol className="divide-y rounded-surface border">
+              {careEvents.map((event, index) => (
+                <li key={event.id} className="space-y-1 p-3">
+                  <p className="text-label">
+                    {event.method}
+                    {index === 0 && " (آخر تسجيل)"}
+                  </p>
+                  <p className="text-caption text-muted-foreground">
+                    {dateTime.format(new Date(event.performedAt))} ·{" "}
+                    {event.performedBy} ·{" "}
+                    {event.result === "passed" ? "اجتازت الفحص" : event.result}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
       </section>
-      <button className={secondaryButton} onClick={onEdit} type="button">
-        <Pencil aria-hidden="true" className="size-4" /> تعديل بيانات القطعة
-      </button>
     </div>
   );
 }
 
-function UnitForm({ unit, sizes, onSave, onDismiss }) {
+function UnitForm({ unit, sizes, onSave }) {
   const saveUnit = useInventoryStore((state) => state.saveUnit);
   const [error, setError] = useState(null);
   function handleSubmit(event) {
@@ -131,11 +140,11 @@ function UnitForm({ unit, sizes, onSave, onDismiss }) {
     <form onSubmit={handleSubmit} className="space-y-4">
       <label className="block space-y-1.5">
         <span className="text-label">معرّف القطعة</span>
-        <input
+        <Input
           required
           name="id"
           dir="ltr"
-          className={`${fieldClass} text-start read-only:bg-muted`}
+          className="text-start read-only:bg-muted"
           readOnly={Boolean(unit)}
           defaultValue={unit?.id}
           aria-describedby="inventory-id-help"
@@ -149,30 +158,22 @@ function UnitForm({ unit, sizes, onSave, onDismiss }) {
       </label>
       <label className="block space-y-1.5">
         <span className="text-label">اسم القطعة</span>
-        <input
-          required
-          name="name"
-          className={fieldClass}
-          defaultValue={unit?.name}
-        />
+        <Input required name="name" defaultValue={unit?.name} />
       </label>
       <label className="block space-y-1.5">
         <span className="text-label">المقاس بالأشهر</span>
-        <select
-          required
-          name="size"
-          className={fieldClass}
-          defaultValue={unit?.size ?? ""}
-        >
-          <option value="" disabled>
-            اختر المقاس
-          </option>
-          {sizes.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+        <Select dir="rtl" required name="size" defaultValue={unit?.size ?? ""}>
+          <SelectTrigger className="w-full" aria-label="المقاس بالأشهر">
+            <SelectValue placeholder="اختر المقاس" />
+          </SelectTrigger>
+          <SelectContent position="popper" align="start">
+            {sizes.map((size) => (
+              <SelectItem key={size} value={size}>
+                {size}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </label>
       <div className="flex flex-wrap items-center gap-2 text-label">
         <span>الحالة</span>
@@ -183,14 +184,17 @@ function UnitForm({ unit, sizes, onSave, onDismiss }) {
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2 pt-2">
-        <button className={primaryButton} type="submit">
+
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button variant="outline" type="button">
+            إلغاء
+          </Button>
+        </DialogClose>
+        <Button icon={unit ? Save : Plus} type="submit">
           {unit ? "حفظ التعديل" : "إضافة القطعة"}
-        </button>
-        <button className={secondaryButton} type="button" onClick={onDismiss}>
-          إلغاء
-        </button>
-      </div>
+        </Button>
+      </DialogFooter>
     </form>
   );
 }
@@ -202,54 +206,96 @@ export function InventoryDialog({
   onDismiss,
   onEdit,
   onSave,
+  onCloseAutoFocus,
 }) {
-  const dialogRef = useRef(null);
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, []);
-
+  const titleRef = useRef(null);
+  const details = mode === "details";
   return (
-    <dialog
-      ref={dialogRef}
-      aria-labelledby="inventory-dialog-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        onDismiss();
+    <Dialog
+      open={Boolean(mode)}
+      onOpenChange={(open) => {
+        if (!open) onDismiss();
       }}
-      className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-surface border border-border/50 bg-background p-5 text-foreground shadow-xl backdrop:bg-foreground/45 sm:p-6"
     >
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <h2
-          id="inventory-dialog-title"
-          className="text-heading-md wrap-anywhere"
+      {mode && (
+        <DialogContent
+          dir="rtl"
+          className={
+            details
+              ? "flex max-w-xl flex-col overflow-hidden p-0 sm:p-0"
+              : undefined
+          }
+          onOpenAutoFocus={
+            details
+              ? (event) => {
+                  event.preventDefault();
+                  titleRef.current?.focus({ preventScroll: true });
+                }
+              : undefined
+          }
+          onCloseAutoFocus={onCloseAutoFocus}
         >
-          {mode === "details"
-            ? unit.name
-            : mode === "edit"
-              ? "تعديل بيانات القطعة"
-              : "إضافة قطعة للمخزون"}
-        </h2>
-        <button
-          type="button"
-          aria-label="إغلاق"
-          className="grid size-10 shrink-0 place-items-center rounded-lg border border-border/45 hover:bg-muted"
-          onClick={onDismiss}
-        >
-          <X className="size-5" aria-hidden="true" />
-        </button>
-      </div>
-      {mode === "details" ? (
-        <UnitDetails unit={unit} onEdit={onEdit} />
-      ) : (
-        <UnitForm
-          unit={unit}
-          sizes={sizes}
-          onSave={onSave}
-          onDismiss={onDismiss}
-        />
+          <DialogHeader
+            className={
+              details
+                ? "m-0 flex shrink-0 items-center gap-3 space-y-0 border-b px-5 py-4 pe-14"
+                : "border-b pb-4"
+            }
+          >
+            {details && (
+              <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                <Package className="size-5" aria-hidden="true" />
+              </span>
+            )}
+            <div className="min-w-0">
+              <DialogTitle
+                ref={titleRef}
+                tabIndex={details ? -1 : undefined}
+                className="wrap-anywhere outline-none"
+              >
+                {mode === "details"
+                  ? unit.name
+                  : mode === "edit"
+                    ? "تعديل بيانات القطعة"
+                    : "إضافة قطعة للمخزون"}
+              </DialogTitle>
+              <DialogDescription>
+                {unit ? (
+                  <>
+                    معرّف القطعة · <bdi dir="ltr">{unit.id}</bdi>
+                  </>
+                ) : (
+                  "أدخل معرّف القطعة واسمها ومقاسها."
+                )}
+              </DialogDescription>
+            </div>
+          </DialogHeader>
+          {details ? (
+            <>
+              <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
+                <UnitDetails unit={unit} />
+              </div>
+              <DialogFooter className="m-0 shrink-0 border-t px-5 py-3">
+                <Button
+                  variant="outline"
+                  icon={Pencil}
+                  onClick={onEdit}
+                  type="button"
+                >
+                  تعديل بيانات القطعة
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <UnitForm
+              key={unit?.id ?? "new"}
+              unit={unit}
+              sizes={sizes}
+              onSave={onSave}
+            />
+          )}
+        </DialogContent>
       )}
-    </dialog>
+    </Dialog>
   );
 }

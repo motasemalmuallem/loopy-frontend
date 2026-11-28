@@ -1,8 +1,12 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../../ui/button";
-import { Input } from "../../ui/input";
+import {
+  RecordListToolbar,
+  RecordSearch,
+  RecordClearFilters,
+} from "../../ui/record-list";
+import { Filter } from "../../ui/select-filter";
 import AdvancedProductFilters from "./AdvancedProductFilters";
-import { ProductField, ProductSelect } from "./ProductForm";
 import { ranges } from "./product-rules";
 
 function ProductSearch({ initial, resetVersion, onSearch, t }) {
@@ -22,8 +26,8 @@ function ProductSearch({ initial, resetVersion, onSearch, t }) {
     return () => clearTimeout(timer);
   }, [composing, initial, onSearch, value]);
   return (
-    <Input
-      type="search"
+    <RecordSearch
+      label={t("search")}
       aria-label={t("search")}
       placeholder={t("search")}
       value={value}
@@ -58,8 +62,8 @@ export default function ProductFilters({
   const active = keys.filter((key) => params.get(key));
   const advancedCount = active.filter((key) => /From$|To$/.test(key)).length;
   return (
-    <div className="grid gap-3">
-      <div className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <>
+      <RecordListToolbar>
         <ProductSearch
           resetVersion={searchVersion}
           initial={params.get("q") ?? ""}
@@ -67,49 +71,42 @@ export default function ProductFilters({
           t={t}
         />
         {Object.entries(options).map(([key, values]) => (
-          <ProductField key={key} label={t(key)}>
-            {(props) => (
-              <ProductSelect
-                {...props}
-                value={params.get(key) ?? ""}
-                onChange={(e) => update(key, e.target.value)}
-                options={[
-                  ["", t("all")],
-                  ...values.map((value) =>
-                    Array.isArray(value) ? value : [value, t(value)],
-                  ),
-                ]}
-              />
-            )}
-          </ProductField>
+          <Filter
+            compact
+            key={key}
+            label={t(key)}
+            value={params.get(key) ?? ""}
+            onChange={(value) => update(key, value)}
+            options={[
+              ["all", t("all")],
+              ...values.map((value) =>
+                Array.isArray(value) ? value : [value, t(value)],
+              ),
+            ]}
+          />
         ))}
-        <ProductField label={t("sort")}>
-          {(props) => (
-            <ProductSelect
-              {...props}
-              value={params.get("sort") ?? "date-desc"}
-              onChange={(e) => update("sort", e.target.value)}
-              options={["date", "price", "stock"].flatMap((key) =>
-                ["desc", "asc"].map((dir) => [
-                  key + "-" + dir,
-                  t(key) + " · " + t(dir),
-                ]),
-              )}
-            />
+        <Filter
+          compact
+          label={t("sort")}
+          value={params.get("sort") ?? "date-desc"}
+          onChange={(value) => update("sort", value)}
+          options={["date", "price", "stock"].flatMap((key) =>
+            ["desc", "asc"].map((dir) => [
+              key + "-" + dir,
+              t(key) + " · " + t(dir),
+            ]),
           )}
-        </ProductField>
+        />
         <AdvancedProductFilters
           params={params}
           count={advancedCount}
           onApply={applyRanges}
           t={t}
         />
-        <Button variant="ghost" onClick={clear}>
-          {t("clear")}
-        </Button>
-      </div>
+        <RecordClearFilters onClick={clear} />
+      </RecordListToolbar>
       {active.length > 0 && (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 border-b px-4 py-3 sm:px-5">
           {active.map((key) => {
             const value = params.get(key);
             const label =
@@ -140,6 +137,6 @@ export default function ProductFilters({
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }
