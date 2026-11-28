@@ -1,11 +1,9 @@
 import { lazy, Suspense } from "react";
 import { Users } from "lucide-react";
 import { dashboardSections } from "../dashboard-sections";
-import { PageFrame } from "../ui/page-frame";
-import { PageHeader } from "../ui/page-header";
-import { Reports } from "./Reports";
 import AnalyticsPage from "./AnalyticsPage";
 import { Records } from "./Records";
+import { PageFrame, PageHeader } from "../ui/page-layout";
 import { OverviewReports } from "../features/overview/OverviewReports";
 import SettingsPage from "../features/settings/pages/SettingsPage";
 
@@ -23,7 +21,11 @@ export default function SectionPage({ section }) {
   if (section === "analytics") {
     return (
       <PageFrame>
-        <PageHeader title={meta?.title} description={meta?.description} divided />
+        <PageHeader
+          title={meta?.title}
+          description={meta?.description}
+          divided
+        />
         <AnalyticsPage />
       </PageFrame>
     );
