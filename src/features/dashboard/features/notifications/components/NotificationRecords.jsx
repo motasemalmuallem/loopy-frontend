@@ -5,7 +5,6 @@ import {
   Shirt,
   ShoppingBag,
   Repeat2,
-  ClipboardCheck,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { Filter } from "@/features/dashboard/ui/select-filter";
@@ -37,7 +36,6 @@ const icons = {
   orders: ShoppingBag,
   boxes: Boxes,
   exchanges: Repeat2,
-  trades: ClipboardCheck,
 };
 
 export function NotificationRecords({ records, tasks = false, markRead }) {

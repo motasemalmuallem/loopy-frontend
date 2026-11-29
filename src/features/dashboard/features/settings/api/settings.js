@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { requireAdmin } from "@/features/dashboard/admin/session";
 import { adminData } from "@/shared/mocks/admin-data";
+import { pointsSchema } from "../points";
 
 const name = z.string().trim().min(1).max(100);
 const id = z.string().min(1);
@@ -30,6 +31,7 @@ const schemas = {
     language: z.enum(["ar", "en"]),
   }),
   marketplace: z.object({ approval: z.boolean() }),
+  points: pointsSchema,
   sizes: unique(size),
   delivery: unique(named),
   family: z.object({
@@ -43,6 +45,7 @@ const bands = [...new Set(adminData.plans.flatMap((plan) => plan.sizes))];
 const defaults = {
   general: { name: "لوبي", email: "", phone: "", language: "ar" },
   marketplace: { approval: true },
+  points: { currency: "SYP", valuePerPoint: "" },
   sizes: bands.map((band) => {
     const [min, max] = band.split("–").map(Number);
     return { id: band, name: band, min, max, enabled: true };

@@ -3,11 +3,10 @@ import { operationRows, asOf } from "@/features/dashboard/admin/admin-api";
 import { reviewProducts } from "@/features/dashboard/features/products/products-service";
 import { requireAdmin } from "@/features/dashboard/admin/session";
 
-/** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href:string}} Task */
+/** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href?:string}} Task */
 const operations = [
   ["boxes", "تسليم صندوق"],
   ["exchanges", "تبديل مقاس"],
-  ["trades", "مراجعة تقييم ملابس"],
 ];
 
 export function readIds(accountId) {
@@ -60,7 +59,6 @@ export async function listTasks() {
         type,
         completed: !row.attention,
         timestamp: row.dateKey ?? "",
-        href: "/admin/services?" + new URLSearchParams({ tab: key, q: row.id }),
       })),
     ),
   ].sort((a, b) => b.timestamp.localeCompare(a.timestamp));

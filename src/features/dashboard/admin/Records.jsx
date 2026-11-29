@@ -151,18 +151,6 @@ function RecordDetail({ row, tab, compact }) {
         )}
         {row.actions?.length > 0 && (
           <div className="mt-5 space-y-2 border-t pt-3">
-            {row.actions.includes("accept") && (
-              <label>
-                قيمة الفحص بالنقاط
-                <Input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                />
-              </label>
-            )}
             {row.actions.includes("care") && (
               <label>
                 طريقة العناية
@@ -183,8 +171,6 @@ function RecordDetail({ row, tab, compact }) {
                   <Button
                     disabled={
                       mutation.isPending ||
-                      (action === "accept" &&
-                        !(Number.isSafeInteger(+value) && +value > 0)) ||
                       (action === "care" && !value.trim())
                     }
                   >
@@ -348,7 +334,7 @@ export function Records({ section }) {
   });
   const attentionOnly = params.get("attention") === "1";
   const filterKeys = isUsers
-    ? ["q", "الدور", "ملف بائع"]
+    ? ["q", "الدور", "البائع"]
     : ["q", "الحالة", "from", "to", "attention"];
   function clearFilters() {
     const next = new URLSearchParams(params);
@@ -371,7 +357,7 @@ export function Records({ section }) {
           <RecordSearch
             layout={toolbarLayout}
             value={params.get("q") ?? ""}
-            placeholder={isUsers ? "اسم أو معرّف أو رقم هاتف" : "اسم أو مرجع"}
+            placeholder={isUsers ? "اسم أو بريد إلكتروني أو معرّف أو رقم هاتف" : "اسم أو مرجع"}
             onChange={(e) => update("q", e.target.value)}
           />
         ) : (

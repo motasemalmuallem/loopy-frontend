@@ -48,7 +48,9 @@ export function UserDetails({ row }) {
               الهاتف: fields["الهاتف"],
               المدينة: fields["المدينة"],
               الدور: fields["الدور"],
-              "ملف البائع": userProfile.seller ?? "لا يوجد ملف بائع",
+              "البريد الإلكتروني": fields["البريد الإلكتروني"],
+              "تاريخ الإنشاء": fields["تاريخ الإنشاء"],
+              البائع: fields["البائع"],
             }).map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-caption text-muted-foreground">{label}</dt>

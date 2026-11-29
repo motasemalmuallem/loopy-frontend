@@ -37,6 +37,10 @@ test("read and command access requires an admin, regardless of store ownership",
     if (id) session.enterDemo(id);
     await assert.rejects(api.report(), /صلاحية/);
     await assert.rejects(
+      api.addDemoAdmin({ name: "مسؤول", email: "new-admin@example.com" }),
+      /صلاحية/,
+    );
+    await assert.rejects(
       analytics.fetchAnalyticsReport(analyticsFilters()),
       /صلاحية/,
     );
@@ -58,7 +62,12 @@ test("reports, pagination, masked search and task filters use source records", a
   const people = await query("users", { q: "+963900000001" });
   assert.equal(people.total, 1);
   assert(!JSON.stringify(people.rows).includes("+963900000001"));
-  assert.equal(people.rows[0].fields["ملف بائع"], "نعم");
+  assert.equal(people.rows[0].fields["البائع"], "لا");
+  const sellers = await query("users", { البائع: "نعم" });
+  assert.deepEqual(
+    sellers.rows.map(({ id }) => id),
+    ["user-2"],
+  );
   const first = await query("products"),
     second = await query("products", { page: "2" });
   assert.equal(
@@ -71,6 +80,100 @@ test("reports, pagination, masked search and task filters use source records", a
       (await query("notifications", { view: "pending" })).total,
   );
 });
+test("adding a demo admin requires a valid, unique email", async () => {
+  session.enterDemo("admin-demo");
+  const name = "مسؤول جديد";
+  await assert.rejects(api.addDemoAdmin({ name, email: "" }), /صالحاً/);
+  await api.addDemoAdmin({ name, email: " New-Admin@Example.com " });
+  await assert.rejects(
+    api.addDemoAdmin({ name, email: "new-admin@example.com" }),
+    /مستخدم بالفعل/,
+  );
+  const { rows } = await api.listRecords(
+    "users",
+    new URLSearchParams({ q: "new-admin@example.com" }),
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].fields["البريد الإلكتروني"], "new-admin@example.com");
+  assert.equal(rows[0].fields["الدور"], "مسؤول");
+  assert.equal(rows[0].fields["البائع"], "لا");
+  assert.notEqual(rows[0].fields["تاريخ الإنشاء"], "—");
+});
+test("confirming a rental hides the published product until it is returned", async () => {
+  const rentals = await server.ssrLoadModule(
+    "/src/features/rental/rental-api.js",
+  );
+  const boxes = await server.ssrLoadModule(
+    "/src/features/dashboard/features/services/api/boxes.js",
+  );
+  session.enterDemo("user-1");
+  const request = { productId: "knit", reference: "DEMO-123" };
+  await rentals.requestRental(request);
+  await assert.rejects(rentals.requestRental(request), /غير متاح/);
+  await assert.rejects(rentals.listRentals(), /صلاحية/);
+  assert.equal(
+    rentals.availableCatalog().find(({ id }) => id === "knit").pending,
+    true,
+  );
+
+  session.enterDemo("admin-demo");
+  const records = await rentals.listRentals();
+  const rental = records.find(({ reference }) => reference === request.reference);
+  const demoPending = records.find(({ id }) => id === "demo-rental-petal");
+  assert.equal(demoPending.status, "pending");
+  assert.ok(!rentals.availableCatalog().some(({ id }) => id === "romper"));
+  await rentals.updateRental({ id: demoPending.id, status: "rejected" });
+  assert.equal(rental.status, "pending");
+  await rentals.updateRental({ id: rental.id, status: "active" });
+  assert.ok(!rentals.availableCatalog().some(({ id }) => id === "knit"));
+  await assert.rejects(
+    rentals.updateRental({ id: rental.id, status: "active" }),
+  );
+  await rentals.updateRental({ id: rental.id, status: "returned" });
+  assert.ok(rentals.availableCatalog().some(({ id }) => id === "knit"));
+
+  const { FileReader } = globalThis;
+  globalThis.FileReader = class {
+    readAsDataURL() {
+      this.result = "data:image/png;base64,AA==";
+      this.onload();
+    }
+  };
+  try {
+    assert.equal((await boxes.listBoxes()).length, 2);
+    const options = await boxes.listBoxOptions();
+    const products = boxes.matchingBoxProducts(
+      options.products,
+      options.ages.find(({ id }) => id === "24–36"),
+      90,
+    );
+    assert.deepEqual(
+      products.map(({ id }) => id),
+      ["stripe", "knit", "petal", "denim"],
+    );
+    const box = {
+      name: "صندوق الشتاء",
+      price: "5000",
+      discount: "10",
+      hours: "24",
+      height: "90",
+      ageId: "24–36",
+      audience: "unisex",
+      productIds: products.map(({ id }) => id),
+      image: { type: "image/png", size: 1 },
+    };
+    await assert.rejects(boxes.createBox({ ...box, height: "60" }), /مقاس/);
+    await boxes.createBox(box);
+    const [saved] = await boxes.listBoxes();
+    assert.equal(saved.finalPrice, 4500);
+    assert.equal(saved.products.length, 4);
+    assert.equal(saved.image, "data:image/png;base64,AA==");
+  } finally {
+    if (FileReader) globalThis.FileReader = FileReader;
+    else delete globalThis.FileReader;
+  }
+});
+
 function analyticsSource(overrides = {}) {
   return {
     asOf: "2024-02-29",
@@ -317,18 +420,18 @@ test("analytics distinguishes zero from unavailable dates and values", () => {
   assert.equal(unknownCondition.metrics.itemsSold.value, 3);
   assert.equal(unknownCondition.conditionTotals, null);
 });
-test("invalid decisions retain the trade; acceptance and unit care apply once", async () => {
+test("removed trade tab falls back to boxes and unit care applies once", async () => {
   session.enterDemo("admin-demo");
-  const decision = { tab: "trades", id: "trade-2", action: "accept" };
-  await assert.rejects(api.perform({ ...decision, value: "-1" }));
-  await api.perform({ ...decision, value: "120" });
-  await assert.rejects(api.perform({ ...decision, value: "120" }));
-  await assert.rejects(api.perform({ ...decision, action: "decline" }));
   const result = await api.listRecords(
     "services",
-    new URLSearchParams({ tab: "trades", q: "trade-2" }),
+    new URLSearchParams({ tab: "trades" }),
   );
-  assert.equal(result.rows[0].fields["الحالة"], "مقبول");
+  assert.equal(Object.hasOwn(result.tabCounts, "trades"), false);
+  assert.ok(result.rows.some(({ id }) => id === "box-1"));
+  await assert.rejects(
+    api.perform({ tab: "trades", id: "trade-2", action: "accept" }),
+    /قسم غير معروف/,
+  );
   const { useInventoryStore } = await server.ssrLoadModule(
     "/src/shared/inventory/inventory-store.js",
   );

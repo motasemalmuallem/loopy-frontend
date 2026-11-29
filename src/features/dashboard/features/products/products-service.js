@@ -59,6 +59,20 @@ export function productsScope() {
   return useSession.getState().account?.id;
 }
 
+export function listPublishedCatalog() {
+  return [...products.values()]
+    .filter((product) => product.status === "published" && product.stock > 0)
+    .map(({ id, name, minAge, maxAge, minHeight, maxHeight, images }) => ({
+      id,
+      name,
+      minAge,
+      maxAge,
+      minHeight,
+      maxHeight,
+      image: images[0],
+    }));
+}
+
 export async function listProducts(search) {
   requireAdmin();
   const all = [...products.values()];
@@ -164,7 +178,7 @@ function record(product, type, changes = {}) {
   ]);
 }
 
-function readImage(file) {
+export function readImage(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);

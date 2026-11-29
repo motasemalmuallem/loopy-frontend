@@ -4,7 +4,6 @@ import {
   Shirt,
   Users,
   Boxes,
-  ChartColumn,
   Bell,
   Settings,
 } from "lucide-react";
@@ -40,17 +39,10 @@ export const dashboardSections = [
   },
   {
     path: "services",
-    title: "الاشتراكات والخدمات",
-    description: "متابعة الصناديق وتبديل المقاسات والإيجار والعناية.",
+    title: "الخدمات",
+    description: "إدارة صناديق الملابس وطلبات الإيجار.",
     icon: Boxes,
     group: "الإدارة",
-  },
-  {
-    path: "analytics",
-    title: "التحليلات",
-    description: "اتجاهات الطلبات والقطع المباعة خلال الفترة.",
-    icon: ChartColumn,
-    group: "الرؤى",
   },
   {
     path: "notifications",

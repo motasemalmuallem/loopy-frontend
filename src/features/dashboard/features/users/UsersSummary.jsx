@@ -19,7 +19,7 @@ export function UsersSummary({ summary }) {
           icon: ShieldCheck,
         },
         {
-          label: "حسابات لديها ملف بائع",
+          label: "حسابات باعت قطعاً",
           value: number(summary.sellers),
           icon: Store,
           tone: "success",
