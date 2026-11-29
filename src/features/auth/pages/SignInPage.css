@@ -253,58 +253,6 @@
   font-size: 0.8125rem;
 }
 
-.home-header {
-  display: flex;
-  min-height: 5rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
-  padding: 1rem max(1.5rem, calc((100vw - 72rem) / 2));
-}
-
-.home-wordmark {
-  color: var(--primary);
-  font-size: 1.5rem;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.home-auth-actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.home-auth-link {
-  color: var(--primary);
-  font-size: 0.875rem;
-  font-weight: 700;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 0.25rem;
-}
-
-.home-content {
-  display: grid;
-  min-height: calc(100vh - 5rem);
-  align-content: center;
-  justify-items: center;
-  padding: 3rem 1.5rem;
-  text-align: center;
-}
-
-.home-content p {
-  max-width: 36rem;
-  margin: 0 0 0.75rem;
-  color: var(--muted-foreground);
-}
-
-.home-content h1 {
-  margin: 0;
-  color: var(--primary);
-  font-size: 2.5rem;
-  font-weight: 700;
-}
 
 @keyframes auth-spin {
   to {
@@ -332,13 +280,6 @@
     display: none;
   }
 
-  .home-header {
-    padding-inline: 1.25rem;
-  }
-
-  .home-auth-actions {
-    gap: 0.6rem;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
