@@ -1,6 +1,6 @@
 import { Navbar } from "@/layouts/navbar/Navbar";
 import ProductsPage from "../sections/products/ProductsPage";
-import { HeroSection } from "../sections/hero/HeroSection";
+import { HeroSection } from "../hero/HeroSection";
 import { RentalRequestBanner } from "../sections/rental-catalog/RentalRequestBanner";
 import { SaleRequestsSection } from "../sections/sale-request/SaleRequestsSection";
 import "@/shared/styles/home.css";
