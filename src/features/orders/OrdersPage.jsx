@@ -1,3 +1,13 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/features/dashboard/ui/dropdown-menu";
+import {
+  SaleReviewDialog,
+  SaleWorkflowDetails,
+} from "./components/SaleReviewDialog";
 import { useSearchParams } from "react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +20,9 @@ import {
   Pencil,
   ShoppingBag,
   Trash2,
+  PackageCheck,
+  MoreHorizontal,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardDirection } from "@/features/dashboard/dashboard-sections.js";
@@ -64,11 +77,15 @@ import {
 import { TablePagination } from "@/features/dashboard/ui/table-pagination.jsx";
 import {
   approveSaleListing,
-  createSaleListing,
+  assignSaleWorker,
+  listDeliveryWorkers,
+  rejectSaleListing,
+  saleStatusLabels as listingStatusLabels,
   createOrder,
   deleteSaleListing,
   deleteOrder,
   listOrderProducts,
+  listPurchasableProducts,
   listOrders,
   orderStatusLabels,
   updateSaleListing,
@@ -80,18 +97,25 @@ import ProductsTable from "@/features/dashboard/features/products/ProductsTable"
 import { ProductDetails } from "@/features/dashboard/features/products/ProductDialogs";
 import { productText } from "@/features/dashboard/features/products/product-copy";
 
-const listingStatusLabels = { processing: "قيد المعالجة", published: "منشور" };
 const listingFormText = (key) =>
   ({
     add: "إضافة عرض للبيع",
     edit: "تعديل العرض",
-    unpublished: listingStatusLabels.processing,
+    unpublished: listingStatusLabels.pending_review,
     published: listingStatusLabels.published,
   })[key] ?? productText(key);
 
 function ListingStatus({ status }) {
   return (
-    <Badge variant={status === "published" ? "success" : "warning"}>
+    <Badge
+      variant={
+        status === "published"
+          ? "success"
+          : status === "rejected"
+            ? "destructive"
+            : "warning"
+      }
+    >
       {listingStatusLabels[status]}
     </Badge>
   );
@@ -516,6 +540,7 @@ export function OrdersPage() {
   const [listingPage, setListingPage] = useState(1);
   const [listingPageSize, setListingPageSize] = useState(5);
   const [dialog, setDialog] = useState(null);
+  const [saleReview, setSaleReview] = useState(null);
   const [listingDialog, setListingDialog] = useState(null);
   const [detailsOrder, setDetailsOrder] = useState(null);
   const [detailsListing, setDetailsListing] = useState(null);
@@ -525,20 +550,21 @@ export function OrdersPage() {
   const query = useQuery({
     queryKey: ["admin", "orders"],
     queryFn: async () => {
-      const [orders, listings] = await Promise.all([
+      const [orders, listings, products] = await Promise.all([
         listOrders(),
         listOrderProducts(),
+        listPurchasableProducts(),
       ]);
       return {
         orders,
         listings,
-        products: listings.filter((listing) => listing.status === "published"),
+        products,
       };
     },
   });
   const refresh = () =>
     Promise.all(
-      ["orders", "notifications", "notification-tasks"].map((key) =>
+      ["orders", "products", "notifications", "notification-tasks"].map((key) =>
         client.invalidateQueries({ queryKey: ["admin", key] }),
       ),
     );
@@ -558,8 +584,7 @@ export function OrdersPage() {
     ...mutationOptions,
   });
   const saveListingMutation = useMutation({
-    mutationFn: ({ id, input }) =>
-      id ? updateSaleListing(id, input) : createSaleListing(input),
+    mutationFn: ({ id, input }) => updateSaleListing(id, input),
     onSuccess: async (_listing, variables) => {
       await refresh();
       setListingDialog(null);
@@ -579,14 +604,29 @@ export function OrdersPage() {
     },
     onError: (error) => toast.error(error.message),
   });
-  const approveListingMutation = useMutation({
-    mutationFn: approveSaleListing,
+  const workers = useQuery({
+    queryKey: ["admin", "delivery-workers"],
+    queryFn: listDeliveryWorkers,
+    enabled: saleReview?.action === "assign",
+  });
+  const reviewMutation = useMutation({
+    mutationFn: ({ action, id, input }) =>
+      ({
+        approve: approveSaleListing,
+        reject: rejectSaleListing,
+        assign: assignSaleWorker,
+      })[action](id, input),
     onSuccess: async () => {
       await Promise.all([
         refresh(),
         client.invalidateQueries({ queryKey: ["admin", "products"] }),
+        client.invalidateQueries({ queryKey: ["sale-requests"] }),
+        client.invalidateQueries({ queryKey: ["delivery-tasks"] }),
+        client.invalidateQueries({ queryKey: ["wallet"] }),
+        client.invalidateQueries({ queryKey: ["product-rentals"] }),
       ]);
-      toast.success("تم نشر العرض وإضافته إلى المنتجات.");
+      setSaleReview(null);
+      toast.success("تم تحديث العرض.");
     },
     onError: (error) => toast.error(error.message),
   });
@@ -664,16 +704,17 @@ export function OrdersPage() {
         icon={ShoppingBag}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         action={
-          <Button
-            icon={Plus}
-            disabled={!query.data}
-            onClick={() => {
-              if (activeTab === "sale") setListingDialog({ listing: null });
-              else setDialog({ order: null });
-            }}
-          >
-            {activeTab === "sale" ? "إضافة عرض للبيع" : "إضافة طلب"}
-          </Button>
+          activeTab !== "sale" && (
+            <Button
+              icon={Plus}
+              disabled={!query.data}
+              onClick={() => {
+                setDialog({ order: null });
+              }}
+            >
+              إضافة طلب
+            </Button>
+          )
         }
       />
       <ContentPanel animated dir={getDashboardDirection()}>
@@ -683,15 +724,19 @@ export function OrdersPage() {
             items={[
               {
                 label: "العروض المنشورة",
-                value: formatNumber(query.data.products.length),
+                value: formatNumber(
+                  query.data.listings.filter(
+                    ({ status }) => status === "published",
+                  ).length,
+                ),
                 icon: ShoppingBag,
                 tone: "primary",
               },
               {
-                label: "عروض قيد المعالجة",
+                label: "عروض بانتظار المراجعة",
                 value: formatNumber(
                   query.data.listings.filter(
-                    ({ status }) => status === "processing",
+                    ({ status }) => status === "pending_review",
                   ).length,
                 ),
                 icon: Clock3,
@@ -748,7 +793,7 @@ export function OrdersPage() {
               <TabsTrigger value="sale">
                 معروض للبيع
                 <Badge variant="outline">
-                  {formatNumber(query.data.products.length)}
+                  {formatNumber(query.data.listings.length)}
                 </Badge>
               </TabsTrigger>
               <TabsTrigger value="purchase">
@@ -840,66 +885,107 @@ export function OrdersPage() {
                       <ListingStatus status={product.status} />
                     )}
                     emptyMessage="لا توجد عروض مطابقة."
-                    renderActions={(product) => (
-                      <div className="flex min-w-max items-center justify-center gap-0.5">
-                        <RowActionButton
-                          label="عرض التفاصيل"
-                          icon={Eye}
-                          aria-label={`عرض تفاصيل العرض ${product.id}`}
-                          onClick={() => setDetailsListing(product)}
-                        />
-                        {product.status === "processing" && (
-                          <>
+                    showPrice={false}
+                    extraColumns={[
+                      {
+                        label: "نطاق النقاط المقدّرة",
+                        render: ({ estimate }) =>
+                          estimate ? (
+                            <bdi>
+                              {formatNumber(estimate.minPoints)}–
+                              {formatNumber(estimate.maxPoints)}
+                            </bdi>
+                          ) : (
+                            "—"
+                          ),
+                      },
+                      {
+                        label: "النقاط النهائية",
+                        render: ({ finalPoints }) =>
+                          finalPoints == null ? (
+                            "—"
+                          ) : (
+                            <bdi>{formatNumber(finalPoints)}</bdi>
+                          ),
+                      },
+                      {
+                        label: "سبب الرفض",
+                        render: ({ rejectionReason }) =>
+                          rejectionReason ? (
+                            <span className="block min-w-28 max-w-52 whitespace-normal wrap-anywhere text-start">
+                              {rejectionReason}
+                            </span>
+                          ) : (
+                            "—"
+                          ),
+                      },
+                    ]}
+                    renderActions={(product) => {
+                      const pending = product.status === "pending_review";
+                      const review = (action) =>
+                        setSaleReview({ action, listing: product });
+                      return (
+                        <DropdownMenu dir={getDashboardDirection()}>
+                          <DropdownMenuTrigger asChild>
                             <RowActionButton
-                              label="موافقة ونشر"
-                              icon={Check}
-                              aria-label={"موافقة ونشر " + product.name}
-                              disabled={approveListingMutation.isPending}
-                              onClick={() =>
-                                approveListingMutation.mutate(product.id)
-                              }
+                              label={"إجراءات العرض · " + product.name}
+                              icon={MoreHorizontal}
                             />
-                            <RowActionButton
-                              label="تعديل"
-                              icon={Pencil}
-                              aria-label={`تعديل العرض ${product.id}`}
-                              onClick={() =>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onSelect={() => setDetailsListing(product)}
+                            >
+                              <Eye />
+                              عرض التفاصيل
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={!pending}
+                              onSelect={() =>
                                 setListingDialog({ listing: product })
                               }
-                            />
-                            <ConfirmationDialog
-                              dir={getDashboardDirection()}
-                              open={deletingListingId === product.id}
-                              onOpenChange={(open) => {
-                                if (!deleteListingMutation.isPending)
-                                  setDeletingListingId(
-                                    open ? product.id : null,
-                                  );
-                              }}
-                              title="حذف العرض؟"
-                              description={`سيتم حذف العرض ${product.id} نهائياً من القائمة.`}
-                              confirmLabel="حذف العرض"
-                              confirmIcon={Trash2}
-                              pending={deleteListingMutation.isPending}
-                              trigger={
-                                <RowActionButton
-                                  label="حذف"
-                                  destructive
-                                  icon={Trash2}
-                                  disabled={deleteListingMutation.isPending}
-                                  aria-label={`حذف العرض ${product.id}`}
-                                />
+                            >
+                              <Pencil />
+                              تعديل العرض
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={!pending}
+                              onSelect={() => review("approve")}
+                            >
+                              <Check />
+                              موافقة مبدئية
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={!pending}
+                              onSelect={() => review("reject")}
+                            >
+                              <X />
+                              رفض العرض
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={
+                                product.status !== "awaiting_receipt" ||
+                                (product.task &&
+                                  product.task.status !== "pending")
                               }
-                              onConfirm={(event) => {
-                                event.preventDefault();
-                                if (!deleteListingMutation.isPending)
-                                  deleteListingMutation.mutate(product.id);
-                              }}
-                            />
-                          </>
-                        )}
-                      </div>
-                    )}
+                              onSelect={() => review("assign")}
+                            >
+                              <PackageCheck />
+                              تعيين عامل توصيل
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              disabled={
+                                !pending || deleteListingMutation.isPending
+                              }
+                              onSelect={() => setDeletingListingId(product.id)}
+                            >
+                              <Trash2 />
+                              حذف العرض
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      );
+                    }}
                   />
                   <RecordListFooter>
                     <TablePagination
@@ -1138,6 +1224,40 @@ export function OrdersPage() {
             </TabsContent>
           </Tabs>
         )}
+        <ConfirmationDialog
+          dir={getDashboardDirection()}
+          open={Boolean(deletingListingId)}
+          onOpenChange={(open) => {
+            if (!open && !deleteListingMutation.isPending)
+              setDeletingListingId(null);
+          }}
+          title="حذف العرض؟"
+          description={`سيتم حذف العرض ${deletingListingId ?? ""} نهائياً من القائمة.`}
+          confirmLabel="حذف العرض"
+          confirmIcon={Trash2}
+          pending={deleteListingMutation.isPending}
+          onConfirm={(event) => {
+            event.preventDefault();
+            if (deletingListingId && !deleteListingMutation.isPending)
+              deleteListingMutation.mutate(deletingListingId);
+          }}
+        />
+        {saleReview && (
+          <SaleReviewDialog
+            key={saleReview.action + saleReview.listing.id}
+            {...saleReview}
+            workers={workers.data ?? []}
+            pending={reviewMutation.isPending}
+            onClose={() => setSaleReview(null)}
+            onSave={(input) =>
+              reviewMutation.mutate({
+                action: saleReview.action,
+                id: saleReview.listing.id,
+                input,
+              })
+            }
+          />
+        )}
         {listingDialog && (
           <ProductForm
             key={listingDialog.listing?.id ?? "new-listing"}
@@ -1159,6 +1279,7 @@ export function OrdersPage() {
         )}
         {detailsListing && (
           <ProductDetails
+            showPrice={false}
             product={detailsListing}
             t={productText}
             description="تفاصيل العرض"
@@ -1166,7 +1287,25 @@ export function OrdersPage() {
               <ListingStatus status={product.status} />
             )}
             onClose={() => setDetailsListing(null)}
-          />
+          >
+            <SaleWorkflowDetails listing={detailsListing} />
+            {detailsListing.status === "awaiting_receipt" &&
+              (!detailsListing.task ||
+                detailsListing.task.status === "pending") && (
+                <Button
+                  icon={PackageCheck}
+                  onClick={() => {
+                    setSaleReview({
+                      action: "assign",
+                      listing: detailsListing,
+                    });
+                    setDetailsListing(null);
+                  }}
+                >
+                  تعيين عامل توصيل
+                </Button>
+              )}
+          </ProductDetails>
         )}
         <Dialog
           open={Boolean(dialog)}

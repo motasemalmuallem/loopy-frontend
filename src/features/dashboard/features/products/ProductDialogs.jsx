@@ -43,13 +43,15 @@ export function ProductDetails({
   t,
   onClose,
   renderStatus,
+  showPrice = true,
+  children,
   description = t("details"),
 }) {
   const fields = {
     ...productValues(product, sellers),
+    finalPoints: product.finalPoints,
     sellerProfile: sellers.find((s) => s.id === product.sellerId)
       ?.sellerProfile,
-    reason: product.reason,
   };
   return (
     <Sheet
@@ -84,10 +86,15 @@ export function ProductDetails({
           </p>
           <dl className="grid grid-cols-2 gap-3">
             {Object.entries(fields)
-              .filter(([, value]) => value != null)
+              .filter(
+                ([key, value]) =>
+                  value != null && (showPrice || key !== "price"),
+              )
               .map(([key, value]) => (
                 <div key={key} className="min-w-0">
-                  <dt className="text-sm text-muted-foreground">{t(key)}</dt>
+                  <dt className="text-sm text-muted-foreground">
+                    {key === "finalPoints" ? "النقاط النهائية للتقييم" : t(key)}
+                  </dt>
                   <dd className="wrap-anywhere">
                     {key === "status" && renderStatus ? (
                       renderStatus(product)
@@ -102,6 +109,7 @@ export function ProductDetails({
                 </div>
               ))}
           </dl>
+          {children}
           {query?.isPending && <p role="status">{t("loading")}</p>}
           {query?.isError && (
             <div role="alert">

@@ -170,8 +170,7 @@ function RecordDetail({ row, tab, compact }) {
                 trigger={
                   <Button
                     disabled={
-                      mutation.isPending ||
-                      (action === "care" && !value.trim())
+                      mutation.isPending || (action === "care" && !value.trim())
                     }
                   >
                     {actionLabels[action]}
@@ -261,7 +260,9 @@ export function RecordTable({
                       userActions && c === "الدور"
                         ? row.fields[c] === "مسؤول"
                           ? "border-primary/20 bg-primary/10 text-primary"
-                          : "border-success/20 bg-success/10 text-success"
+                          : row.fields[c] === "عامل توصيل"
+                            ? "border-warning bg-warning/20 text-warning-foreground"
+                            : "border-success/20 bg-success/10 text-success"
                         : undefined
                     }
                   >
@@ -357,7 +358,11 @@ export function Records({ section }) {
           <RecordSearch
             layout={toolbarLayout}
             value={params.get("q") ?? ""}
-            placeholder={isUsers ? "اسم أو بريد إلكتروني أو معرّف أو رقم هاتف" : "اسم أو مرجع"}
+            placeholder={
+              isUsers
+                ? "اسم أو بريد إلكتروني أو معرّف أو رقم هاتف"
+                : "اسم أو مرجع"
+            }
             onChange={(e) => update("q", e.target.value)}
           />
         ) : (

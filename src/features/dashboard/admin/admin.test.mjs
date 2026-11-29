@@ -99,7 +99,7 @@ test("adding a demo admin requires a valid, unique email", async () => {
   assert.equal(rows[0].fields["البائع"], "لا");
   assert.notEqual(rows[0].fields["تاريخ الإنشاء"], "—");
 });
-test("confirming a rental hides the published product until it is returned", async () => {
+test("a rental occupies one unit until return inspection is complete", async () => {
   const rentals = await server.ssrLoadModule(
     "/src/features/rental/rental-api.js",
   );
@@ -118,19 +118,27 @@ test("confirming a rental hides the published product until it is returned", asy
 
   session.enterDemo("admin-demo");
   const records = await rentals.listRentals();
-  const rental = records.find(({ reference }) => reference === request.reference);
+  const rental = records.find(
+    ({ reference }) => reference === request.reference,
+  );
   const demoPending = records.find(({ id }) => id === "demo-rental-petal");
   assert.equal(demoPending.status, "pending");
-  assert.ok(!rentals.availableCatalog().some(({ id }) => id === "romper"));
+  const stockBefore = rentals
+    .availableCatalog()
+    .find(({ id }) => id === "knit").stock;
   await rentals.updateRental({ id: demoPending.id, status: "rejected" });
   assert.equal(rental.status, "pending");
   await rentals.updateRental({ id: rental.id, status: "active" });
-  assert.ok(!rentals.availableCatalog().some(({ id }) => id === "knit"));
+  const availableKnit = () =>
+    rentals.availableCatalog().find(({ id }) => id === "knit")?.stock ?? 0;
+  assert.equal(availableKnit(), stockBefore - 1);
   await assert.rejects(
     rentals.updateRental({ id: rental.id, status: "active" }),
   );
+  await rentals.updateRental({ id: rental.id, status: "inspection" });
+  assert.equal(availableKnit(), stockBefore - 1);
   await rentals.updateRental({ id: rental.id, status: "returned" });
-  assert.ok(rentals.availableCatalog().some(({ id }) => id === "knit"));
+  assert.equal(availableKnit(), stockBefore);
 
   const { FileReader } = globalThis;
   globalThis.FileReader = class {

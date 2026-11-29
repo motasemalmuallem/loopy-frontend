@@ -41,7 +41,7 @@ const commands = {
 const stats = [
   ["total", "total", Package],
   ["published", "publishedStat", CheckCircle],
-  ["pending", "pending", Clock],
+  ["unpublished", "unpublished", Clock],
   ["out", "out", Archive],
 ];
 

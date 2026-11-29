@@ -1,8 +1,17 @@
+import { occupiedRentalUnits } from "@/features/rental/rental-inventory";
 import { productFixtureImages } from "./product-fixture-images";
-import { publishedSaleProducts } from "@/features/orders/orders-api";
+import {
+  publishedSaleProducts,
+  soldProductUnits,
+} from "@/features/orders/orders-api";
 import { requiresProductApproval } from "../settings/api/settings";
 import { adminData } from "@/shared/mocks/admin-data";
-import { demoAccounts, requireAdmin, useSession } from "../../admin/session";
+import {
+  demoAccounts,
+  mockEnabled,
+  requireAdmin,
+  useSession,
+} from "../../admin/session";
 import { productText } from "./product-copy";
 import {
   filterProducts,
@@ -17,7 +26,7 @@ import {
 const sellers = demoAccounts
   .filter((account) => account.sellerProfile || account.role === "admin")
   .map(({ id, name, sellerProfile }) => ({ id, name, sellerProfile }));
-/** @typedef {import("zod").infer<typeof productSchema> & {id:string, sellerId:string, images:string[], status:string, createdAt:string, updatedAt:string, reason?:string}} Product */
+/** @typedef {import("zod").infer<typeof productSchema> & {id:string, sellerId:string, images:string[], status:import("./product-rules.js").ProductStatus, createdAt:string, updatedAt:string}} Product */
 /** @typedef {{type:string, actor:string, at:string, before?:number, after?:number}} Activity */
 /** @type {Map<string, Activity[]>} */
 const activity = new Map();
@@ -45,7 +54,7 @@ const products = new Map(
         description: "",
         images: productFixtureImages(p.image),
         status:
-          index < adminData.products.items.length ? "published" : "pending",
+          index < adminData.products.items.length ? "published" : "unpublished",
       },
     ];
   }),
@@ -61,38 +70,83 @@ export function productsScope() {
   return useSession.getState().account?.id;
 }
 
-export function listPublishedCatalog() {
-  return [...products.values()]
-    .filter((product) => product.status === "published" && product.stock > 0)
-    .map(({ id, name, minAge, maxAge, minHeight, maxHeight, images }) => ({
-      id,
-      name,
-      minAge,
-      maxAge,
-      minHeight,
-      maxHeight,
-      image: images[0],
-    }));
+function inventoryUsage() {
+  return { sold: soldProductUnits(), rented: occupiedRentalUnits() };
 }
 
+function withAvailability(product, { sold, rented }) {
+  const rentedCount = rented.get(product.id) ?? 0;
+  const soldCount = sold.get(product.id) ?? 0;
+  const availableStock = Math.max(0, product.stock - soldCount - rentedCount);
+  const status =
+    product.status === "published" && availableStock === 0
+      ? rentedCount
+        ? "rented"
+        : soldCount
+          ? "sold"
+          : "published"
+      : product.status;
+  return { ...product, availableStock, status };
+}
+
+export function listPublishedCatalog() {
+  if (!mockEnabled) return [];
+  syncPublishedSales();
+  const usage = inventoryUsage();
+  return [...products.values()]
+    .map((product) => withAvailability(product, usage))
+    .filter(
+      (product) => product.status === "published" && product.availableStock > 0,
+    )
+    .map((product) => ({
+      id: product.id,
+      name: product.name,
+      condition: product.condition,
+      price: product.price,
+      sellerId: product.sellerId,
+      minAge: product.minAge,
+      maxAge: product.maxAge,
+      minHeight: product.minHeight,
+      maxHeight: product.maxHeight,
+      stock: product.availableStock,
+      sellerName:
+        product.sellerName ??
+        sellers.find(({ id }) => id === product.sellerId)?.name ??
+        product.sellerId,
+      image: product.images[0],
+    }));
+}
 export async function listProducts(search) {
   requireAdmin();
   syncPublishedSales();
-  const all = [...products.values()];
+  const usage = inventoryUsage();
+  const all = [...products.values()].map((product) =>
+    withAvailability(product, usage),
+  );
+  const catalogSellers = new Map(sellers.map((seller) => [seller.id, seller]));
+  for (const { sellerId, sellerName } of all) {
+    if (sellerId && sellerName && !catalogSellers.has(sellerId)) {
+      catalogSellers.set(sellerId, {
+        id: sellerId,
+        name: sellerName,
+        sellerProfile: null,
+      });
+    }
+  }
   return {
     ...filterProducts(all, new URLSearchParams(search)),
-    sellers,
+    sellers: [...catalogSellers.values()],
     stats: {
       total: all.length,
       published: all.filter((p) => p.status === "published").length,
-      pending: all.filter((p) => p.status === "pending").length,
-      out: all.filter((p) => p.stock === 0).length,
+      unpublished: all.filter((p) => p.status === "unpublished").length,
+      out: all.filter((p) => p.availableStock === 0).length,
     },
   };
 }
 
 function csvCell(value) {
-  const text = String(value);
+  const text = String(value ?? "");
   const safe =
     typeof value === "string" && /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/u.test(text)
       ? "'" + text
@@ -103,8 +157,9 @@ function csvCell(value) {
 export function exportProductsCsv(search) {
   requireAdmin();
   syncPublishedSales();
+  const usage = inventoryUsage();
   const rows = matchingProducts(
-    [...products.values()],
+    [...products.values()].map((product) => withAvailability(product, usage)),
     new URLSearchParams(search),
   );
   const columns = [
@@ -127,6 +182,7 @@ export function exportProductsCsv(search) {
       product.id,
       product.name,
       sellers.find((seller) => seller.id === product.sellerId)?.name ??
+        product.sellerName ??
         product.sellerId,
       productText(product.condition),
       product.minAge,
@@ -135,7 +191,7 @@ export function exportProductsCsv(search) {
       product.maxHeight,
       product.price,
       product.stock,
-      productText(publicationStatus(product.status)),
+      productText(product.status),
       product.createdAt,
     ]),
   ];
@@ -160,7 +216,7 @@ export async function getProduct(id) {
       })),
   );
   return {
-    ...product,
+    ...withAvailability(product, inventoryUsage()),
     orderHistory,
     activity: [
       ...(activity.get(id) ?? []),
@@ -182,8 +238,6 @@ function record(product, type, changes = {}) {
     ...(activity.get(product.id) ?? []),
   ]);
 }
-
-
 
 export async function saveProduct({ id, values, files, retained }) {
   requireAdmin();
@@ -208,6 +262,12 @@ export async function saveProduct({ id, values, files, retained }) {
   const current = id ? products.get(id) : null;
   if (actor !== productsScope() || (id && current !== original))
     throw Error("conflict");
+  const usage = inventoryUsage();
+  if (
+    current &&
+    input.stock < (usage.sold.get(id) ?? 0) + (usage.rented.get(id) ?? 0)
+  )
+    throw Error("المخزون أقل من عدد القطع المباعة أو المؤجرة.");
   const now = new Date().toISOString();
   let status = current?.status;
   const desiredPublication =
@@ -215,10 +275,10 @@ export async function saveProduct({ id, values, files, retained }) {
     (current ? publicationStatus(current.status) : "published");
   if (!current) {
     status = requiresProductApproval()
-      ? "pending"
+      ? "unpublished"
       : desiredPublication === "published"
         ? "published"
-        : "hidden";
+        : "unpublished";
   } else if (desiredPublication !== publicationStatus(current.status)) {
     status =
       desiredPublication === "published"
@@ -270,16 +330,4 @@ export async function changeProduct({ id, action }) {
   };
   products.set(id, updated);
   record(updated, action);
-}
-
-export function reviewProducts() {
-  requireAdmin();
-  syncPublishedSales();
-  return [...products.values()].filter(
-    (product) =>
-      product.status === "pending" ||
-      activity
-        .get(product.id)
-        ?.some(({ type }) => ["approve", "reject"].includes(type)),
-  );
 }

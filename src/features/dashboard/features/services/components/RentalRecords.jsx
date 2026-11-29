@@ -30,7 +30,8 @@ const actions = {
     ["active", "تأكيد الإيجار"],
     ["rejected", "رفض الطلب"],
   ],
-  active: [["returned", "تسجيل الإرجاع"]],
+  active: [["inspection", "تسجيل الإرجاع"]],
+  inspection: [["returned", "تأكيد الفحص وإتاحة القطعة"]],
 };
 
 export function RentalRecords() {
@@ -140,6 +141,8 @@ function RentalAction({ rental }) {
       await Promise.all([
         client.invalidateQueries({ queryKey: ["admin", ...rentalQueryKey] }),
         client.invalidateQueries({ queryKey: rentalQueryKey }),
+        client.invalidateQueries({ queryKey: ["admin", "products"] }),
+        client.invalidateQueries({ queryKey: ["admin", "orders"] }),
       ]);
     },
   });

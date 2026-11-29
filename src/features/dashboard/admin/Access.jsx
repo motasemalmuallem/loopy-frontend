@@ -22,6 +22,8 @@ export function RequireAdmin() {
         state={{ returnTo: location.pathname + location.search }}
       />
     );
+  if (account.role === "delivery_worker")
+    return <Navigate replace to="/delivery" />;
   if (account.role !== "admin")
     return (
       <main className="mx-auto max-w-md space-y-4 p-6">
@@ -44,8 +46,14 @@ export function Login() {
   function enter(account) {
     client.removeQueries({ queryKey: ["admin"] });
     enterDemo(account.id);
+    if (account.role === "delivery_worker") {
+      navigate("/delivery", { replace: true });
+      return;
+    }
     navigate(
-      typeof target === "string" && /^\/(admin|dashboard)(\/|\?|$)/.test(target)
+      account.role === "admin" &&
+        typeof target === "string" &&
+        /^\/(admin|dashboard)(\/|\?|$)/.test(target)
         ? target
         : account.role === "admin"
           ? "/admin"
@@ -76,9 +84,11 @@ export function Login() {
                     {a.name} ·{" "}
                     {a.role === "admin"
                       ? "مسؤول"
-                      : a.sellerProfile
-                        ? "مستخدم لديه متجر"
-                        : "مستخدم"}
+                      : a.role === "delivery_worker"
+                        ? "عامل توصيل"
+                        : a.sellerProfile
+                          ? "مستخدم لديه متجر"
+                          : "مستخدم"}
                   </Button>
                 ))}
             </>

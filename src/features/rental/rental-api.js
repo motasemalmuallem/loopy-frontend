@@ -5,47 +5,35 @@ import {
   useSession,
 } from "@/features/dashboard/admin/session";
 import { listPublishedCatalog } from "@/features/dashboard/features/products/products-service";
-import { demoRentals } from "./mocks/rentals.mock";
+import { readRentals, rentalStorageKey } from "./rental-inventory";
 
-const storageKey = "loopie.demo.product-rentals";
 const dailyRate = 500;
 export const rentalQueryKey = ["product-rentals"];
 export const rentalStatus = {
   pending: "بانتظار مراجعة الحوالة",
   active: "مستأجر",
   rejected: "مرفوض",
+  inspection: "بانتظار فحص الإرجاع",
   returned: "مُعاد",
 };
 
-function readRentals() {
-  const saved = sessionStorage.getItem(storageKey);
-  return saved === null ? structuredClone(demoRentals) : JSON.parse(saved);
-}
-
 function saveRentals(rentals) {
-  sessionStorage.setItem(storageKey, JSON.stringify(rentals));
+  sessionStorage.setItem(rentalStorageKey, JSON.stringify(rentals));
 }
 
 export function availableCatalog() {
   if (!mockEnabled) return [];
   const rentals = readRentals();
-  const active = new Set(
-    rentals
-      .filter((row) => row.status === "active")
-      .map((row) => row.productId),
-  );
   const pending = new Set(
     rentals
       .filter((row) => row.status === "pending")
       .map((row) => row.productId),
   );
-  return listPublishedCatalog()
-    .filter((product) => !active.has(product.id))
-    .map((product) => ({
-      ...product,
-      dailyRate,
-      pending: pending.has(product.id),
-    }));
+  return listPublishedCatalog().map((product) => ({
+    ...product,
+    dailyRate,
+    pending: pending.has(product.id),
+  }));
 }
 
 export async function requestRental({ productId, reference }) {
@@ -85,7 +73,11 @@ export async function updateRental({ id, status }) {
   requireAdmin();
   const rentals = readRentals();
   const rental = rentals.find((row) => row.id === id);
-  const next = { pending: ["active", "rejected"], active: ["returned"] };
+  const next = {
+    pending: ["active", "rejected"],
+    active: ["inspection"],
+    inspection: ["returned"],
+  };
   if (!rental || !next[rental.status]?.includes(status))
     throw new Error("تغيّرت حالة الطلب. حدّث القائمة وحاول مجدداً.");
   if (

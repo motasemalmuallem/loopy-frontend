@@ -2,6 +2,7 @@ const roleLabels = {
   guest: "زائر",
   user: "مستخدم",
   admin: "مدير",
+  delivery_worker: "عامل توصيل",
 };
 
 export function normalizeRole(value) {
@@ -9,7 +10,7 @@ export function normalizeRole(value) {
     typeof value === "string" ? value.toLowerCase().replace(/^role_/, "") : "";
 
   if (role === "admin" || role === "administrator") return "admin";
-  if (role === "guest") return "guest";
+  if (role === "delivery_worker") return "delivery_worker";
   return "user";
 }
 

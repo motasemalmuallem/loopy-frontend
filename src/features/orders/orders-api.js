@@ -1,13 +1,17 @@
+import { saleRequestFixtures } from "./mocks/sale-requests.mock";
+import { useAuthStore } from "@/features/auth/authStore";
 import { productFixtureImages } from "@/features/dashboard/features/products/product-fixture-images";
 import {
-  productSchema,
+  saleRequestProductSchema,
   readProductImage,
   validImage,
 } from "@/features/dashboard/features/products/product-rules";
 import { adminData } from "@/shared/mocks/admin-data.js";
 import {
   demoAccounts,
+  mockEnabled,
   requireAdmin,
+  requireDeliveryWorker,
   useSession,
 } from "@/features/dashboard/admin/session.js";
 import {
@@ -18,7 +22,18 @@ import {
   persistedSaleListingsSchema,
 } from "./orders-schema.js";
 const storageKey = "loopy.admin.orders.v1";
-const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
+export const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
+export const saleStatusLabels = {
+  pending_review: "بانتظار المراجعة",
+  approved: "مقبول · بانتظار اختيار التسليم",
+  awaiting_receipt: "بانتظار الاستلام",
+  published: "منشور",
+  rejected: "مرفوض",
+};
+export const saleDeliveryLabels = {
+  pickup: "استلام من العميل",
+  dropoff: "تسليم إلى نقطة بيع",
+};
 const initialMockOrders = structuredClone(adminData.orders);
 
 function customerFallback() {
@@ -74,21 +89,13 @@ function isMarketplacePurchase(order, catalog) {
   );
 }
 
-function validateOrder(input, previousOrder) {
-  const catalog = readSaleListings().filter(
-    (listing) => listing.status === "published",
-  );
-  const lineSnapshots = previousOrder?.items ?? [];
-  const snapshots = new Map(
-    lineSnapshots.map((item) => [item.productId, item]),
-  );
+function validateOrder(input, catalog) {
   const total = input.items?.reduce((sum, item) => {
     const product = catalog.find((entry) => entry.id === item.productId);
-    const snapshot = snapshots.get(item.productId);
-    const unitPoints = snapshot?.unitPoints ?? product?.price ?? 0;
+    const unitPoints = product?.price ?? 0;
     return sum + Number(item.quantity) * unitPoints;
   }, 0);
-  const parsed = createOrderSchema(catalog, lineSnapshots).safeParse({
+  const parsed = createOrderSchema(catalog).safeParse({
     ...input,
     pointsSpent: input.pointsSpent ?? total,
   });
@@ -96,16 +103,14 @@ function validateOrder(input, previousOrder) {
 
   const items = parsed.data.items.map(({ productId, quantity }) => {
     const product = catalog.find((entry) => entry.id === productId);
-    const snapshot = snapshots.get(productId);
     return {
-      ...snapshot,
       productId,
-      sellerId: snapshot?.sellerId ?? product.sellerId,
-      sellerName: snapshot?.sellerName ?? product.sellerName,
+      sellerId: product.sellerId,
+      sellerName: product.sellerName,
       quantity,
-      unitPoints: snapshot?.unitPoints ?? product.price,
-      name: snapshot?.name ?? product.name,
-      condition: snapshot?.condition ?? product.condition ?? null,
+      unitPoints: product.price,
+      name: product.name,
+      condition: product.condition ?? null,
     };
   });
   return {
@@ -172,7 +177,8 @@ function readSaleListings() {
       throw error;
     throw Error("تعذّرت قراءة العروض من التخزين المحلي.", { cause: error });
   }
-  if (raw === null) return structuredClone(productCatalog());
+  if (raw === null)
+    return [...structuredClone(saleRequestFixtures), ...productCatalog()];
 
   let value;
   try {
@@ -185,12 +191,43 @@ function readSaleListings() {
   const parsed = persistedSaleListingsSchema.safeParse(value);
   if (!parsed.success)
     throw Error("بيانات العروض المحفوظة غير صالحة. لم يتم استبدالها.");
-  return parsed.data.map((listing) => ({
-    ...listing,
-    status:
+  const savedIds = new Set(parsed.data.map(({ id }) => id));
+  // Add newly introduced review and worker scenarios to existing mock data.
+  const missingFixtures = savedIds.has("listing-demo-published")
+    ? structuredClone(
+        saleRequestFixtures.filter(
+          ({ id }) =>
+            [
+              "listing-demo-in-progress",
+              "listing-demo-awaiting-pickup",
+              "listing-demo-review-2",
+              "listing-demo-review-3",
+            ].includes(id) && !savedIds.has(id),
+        ),
+      )
+    : structuredClone(
+        saleRequestFixtures.filter(({ id }) => !savedIds.has(id)),
+      );
+  return [...missingFixtures, ...parsed.data].map((listing) => {
+    const status =
       listing.status ??
-      (listing.id.startsWith("listing-") ? "processing" : "published"),
-  }));
+      (listing.id.startsWith("listing-") ? "pending_review" : "published");
+    return {
+      ...listing,
+      status,
+      price:
+        status === "published"
+          ? (listing.price ??
+            listing.finalPoints ??
+            listing.walletTransaction?.amount ??
+            null)
+          : null,
+      finalPoints:
+        status === "published"
+          ? (listing.finalPoints ?? listing.walletTransaction?.amount ?? null)
+          : null,
+    };
+  });
 }
 
 function writeSaleListings(listings) {
@@ -212,7 +249,7 @@ async function validateSaleListing(
   { values, files = [], retained = [] },
   previousListing,
 ) {
-  const parsed = productSchema.safeParse(values);
+  const parsed = saleRequestProductSchema.safeParse(values);
   if (!parsed.success) throw Error("تحقّق من بيانات المنتج.");
   if (
     !files.every(validImage) ||
@@ -229,15 +266,49 @@ async function validateSaleListing(
 }
 
 export function publishedSaleProducts() {
-  requireAdmin();
   if (!globalThis.localStorage) return [];
   return readSaleListings()
     .filter((listing) => listing.status === "published" && listing.publishedAt)
-    .map((listing) => ({
-      ...listing,
-      createdBy: listing.sellerName,
-      updatedAt: listing.publishedAt,
-    }));
+    .map(
+      ({
+        id,
+        sellerId,
+        sellerName,
+        images,
+        createdAt,
+        publishedAt,
+        finalPoints,
+        walletTransaction,
+        name,
+        description,
+        price,
+        stock,
+        condition,
+        minAge,
+        maxAge,
+        minHeight,
+        maxHeight,
+      }) => ({
+        id,
+        sellerId,
+        sellerName,
+        images,
+        createdAt,
+        name,
+        description,
+        price,
+        finalPoints: finalPoints ?? walletTransaction?.amount ?? null,
+        stock,
+        condition,
+        minAge,
+        maxAge,
+        minHeight,
+        maxHeight,
+        createdBy: sellerName,
+        status: "published",
+        updatedAt: publishedAt,
+      }),
+    );
 }
 /** @returns {import("./orders-schema.js").OrderStatus} */
 function normalizeOrderStatus(status) {
@@ -261,28 +332,52 @@ export async function listOrders() {
     }));
 }
 
+export function soldProductUnits() {
+  const units = new Map();
+  if (!globalThis.localStorage) return units;
+  for (const order of readOrders()) {
+    if (order.status !== "completed" || !order.inventoryTracked) continue;
+    for (const { productId, quantity } of order.items) {
+      units.set(productId, (units.get(productId) ?? 0) + quantity);
+    }
+  }
+  return units;
+}
+
+export async function listPurchasableProducts() {
+  requireAdmin();
+  const { listPublishedCatalog } =
+    await import("@/features/dashboard/features/products/products-service");
+  requireAdmin();
+  return listPublishedCatalog().filter(
+    ({ price }) => Number.isFinite(price) && price > 0,
+  );
+}
+
 export async function listOrderProducts() {
   requireAdmin();
   return readSaleListings();
 }
 
 export async function createSaleListing(input) {
-  requireAdmin();
-  const seller = useSession.getState().account;
+  const seller = requireCustomer();
   const fields = await validateSaleListing(input);
-  requireAdmin();
-  if (useSession.getState().account?.id !== seller.id)
-    throw Error("تغيّرت جلسة الإدارة.");
   const listing = {
     ...fields,
     id: `listing-${crypto.randomUUID()}`,
     sellerId: seller.id,
     sellerName: seller.name,
-    status: "processing",
+    customerEmail: seller.email,
+    status: "pending_review",
+    price: null,
+    finalPoints: null,
     createdAt: new Date().toISOString(),
   };
-  writeSaleListings([listing, ...readSaleListings()]);
-  return listing;
+  return withSaleWriteLock(() => {
+    if (requireCustomer().id !== seller.id) throw Error("تغيّرت جلسة العميل.");
+    writeSaleListings([listing, ...readSaleListings()]);
+    return listing;
+  });
 }
 
 export async function updateSaleListing(id, input) {
@@ -290,70 +385,305 @@ export async function updateSaleListing(id, input) {
   const sellerId = useSession.getState().account.id;
   const previous = readSaleListings().find((listing) => listing.id === id);
   if (!previous) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
-  if (previous.status === "published")
-    throw Error("عدّل العرض المنشور من صفحة المنتجات.");
+  if (previous.status !== "pending_review")
+    throw Error("يمكن تعديل العرض فقط قبل مراجعته.");
   const fields = await validateSaleListing(input, previous);
-  requireAdmin();
-  if (useSession.getState().account.id !== sellerId)
-    throw Error("تغيّرت جلسة الإدارة.");
-  const listings = readSaleListings();
-  const index = listings.findIndex((listing) => listing.id === id);
-  if (
-    index < 0 ||
-    JSON.stringify(listings[index]) !== JSON.stringify(previous)
-  ) {
-    throw Error("تغيّر العرض. حدّث القائمة وحاول مجدداً.");
-  }
-  const listing = { ...previous, ...fields };
-  listings[index] = listing;
-  writeSaleListings(listings);
-  return listing;
+  return transitionSale(id, (current) => {
+    requireAdmin();
+    if (
+      useSession.getState().account.id !== sellerId ||
+      JSON.stringify(current) !== JSON.stringify(previous)
+    ) {
+      throw Error("تغيّر العرض أو جلسة الإدارة. حدّث القائمة وحاول مجدداً.");
+    }
+    return { ...current, ...fields };
+  });
 }
 
-export async function approveSaleListing(id) {
-  requireAdmin();
-  const listings = readSaleListings();
-  const index = listings.findIndex((listing) => listing.id === id);
-  if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
-  const listing = listings[index];
-  if (listing.status === "published") return listing;
-  if (!productSchema.safeParse(listing).success || !listing.images?.length) {
-    throw Error("أكمل بيانات المنتج وصوره قبل الموافقة.");
-  }
-  const now = new Date().toISOString();
-  const published = {
-    ...listing,
-    createdAt: listing.createdAt ?? now,
-    publishedAt: now,
-    status: "published",
+function withSaleWriteLock(run) {
+  return globalThis.navigator?.locks
+    ? navigator.locks.request(saleListingsStorageKey, run)
+    : run();
+}
+
+/** Transitions share one persisted record with the mock notification and wallet ledger. */
+function transitionSale(id, update) {
+  return withSaleWriteLock(() => {
+    const listings = readSaleListings();
+    const index = listings.findIndex((listing) => listing.id === id);
+    if (index < 0) throw Error("لم يعد العرض موجوداً.");
+    const next = update(listings[index]);
+    if (next !== listings[index]) {
+      listings[index] = next;
+      writeSaleListings(listings);
+    }
+    return next;
+  });
+}
+
+const validPoints = (value) => Number.isSafeInteger(value) && value > 0;
+
+function requireCustomer() {
+  const account = useSession.getState().account;
+  if (
+    !mockEnabled ||
+    useAuthStore.getState().accessToken ||
+    account?.role !== "user"
+  )
+    throw Error("سجّل الدخول بحساب العميل.");
+  return account;
+}
+
+export async function listMySaleRequests() {
+  const { id } = requireCustomer();
+  const requests = readSaleListings().filter(
+    (listing) => listing.sellerId === id && listing.id.startsWith("listing-"),
+  );
+  const transactions = requests.flatMap((listing) =>
+    listing.walletTransaction ? [listing.walletTransaction] : [],
+  );
+  return {
+    requests,
+    transactions,
+    balance:
+      (id === adminData.profile.id ? adminData.wallet.availablePoints : 0) +
+      transactions.reduce((total, entry) => total + entry.amount, 0),
   };
-  listings[index] = published;
-  writeSaleListings(listings);
-  return published;
+}
+
+export async function approveSaleListing(id, { minPoints, maxPoints }) {
+  return transitionSale(id, (listing) => {
+    requireAdmin();
+    if (listing.status !== "pending_review")
+      throw Error("العرض لم يعد بانتظار المراجعة.");
+    if (
+      !validPoints(minPoints) ||
+      !validPoints(maxPoints) ||
+      minPoints > maxPoints
+    )
+      throw Error("أدخل نطاقاً صحيحاً من النقاط الموجبة.");
+    if (
+      !saleRequestProductSchema.safeParse(listing).success ||
+      !listing.images?.length
+    ) {
+      throw Error("أكمل بيانات المنتج وصوره قبل الموافقة.");
+    }
+    return {
+      ...listing,
+      status: "approved",
+      estimate: { minPoints, maxPoints },
+    };
+  });
+}
+
+export async function rejectSaleListing(id, reason) {
+  return transitionSale(id, (listing) => {
+    requireAdmin();
+    if (listing.status !== "pending_review")
+      throw Error("العرض لم يعد بانتظار المراجعة.");
+    if (typeof reason !== "string" || !reason.trim() || reason.length > 500)
+      throw Error("أدخل سبب الرفض (حتى ٥٠٠ حرف).");
+    return { ...listing, status: "rejected", rejectionReason: reason.trim() };
+  });
+}
+
+export async function selectSaleDelivery(id, { method, information }) {
+  return transitionSale(id, (listing) => {
+    const customer = requireCustomer();
+    if (listing.sellerId !== customer.id || listing.status !== "approved")
+      throw Error("لا يمكن تحديث طريقة التسليم لهذا العرض.");
+    if (
+      !["pickup", "dropoff"].includes(method) ||
+      typeof information !== "string" ||
+      !information.trim() ||
+      information.length > 500
+    ) {
+      throw Error("اختر طريقة التسليم وأدخل العنوان أو نقطة البيع.");
+    }
+    return {
+      ...listing,
+      status: "awaiting_receipt",
+      delivery: { method, information: information.trim() },
+    };
+  });
+}
+
+export async function listDeliveryWorkers() {
+  requireAdmin();
+  return demoAccounts
+    .filter(({ role }) => role === "delivery_worker")
+    .map(({ id, name }) => ({ id, name }));
+}
+
+export async function assignSaleWorker(id, { workerId }) {
+  return transitionSale(id, (listing) => {
+    requireAdmin();
+    if (
+      listing.status !== "awaiting_receipt" ||
+      (listing.task && listing.task.status !== "pending")
+    ) {
+      throw Error("يمكن تعيين العامل قبل بدء مهمة الاستلام فقط.");
+    }
+    const worker = demoAccounts.find(
+      (account) =>
+        account.id === workerId && account.role === "delivery_worker",
+    );
+    if (!worker) throw Error("اختر عامل توصيل صالحاً.");
+    return {
+      ...listing,
+      task: { workerId, workerName: worker.name, status: "pending" },
+    };
+  });
+}
+
+function requireAssignedWorker(listing) {
+  const worker = requireDeliveryWorker();
+  if (listing.task?.workerId !== worker.id)
+    throw Error("هذه المهمة غير مسندة إليك.");
+  return worker;
+}
+
+export async function listDeliveryTasks() {
+  const worker = requireDeliveryWorker();
+  return readSaleListings()
+    .filter((listing) => listing.task?.workerId === worker.id)
+    .map(
+      ({
+        id,
+        name,
+        description,
+        images,
+        condition,
+        stock,
+        minAge,
+        maxAge,
+        minHeight,
+        maxHeight,
+        sellerName,
+        customerEmail,
+        delivery,
+        estimate,
+        task,
+        receipt,
+        finalPoints,
+      }) => ({
+        id,
+        name,
+        description,
+        images,
+        condition,
+        stock,
+        minAge,
+        maxAge,
+        minHeight,
+        maxHeight,
+        sellerName,
+        customerEmail,
+        delivery,
+        estimate,
+        taskStatus: task.status,
+        receipt,
+        finalPoints,
+      }),
+    );
+}
+
+export async function startDeliveryTask(id) {
+  await transitionSale(id, (listing) => {
+    requireAssignedWorker(listing);
+    if (
+      listing.status !== "awaiting_receipt" ||
+      listing.task.status !== "pending"
+    ) {
+      throw Error("لا يمكن بدء هذه المهمة.");
+    }
+    return { ...listing, task: { ...listing.task, status: "in_progress" } };
+  });
+}
+
+export async function confirmSaleReceipt(id, { finalPoints, notes = "" }) {
+  await transitionSale(id, (listing) => {
+    const worker = requireAssignedWorker(listing);
+    if (listing.status === "published" && listing.walletTransaction)
+      return listing;
+    if (
+      listing.status !== "awaiting_receipt" ||
+      listing.task.status !== "in_progress" ||
+      !listing.delivery ||
+      !listing.estimate
+    ) {
+      throw Error("العرض ليس بانتظار الاستلام.");
+    }
+    if (
+      !validPoints(finalPoints) ||
+      finalPoints < listing.estimate.minPoints ||
+      finalPoints > listing.estimate.maxPoints
+    ) {
+      throw Error("أدخل نقاطاً ضمن النطاق المعتمد.");
+    }
+    if (
+      !saleRequestProductSchema.safeParse(listing).success ||
+      !listing.images?.length
+    )
+      throw Error("بيانات المنتج أو صوره غير صالحة.");
+    if (typeof notes !== "string" || notes.length > 500)
+      throw Error("ملاحظات الفحص غير صالحة.");
+    const now = new Date().toISOString();
+    return {
+      ...listing,
+      createdAt: listing.createdAt ?? now,
+      publishedAt: now,
+      status: "published",
+      receipt: { at: now, confirmedBy: worker.name, notes: notes.trim() },
+      task: { ...listing.task, status: "completed" },
+      price: finalPoints,
+      finalPoints,
+      walletTransaction: {
+        id: "sale-credit:" + id,
+        referenceId: id,
+        customerId: listing.sellerId,
+        type: "sale_receipt",
+        direction: "credit",
+        unit: "points",
+        amount: finalPoints,
+        createdAt: now,
+      },
+    };
+  });
 }
 export async function deleteSaleListing(id) {
-  requireAdmin();
-  const listings = readSaleListings();
-  const index = listings.findIndex((listing) => listing.id === id);
-  if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
-  if (listings[index].status === "published")
-    throw Error("أدر العرض المنشور من صفحة المنتجات.");
-  listings.splice(index, 1);
-  writeSaleListings(listings);
+  return withSaleWriteLock(() => {
+    requireAdmin();
+    const listings = readSaleListings();
+    const index = listings.findIndex((listing) => listing.id === id);
+    if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
+    if (listings[index].status !== "pending_review")
+      throw Error("يمكن حذف العرض فقط قبل مراجعته.");
+    listings.splice(index, 1);
+    writeSaleListings(listings);
+  });
 }
 
 export async function createOrder(input, creationKey) {
+  const { listPublishedCatalog } =
+    await import("@/features/dashboard/features/products/products-service");
   requireAdmin();
   const orders = readOrders();
   if (creationKey) {
     const existing = orders.find((order) => order.creationKey === creationKey);
     if (existing) return existing;
   }
-  const validated = validateOrder(input);
+  const validated = validateOrder(
+    input,
+    listPublishedCatalog().filter(
+      ({ price }) => Number.isFinite(price) && price > 0,
+    ),
+  );
   const order = {
     id: `order-${crypto.randomUUID()}`,
     ...(creationKey ? { creationKey } : {}),
     ...validated,
+    inventoryTracked: true,
     createdAt: new Date().toISOString(),
   };
   writeOrders([order, ...orders]);
@@ -361,13 +691,40 @@ export async function createOrder(input, creationKey) {
 }
 
 export async function updateOrder(id, input) {
+  const catalogService =
+    input?.status === "completed"
+      ? await import("@/features/dashboard/features/products/products-service")
+      : null;
   requireAdmin();
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id);
   if (index < 0) throw Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً.");
   const parsed = orderStatusUpdateSchema.safeParse(input);
   if (!parsed.success) throw Error("أرسل حالة صالحة فقط لتحديث الطلب.");
-  const order = { ...orders[index], status: parsed.data.status };
+  const original = orders[index];
+  if (
+    parsed.data.status === "completed" &&
+    !["completed", "confirmed"].includes(original.status)
+  ) {
+    const catalog = catalogService
+      .listPublishedCatalog()
+      .filter(({ price }) => Number.isFinite(price) && price > 0);
+    if (
+      original.items.some(
+        (item) =>
+          (catalog.find((product) => product.id === item.productId)?.stock ??
+            0) < item.quantity,
+      )
+    ) {
+      throw Error("المخزون المتاح لا يكفي لإتمام الطلب.");
+    }
+  }
+  const order = {
+    ...original,
+    status: parsed.data.status,
+    inventoryTracked:
+      original.inventoryTracked ?? original.status !== "confirmed",
+  };
   orders[index] = order;
   writeOrders(orders);
   return order;

@@ -113,6 +113,7 @@ test("sale requests are validated and publish exactly once with the original sel
   const productApi = await server.ssrLoadModule(
     "/src/features/dashboard/features/products/products-service.js",
   );
+  session.enterDemo("user-1");
   const seller = session.useSession.getState().account;
   const reader = globalThis.FileReader;
   globalThis.FileReader = class {
@@ -145,7 +146,10 @@ test("sale requests are validated and publish exactly once with the original sel
     api.createSaleListing({ values: { ...values, name: "" }, files }),
   );
   const draft = await api.createSaleListing({ values, files });
-  assert.equal(draft.status, "processing");
+  assert.equal(draft.status, "pending_review");
+  assert.equal(draft.price, null);
+  assert.equal(draft.finalPoints, null);
+  session.enterDemo("admin-demo");
   assert.equal(draft.sellerId, seller.id);
   assert.equal((await productApi.listProducts("q=" + draft.id)).total, 0);
   const edited = await api.updateSaleListing(draft.id, {
@@ -155,27 +159,146 @@ test("sale requests are validated and publish exactly once with the original sel
   assert.equal(edited.stock, 3);
   assert.equal(edited.sellerId, seller.id);
 
-  const [published, repeated] = await Promise.all([
-    api.approveSaleListing(draft.id),
-    api.approveSaleListing(draft.id),
+  await assert.rejects(
+    api.approveSaleListing(draft.id, { minPoints: 500, maxPoints: 100 }),
+  );
+  const approved = await api.approveSaleListing(draft.id, {
+    minPoints: 100,
+    maxPoints: 200,
+  });
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.walletTransaction, undefined);
+  assert.equal(approved.finalPoints, null);
+  assert.equal(approved.price, null);
+  assert.equal((await productApi.listProducts("q=" + draft.id)).total, 0);
+  await assert.rejects(api.confirmSaleReceipt(draft.id, { finalPoints: 150 }));
+
+  session.enterDemo("user-2");
+  await assert.rejects(
+    api.selectSaleDelivery(draft.id, { method: "pickup", information: "دمشق" }),
+  );
+  session.enterDemo("user-1");
+  const awaiting = await api.selectSaleDelivery(draft.id, {
+    method: "pickup",
+    information: "دمشق",
+  });
+  assert.equal(awaiting.status, "awaiting_receipt");
+  const before = await api.listMySaleRequests();
+  session.enterDemo("admin-demo");
+  const assigned = await api.assignSaleWorker(draft.id, {
+    workerId: "delivery-demo",
+  });
+  assert.deepEqual(assigned.estimate, approved.estimate);
+  assert.equal(assigned.price, null);
+  assert.equal(assigned.finalPoints, null);
+  assert.equal(assigned.walletTransaction, undefined);
+  await assert.rejects(api.confirmSaleReceipt(draft.id, { finalPoints: 150 }));
+  session.enterDemo("delivery-demo-2");
+  assert.equal(
+    (await api.listDeliveryTasks()).some(({ id }) => id === draft.id),
+    false,
+  );
+  await assert.rejects(api.startDeliveryTask(draft.id));
+  await assert.rejects(api.confirmSaleReceipt(draft.id, { finalPoints: 150 }));
+
+  session.enterDemo("delivery-demo");
+  const task = (await api.listDeliveryTasks()).find(
+    ({ id }) => id === draft.id,
+  );
+  assert.equal(task.taskStatus, "pending");
+  assert.equal(task.price, undefined);
+  await assert.rejects(
+    api.approveSaleListing(draft.id, { minPoints: 1, maxPoints: 2 }),
+  );
+  await assert.rejects(api.confirmSaleReceipt(draft.id, { finalPoints: 150 }));
+  await api.startDeliveryTask(draft.id);
+  await assert.rejects(api.confirmSaleReceipt(draft.id, { finalPoints: 201 }));
+  await Promise.all([
+    api.confirmSaleReceipt(draft.id, { finalPoints: 150, notes: "تم الفحص" }),
+    api.confirmSaleReceipt(draft.id, { finalPoints: 160 }),
   ]);
-  assert.deepEqual(repeated, published);
+  assert.equal(
+    (await api.listDeliveryTasks()).find(({ id }) => id === draft.id)
+      .taskStatus,
+    "completed",
+  );
+  session.enterDemo("admin-demo");
+  const published = (await api.listOrderProducts()).find(
+    ({ id }) => id === draft.id,
+  );
   assert.equal(published.status, "published");
+  assert.equal(published.price, 150);
+  assert.equal(published.finalPoints, 150);
+  assert.equal(published.walletTransaction.amount, 150);
   const catalog = await productApi.listProducts("q=" + draft.id);
   assert.equal(catalog.total, 1);
   assert.equal(catalog.rows[0].sellerId, seller.id);
   assert.equal(catalog.rows[0].status, "published");
+  assert.equal(catalog.rows[0].price, 150);
+
+  const rentals = await server.ssrLoadModule(
+    "/src/features/rental/rental-api.js",
+  );
+  await rentals.requestRental({
+    productId: draft.id,
+    reference: "sale-workflow-test",
+  });
+  const rental = (await rentals.listRentals()).find(
+    ({ productId }) => productId === draft.id,
+  );
+  await rentals.updateRental({ id: rental.id, status: "active" });
+  assert.equal((await productApi.getProduct(draft.id)).availableStock, 2);
+  await rentals.updateRental({ id: rental.id, status: "inspection" });
+  assert.equal((await productApi.getProduct(draft.id)).availableStock, 2);
+  await rentals.updateRental({ id: rental.id, status: "returned" });
+  assert.equal((await productApi.getProduct(draft.id)).availableStock, 3);
+
+  assert.equal(
+    (await api.listPurchasableProducts()).some(({ id }) => id === draft.id),
+    true,
+  );
+  const priced = await productApi.saveProduct({
+    id: draft.id,
+    values: { ...(await productApi.getProduct(draft.id)), price: 275 },
+    files: [],
+    retained: published.images,
+  });
 
   const purchase = await api.createOrder({
     customer: { name: "ليلى أحمد", phone: "+963900000010" },
     status: "pending",
     items: [{ productId: draft.id, quantity: 1 }],
   });
-  assert.equal(purchase.pointsSpent, draft.price);
+  assert.equal(purchase.pointsSpent, priced.price);
+  await api.updateOrder(purchase.id, { status: "completed" });
+  assert.equal(
+    (await productApi.listProducts("q=" + draft.id)).rows[0].availableStock,
+    2,
+  );
+  const sold = await api.createOrder({
+    customer: purchase.customer,
+    status: "completed",
+    items: [{ productId: draft.id, quantity: 2 }],
+  });
+  assert.equal((await productApi.getProduct(draft.id)).status, "sold");
+  assert.equal(
+    (await api.listPurchasableProducts()).some(({ id }) => id === draft.id),
+    false,
+  );
   await api.deleteOrder(purchase.id);
+  await api.deleteOrder(sold.id);
   await assert.rejects(api.deleteSaleListing(draft.id));
-  const removable = await api.createSaleListing({ values, files });
-  await api.deleteSaleListing(removable.id);
+  session.enterDemo("user-1");
+  const after = await api.listMySaleRequests();
+  assert.equal(after.balance - before.balance, 150);
+  assert.equal(after.transactions.length, 1);
+  const rejectedDraft = await api.createSaleListing({ values, files });
+  session.enterDemo("admin-demo");
+  await assert.rejects(api.rejectSaleListing(rejectedDraft.id, " "));
+  assert.equal(
+    (await api.rejectSaleListing(rejectedDraft.id, "حالة القطعة")).status,
+    "rejected",
+  );
 });
 
 test("malformed persisted listings fail explicitly and are not overwritten", async () => {

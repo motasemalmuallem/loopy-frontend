@@ -1,14 +1,14 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useSession } from "@/features/dashboard/admin/session";
 import { listNotifications, listTasks, markRead } from "../api/notifications";
 
-export function useNotifications() {
+export function useNotifications(enabled = true) {
   const accountId = useSession((state) => state.account?.id);
   return useQuery({
     queryKey: ["admin", "notifications", accountId],
     queryFn: () => listNotifications(accountId),
-    enabled: Boolean(accountId),
+    enabled: enabled && Boolean(accountId),
     staleTime: 0,
   });
 }

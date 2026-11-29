@@ -7,7 +7,13 @@ export const orderStatuses = orderStatus.options;
 /** @typedef {z.infer<typeof orderStatus>} OrderStatus */
 export const orderStatusUpdateSchema = z.strictObject({ status: orderStatus });
 
-export const saleListingStatus = z.enum(["processing", "published"]);
+export const saleListingStatus = z.enum([
+  "pending_review",
+  "approved",
+  "awaiting_receipt",
+  "published",
+  "rejected",
+]);
 
 export function createOrderSchema(products, lineSnapshots = []) {
   const productById = new Map(products.map((product) => [product.id, product]));
@@ -120,6 +126,8 @@ export const persistedOrdersSchema = z.array(
     .passthrough(),
 );
 
+/** @typedef {z.infer<typeof saleListingStatus>} SaleRequestStatus */
+const points = z.number().int().positive().safe();
 export const persistedSaleListingsSchema = z.array(
   z
     .object({
@@ -127,10 +135,57 @@ export const persistedSaleListingsSchema = z.array(
       name: z.string().min(1),
       sellerId: z.string().min(1),
       sellerName: z.string().min(1),
-      price: z.number().finite().nonnegative(),
+      price: z.number().finite().nonnegative().nullish(),
       stock: z.number().int().nonnegative(),
-      status: saleListingStatus.optional(),
+      status: z
+        .union([
+          saleListingStatus,
+          z.literal("processing").transform(() => "pending_review"),
+        ])
+        .optional(),
       images: z.array(z.string()).optional(),
+      estimate: z
+        .union([
+          z.object({ minPoints: points, maxPoints: points }),
+          z
+            .object({ min: points, max: points })
+            .transform(({ min, max }) => ({ minPoints: min, maxPoints: max })),
+        ])
+        .refine(({ minPoints, maxPoints }) => minPoints <= maxPoints)
+        .optional(),
+      task: z
+        .object({
+          workerId: z.string().min(1),
+          workerName: z.string().optional(),
+          status: z.enum(["pending", "in_progress", "completed"]),
+        })
+        .optional(),
+      finalPoints: points.nullish(),
+      delivery: z
+        .object({
+          method: z.enum(["pickup", "dropoff"]),
+          information: z.string().min(1),
+        })
+        .optional(),
+      receipt: z
+        .object({
+          at: z.string(),
+          confirmedBy: z.string(),
+          notes: z.string().max(500).optional(),
+        })
+        .optional(),
+      walletTransaction: z
+        .object({
+          id: z.string(),
+          referenceId: z.string(),
+          customerId: z.string(),
+          type: z.literal("sale_receipt"),
+          direction: z.literal("credit"),
+          unit: z.literal("points"),
+          amount: points,
+          createdAt: z.string(),
+        })
+        .optional(),
     })
     .passthrough(),
 );

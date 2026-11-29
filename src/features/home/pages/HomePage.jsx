@@ -1,3 +1,4 @@
+import { CustomerSaleRequests } from "@/features/orders/components/CustomerSaleRequests";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 import { getRoleLabel } from "@/features/auth/authRoles.js";
@@ -33,6 +34,11 @@ export default function HomePage() {
                   الإدارة
                 </Link>
               )}
+              {user?.role === "delivery_worker" && (
+                <Link className="home-auth-link" to="/delivery">
+                  مهام التوصيل
+                </Link>
+              )}
               <SignOutButton />
             </>
           ) : (
@@ -65,6 +71,7 @@ export default function HomePage() {
           </a>
         )}
       </section>
+      {mockEnabled && !accessToken && <CustomerSaleRequests />}
       {mockEnabled && <RentalCatalog />}
     </main>
   );

@@ -28,7 +28,6 @@ const sections = {
   general: "عام",
   marketplace: "السوق",
   sizes: "المقاسات",
-  family: "خدمات العائلة",
   delivery: "التوصيل",
   points: "النقاط",
 };

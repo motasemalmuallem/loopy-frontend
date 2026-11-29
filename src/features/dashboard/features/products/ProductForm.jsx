@@ -17,6 +17,7 @@ import { requiresProductApproval } from "../settings/api/settings";
 import {
   imageTypes,
   productSchema,
+  saleRequestProductSchema,
   transitions,
   validImage,
 } from "./product-rules";
@@ -77,7 +78,9 @@ export default function ProductForm({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(productSchema),
+    resolver: zodResolver(
+      requireApproval ? saleRequestProductSchema : productSchema,
+    ),
     defaultValues: product
       ? {
           ...product,
@@ -186,28 +189,34 @@ export default function ProductForm({
               {field("condition", ProductSelect, {
                 options: ["new", "used"].map((key) => [key, t(key)]),
               })}
-              {field(
-                "publicationStatus",
-                ProductSelect,
-                {
-                  options: [
-                    [
-                      "published",
-                      t("published"),
-                      requireApproval ||
-                        (product
-                          ? product.status !== "published" &&
-                            !transitions.publish[product.status]
-                          : approvalRequired),
+              {!requireApproval &&
+                field(
+                  "publicationStatus",
+                  ProductSelect,
+                  {
+                    disabled:
+                      product &&
+                      ["sold", "rented", "archived"].includes(product.status),
+                    options: [
+                      [
+                        "published",
+                        t("published"),
+                        requireApproval ||
+                          (product
+                            ? product.status !== "published" &&
+                              !transitions.publish[product.status]
+                            : approvalRequired),
+                      ],
+                      ["unpublished", t("unpublished")],
                     ],
-                    ["unpublished", t("unpublished")],
-                  ],
-                },
-                "status",
-              )}
-              {numeric.map((key) =>
-                field(key, Input, { type: "number", step: "any" }),
-              )}
+                  },
+                  "status",
+                )}
+              {numeric
+                .filter((key) => !requireApproval || key !== "price")
+                .map((key) =>
+                  field(key, Input, { type: "number", step: "any" }),
+                )}
             </div>
             <ProductField
               label={t("images")}

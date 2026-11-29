@@ -178,7 +178,11 @@ function userRows() {
         "تاريخ الإنشاء": date(a.createdAt),
         الهاتف: a.phone ? "•••• " + a.phone.slice(-2) : "—",
         المدينة: a.city ?? "—",
-        الدور: a.role === "admin" ? "مسؤول" : "مستخدم",
+        الدور: {
+          admin: "مسؤول",
+          user: "مستخدم",
+          delivery_worker: "عامل توصيل",
+        }[a.role],
         البائع: sellers.has(a.id) ? "نعم" : "لا",
       },
       userProfile: {

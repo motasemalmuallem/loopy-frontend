@@ -1,6 +1,7 @@
+import { useAuthStore } from "@/features/auth/authStore";
 import { create } from "zustand";
 
-/** @typedef {'admin' | 'user'} Role */
+/** @typedef {'admin' | 'user' | 'delivery_worker'} Role */
 /** @typedef {{id:string, role:Role, name:string, email:string, createdAt:string, sellerProfile:string|null}} Account */
 export const mockEnabled =
   import.meta.env.DEV || import.meta.env.VITE_ADMIN_MOCK === "true";
@@ -38,6 +39,22 @@ export const demoAccounts = [
     createdAt: "2026-11-17T09:00:00Z",
     sellerProfile: null,
   },
+  {
+    id: "delivery-demo",
+    role: "delivery_worker",
+    name: "عامل التوصيل التجريبي",
+    email: "delivery@example.com",
+    createdAt: "2026-11-29T09:00:00Z",
+    sellerProfile: null,
+  },
+  {
+    id: "delivery-demo-2",
+    role: "delivery_worker",
+    name: "عامل التوصيل الثاني",
+    email: "delivery2@example.com",
+    createdAt: "2026-11-29T09:00:00Z",
+    sellerProfile: null,
+  },
 ];
 const key = "loopie.admin.demo-account";
 export const useSession = create(() => ({
@@ -54,10 +71,26 @@ export function enterDemo(id) {
 }
 export function logout(client) {
   client.removeQueries({ queryKey: ["admin"] });
+  client.removeQueries({ queryKey: ["delivery-tasks"] });
   sessionStorage.removeItem(key);
   useSession.setState({ account: null });
 }
 export function requireAdmin() {
-  if (!mockEnabled || useSession.getState().account?.role !== "admin")
+  if (
+    !mockEnabled ||
+    useAuthStore.getState().accessToken ||
+    useSession.getState().account?.role !== "admin"
+  )
     throw Error("تحتاج إلى صلاحية الإدارة");
+}
+
+export function requireDeliveryWorker() {
+  const account = useSession.getState().account;
+  if (
+    !mockEnabled ||
+    useAuthStore.getState().accessToken ||
+    account?.role !== "delivery_worker"
+  )
+    throw Error("تحتاج إلى صلاحية عامل توصيل.");
+  return account;
 }

@@ -49,12 +49,12 @@ test("height and price bounds work together and include exact matches", () => {
   ]);
 });
 
-test("publication filters group internal workflow states without replacing condition", () => {
+test("product status filters match each inventory state exactly", () => {
   const listings = [
     "published",
-    "pending",
-    "rejected",
-    "hidden",
+    "unpublished",
+    "sold",
+    "rented",
     "archived",
   ].map((status) => ({
     id: status,
@@ -70,10 +70,6 @@ test("publication filters group internal workflow states without replacing condi
     ).map((product) => product.id);
 
   assert.deepEqual(matchingStatus("published"), ["published"]);
-  assert.deepEqual(matchingStatus("unpublished"), [
-    "pending",
-    "rejected",
-    "hidden",
-    "archived",
-  ]);
+  for (const status of ["unpublished", "sold", "rented", "archived"])
+    assert.deepEqual(matchingStatus(status), [status]);
 });

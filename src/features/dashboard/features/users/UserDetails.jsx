@@ -16,6 +16,7 @@ import { SummaryMetrics } from "../../ui/summary-metrics";
 export function UserDetails({ row }) {
   const { fields, userProfile } = row;
   const admin = fields["الدور"] === "مسؤول";
+  const worker = fields["الدور"] === "عامل توصيل";
 
   return (
     <Dialog>
@@ -57,7 +58,9 @@ export function UserDetails({ row }) {
                 <dd className="mt-1 text-sm font-medium wrap-anywhere">
                   {label === "الدور" ? (
                     <Badge
-                      variant={admin ? "secondary" : "success"}
+                      variant={
+                        admin ? "secondary" : worker ? "warning" : "success"
+                      }
                       className={
                         admin ? "bg-primary/10 text-primary" : undefined
                       }
