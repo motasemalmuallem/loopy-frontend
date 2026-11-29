@@ -1,10 +1,10 @@
+import { SectionContainer } from "@/shared/components/SectionContainer";
 import { motion } from "motion/react";
 import { Link } from "react-router";
-import { mockEnabled } from "@/features/dashboard/session";
 
 export function HeroSection() {
   return (
-    <section className="home-content">
+    <SectionContainer className="home-content">
       <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
@@ -16,11 +16,6 @@ export function HeroSection() {
       <Link className="home-auth-link" to="/admin">
         لوحة الإدارة
       </Link>
-      {mockEnabled && (
-        <a className="home-auth-link" href="#rental-products-title">
-          تصفّح منتجات الإيجار
-        </a>
-      )}
-    </section>
+    </SectionContainer>
   );
 }

@@ -1,3 +1,4 @@
+import { SectionContainer } from "@/shared/components/SectionContainer";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -107,9 +108,9 @@ export function CustomerSaleRequests() {
   });
   if (!enabled) return null;
   return (
-    <section
+    <SectionContainer
       dir="rtl"
-      className="mx-auto grid w-full max-w-content gap-4 px-4 py-6"
+      className="grid gap-4 py-6"
       aria-labelledby="my-sale-requests"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -198,6 +199,6 @@ export function CustomerSaleRequests() {
           onSave={(input) => submit.mutateAsync(input).catch(() => {})}
         />
       )}
-    </section>
+    </SectionContainer>
   );
 }

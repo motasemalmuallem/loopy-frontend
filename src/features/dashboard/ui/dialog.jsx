@@ -19,7 +19,11 @@ function DialogContent({
     <Primitive.Portal>
       <Primitive.Overlay className="fixed inset-0 z-50 bg-foreground/45" />
       <Primitive.Content
-        className={cn(modalPanelClassName, "max-w-lg sm:p-6", className)}
+        className={cn(
+          modalPanelClassName,
+          "max-w-lg font-sans sm:p-6",
+          className,
+        )}
         {...props}
       >
         {children}
