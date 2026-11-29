@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { availableCatalog } from "@/features/rental/rental-api";
 import { requireAdmin } from "../../../admin/session";
-import { readImage } from "../../products/products-service";
-import { validImage } from "../../products/product-rules";
+import { readProductImage, validImage } from "../../products/product-rules";
 import { loadSettings } from "../../settings/api/settings";
 import { demoBoxes } from "../mocks/boxes.mock";
 
@@ -61,7 +60,7 @@ export async function createBox({ image, ...values }) {
     throw new Error("اختر صورة صالحة بحجم لا يتجاوز ٥ ميغابايت.");
 
   const data = parsed.data;
-  const imageUrl = await readImage(image).catch(() => {
+  const imageUrl = await readProductImage(image).catch(() => {
     throw new Error("تعذّر قراءة الصورة.");
   });
   const { ages, products } = await listBoxOptions();

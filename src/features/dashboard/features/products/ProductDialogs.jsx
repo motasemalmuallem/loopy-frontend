@@ -36,7 +36,15 @@ function ProductActivity({ activity, t }) {
   );
 }
 
-export function ProductDetails({ product, query, sellers, t, onClose }) {
+export function ProductDetails({
+  product,
+  query,
+  sellers = [],
+  t,
+  onClose,
+  renderStatus,
+  description = t("details"),
+}) {
   const fields = {
     ...productValues(product, sellers),
     sellerProfile: sellers.find((s) => s.id === product.sellerId)
@@ -58,11 +66,11 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
       >
         <SheetHeader className="pe-12">
           <SheetTitle>{product.name}</SheetTitle>
-          <SheetDescription>{t("details")}</SheetDescription>
+          <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
         <div className="grid gap-5 px-4 pb-6">
           <div className="grid grid-cols-2 gap-2">
-            {product.images.map((src, index) => (
+            {product.images?.map((src, index) => (
               <img
                 key={index}
                 src={src}
@@ -81,7 +89,9 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
                 <div key={key} className="min-w-0">
                   <dt className="text-sm text-muted-foreground">{t(key)}</dt>
                   <dd className="wrap-anywhere">
-                    {["status", "availability"].includes(key) ? (
+                    {key === "status" && renderStatus ? (
+                      renderStatus(product)
+                    ) : ["status", "availability"].includes(key) ? (
                       <ProductBadge status={value} t={t} />
                     ) : key === "age" || key === "height" ? (
                       <bdi dir="ltr">{value}</bdi>
@@ -92,8 +102,8 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
                 </div>
               ))}
           </dl>
-          {query.isPending && <p role="status">{t("loading")}</p>}
-          {query.isError && (
+          {query?.isPending && <p role="status">{t("loading")}</p>}
+          {query?.isError && (
             <div role="alert">
               <p>{t("loadError")}</p>
               <Button variant="outline" onClick={() => query.refetch()}>

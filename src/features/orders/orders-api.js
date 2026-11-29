@@ -1,13 +1,21 @@
+import { productFixtureImages } from "@/features/dashboard/features/products/product-fixture-images";
+import {
+  productSchema,
+  readProductImage,
+  validImage,
+} from "@/features/dashboard/features/products/product-rules";
 import { adminData } from "@/shared/mocks/admin-data.js";
 import {
   demoAccounts,
   requireAdmin,
+  useSession,
 } from "@/features/dashboard/admin/session.js";
 import {
   createOrderSchema,
+  orderStatus,
+  orderStatusUpdateSchema,
   persistedOrdersSchema,
   persistedSaleListingsSchema,
-  saleListingSchema,
 } from "./orders-schema.js";
 const storageKey = "loopy.admin.orders.v1";
 const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
@@ -22,10 +30,9 @@ function customerFallback() {
 
 function productCatalog() {
   return adminData.products.items.map((product) => ({
-    id: product.id,
-    name: product.name,
-    price: product.price,
-    stock: product.stock,
+    ...product,
+    images: productFixtureImages(product.image),
+    status: "published",
     sellerId: product.sellerId,
     sellerName:
       product.sellerName ??
@@ -68,7 +75,9 @@ function isMarketplacePurchase(order, catalog) {
 }
 
 function validateOrder(input, previousOrder) {
-  const catalog = readSaleListings();
+  const catalog = readSaleListings().filter(
+    (listing) => listing.status === "published",
+  );
   const lineSnapshots = previousOrder?.items ?? [];
   const snapshots = new Map(
     lineSnapshots.map((item) => [item.productId, item]),
@@ -176,7 +185,12 @@ function readSaleListings() {
   const parsed = persistedSaleListingsSchema.safeParse(value);
   if (!parsed.success)
     throw Error("بيانات العروض المحفوظة غير صالحة. لم يتم استبدالها.");
-  return parsed.data;
+  return parsed.data.map((listing) => ({
+    ...listing,
+    status:
+      listing.status ??
+      (listing.id.startsWith("listing-") ? "processing" : "published"),
+  }));
 }
 
 function writeSaleListings(listings) {
@@ -194,14 +208,42 @@ function writeSaleListings(listings) {
   }
 }
 
-function validateSaleListing(input, previousListing) {
-  const parsed = saleListingSchema.safeParse(input);
-  if (!parsed.success) throw Error(parsed.error.issues[0].message);
+async function validateSaleListing(
+  { values, files = [], retained = [] },
+  previousListing,
+) {
+  const parsed = productSchema.safeParse(values);
+  if (!parsed.success) throw Error("تحقّق من بيانات المنتج.");
+  if (
+    !files.every(validImage) ||
+    !retained.every((image) => previousListing?.images?.includes(image)) ||
+    files.length + retained.length < 1 ||
+    files.length + retained.length > 5
+  ) {
+    throw Error("أضف من صورة واحدة إلى خمس صور صالحة.");
+  }
   return {
-    ...previousListing,
     ...parsed.data,
-    sellerId: previousListing?.sellerId ?? adminData.profile.id,
+    images: [...retained, ...(await Promise.all(files.map(readProductImage)))],
   };
+}
+
+export function publishedSaleProducts() {
+  requireAdmin();
+  if (!globalThis.localStorage) return [];
+  return readSaleListings()
+    .filter((listing) => listing.status === "published" && listing.publishedAt)
+    .map((listing) => ({
+      ...listing,
+      createdBy: listing.sellerName,
+      updatedAt: listing.publishedAt,
+    }));
+}
+/** @returns {import("./orders-schema.js").OrderStatus} */
+function normalizeOrderStatus(status) {
+  if (status === "confirmed") return "completed";
+  const parsed = orderStatus.safeParse(status);
+  return parsed.success ? parsed.data : "pending";
 }
 
 export async function listOrders() {
@@ -213,6 +255,7 @@ export async function listOrders() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map((order) => ({
       ...order,
+      status: normalizeOrderStatus(order.status),
       customer: { ...fallback, ...order.customer },
       items: order.items.map((item) => ({ ...item })),
     }));
@@ -225,34 +268,76 @@ export async function listOrderProducts() {
 
 export async function createSaleListing(input) {
   requireAdmin();
-  const listings = readSaleListings();
+  const seller = useSession.getState().account;
+  const fields = await validateSaleListing(input);
+  requireAdmin();
+  if (useSession.getState().account?.id !== seller.id)
+    throw Error("تغيّرت جلسة الإدارة.");
   const listing = {
+    ...fields,
     id: `listing-${crypto.randomUUID()}`,
-    ...validateSaleListing(input),
+    sellerId: seller.id,
+    sellerName: seller.name,
+    status: "processing",
+    createdAt: new Date().toISOString(),
   };
-  writeSaleListings([listing, ...listings]);
+  writeSaleListings([listing, ...readSaleListings()]);
   return listing;
 }
 
 export async function updateSaleListing(id, input) {
   requireAdmin();
+  const sellerId = useSession.getState().account.id;
+  const previous = readSaleListings().find((listing) => listing.id === id);
+  if (!previous) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
+  if (previous.status === "published")
+    throw Error("عدّل العرض المنشور من صفحة المنتجات.");
+  const fields = await validateSaleListing(input, previous);
+  requireAdmin();
+  if (useSession.getState().account.id !== sellerId)
+    throw Error("تغيّرت جلسة الإدارة.");
   const listings = readSaleListings();
   const index = listings.findIndex((listing) => listing.id === id);
-  if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
-  const listing = {
-    ...listings[index],
-    ...validateSaleListing(input, listings[index]),
-  };
+  if (
+    index < 0 ||
+    JSON.stringify(listings[index]) !== JSON.stringify(previous)
+  ) {
+    throw Error("تغيّر العرض. حدّث القائمة وحاول مجدداً.");
+  }
+  const listing = { ...previous, ...fields };
   listings[index] = listing;
   writeSaleListings(listings);
   return listing;
 }
 
+export async function approveSaleListing(id) {
+  requireAdmin();
+  const listings = readSaleListings();
+  const index = listings.findIndex((listing) => listing.id === id);
+  if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
+  const listing = listings[index];
+  if (listing.status === "published") return listing;
+  if (!productSchema.safeParse(listing).success || !listing.images?.length) {
+    throw Error("أكمل بيانات المنتج وصوره قبل الموافقة.");
+  }
+  const now = new Date().toISOString();
+  const published = {
+    ...listing,
+    createdAt: listing.createdAt ?? now,
+    publishedAt: now,
+    status: "published",
+  };
+  listings[index] = published;
+  writeSaleListings(listings);
+  return published;
+}
 export async function deleteSaleListing(id) {
   requireAdmin();
   const listings = readSaleListings();
   const index = listings.findIndex((listing) => listing.id === id);
   if (index < 0) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
+  if (listings[index].status === "published")
+    throw Error("أدر العرض المنشور من صفحة المنتجات.");
   listings.splice(index, 1);
   writeSaleListings(listings);
 }
@@ -280,8 +365,9 @@ export async function updateOrder(id, input) {
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id);
   if (index < 0) throw Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً.");
-  const validated = validateOrder(input);
-  const order = { ...orders[index], ...validated };
+  const parsed = orderStatusUpdateSchema.safeParse(input);
+  if (!parsed.success) throw Error("أرسل حالة صالحة فقط لتحديث الطلب.");
+  const order = { ...orders[index], status: parsed.data.status };
   orders[index] = order;
   writeOrders(orders);
   return order;
@@ -298,8 +384,6 @@ export async function deleteOrder(id) {
 
 export const orderStatusLabels = {
   pending: "قيد الانتظار",
-  processing: "قيد المعالجة",
   completed: "مكتمل",
   cancelled: "ملغي",
-  confirmed: "مؤكّد",
 };
