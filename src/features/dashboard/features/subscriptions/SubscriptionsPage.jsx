@@ -1,11 +1,9 @@
 import { useRef, useState } from "react";
-import { ArrowUpRight, ClipboardList, Eye, Ruler, Users } from "lucide-react";
-import { Link } from "react-router";
+import { ClipboardList, Eye, Ruler, Users } from "lucide-react";
 import { getInventoryAvailability } from "@/shared/inventory/inventory.js";
 import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
 import { adminData as mockData } from "@/shared/mocks/admin-data";
 import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
 import { ContentPanel } from "../../ui/content-panel";
 import {
   Dialog,
@@ -145,13 +143,6 @@ function ExchangeDetails({ exchange, units }) {
       ) : (
         <p className="text-sm text-muted-foreground">ما في قطع للإرجاع.</p>
       )}
-      <Button asChild variant="outline" size="sm">
-        <Link
-          to={`/admin/services?${new URLSearchParams({ tab: "exchanges", q: exchange.id })}`}
-        >
-          <ArrowUpRight aria-hidden="true" /> متابعة الطلب في الخدمات
-        </Link>
-      </Button>
     </li>
   );
 }
@@ -409,7 +400,7 @@ export default function SubscriptionsPage() {
         icon={Ruler}
         breadcrumbs={[
           { label: "لوحة الإدارة", to: "/admin" },
-          { label: "الاشتراكات والخدمات", to: "/admin/services" },
+          { label: "الخدمات", to: "/admin/services" },
         ]}
       />
       <ContentPanel animated>

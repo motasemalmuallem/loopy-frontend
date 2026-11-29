@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
 import { useInventoryStore } from "@/shared/inventory/inventory-store";
 import { requireAdmin, demoAccounts } from "./session";
@@ -23,6 +24,31 @@ const accounts = demoAccounts.map((a, i) => ({
 }));
 const owner = accounts.find((a) => a.id === db.profile.id);
 const removedUserIds = new Set();
+
+const adminEmail = z.string().trim().toLowerCase().email();
+
+export async function addDemoAdmin({ name, email }) {
+  requireAdmin();
+  const normalizedEmail = adminEmail.safeParse(email);
+  const trimmedName = name?.trim();
+  if (!trimmedName) throw Error("أدخل اسم المسؤول.");
+  if (!normalizedEmail.success) throw Error("أدخل بريداً إلكترونياً صالحاً.");
+  if (accounts.some((account) => account.email === normalizedEmail.data))
+    throw Error("البريد الإلكتروني مستخدم بالفعل.");
+
+  const account = {
+    id: "admin-" + crypto.randomUUID(),
+    role: "admin",
+    name: trimmedName,
+    email: normalizedEmail.data,
+    createdAt: new Date().toISOString(),
+    sellerProfile: null,
+    phone: null,
+    city: null,
+  };
+  demoAccounts.push(account);
+  accounts.push(account);
+}
 
 export async function updateDemoUser({ id, name, city }) {
   requireAdmin();
@@ -76,16 +102,13 @@ export const serviceTabs = {
   boxes: "الاشتراكات والصناديق",
   exchanges: "تبديل المقاسات",
   rentals: "الإيجارات",
-  trades: "تقييم الملابس",
   care: "عناية القطع",
 };
 /** @typedef {{id:string,fields:Record<string,string|number>, attention?:boolean,dateKey?:string,links?:{to:string,label:string}[],detail?:string[], link?:string, image?:string, actions?:string[], search?:string}} AdminRow */
-/** @typedef {'boxes'|'exchanges'|'rentals'|'trades'|'care'} ServiceTab */
+/** @typedef {'boxes'|'exchanges'|'rentals'|'care'} ServiceTab */
 const actionLabels = {
   deliver: "تأكيد التسليم",
   exchange: "إتمام التبديل",
-  accept: "قبول التقييم",
-  decline: "رفض التقييم",
   care: "تسجيل عناية ناجحة",
 };
 export { actionLabels };
@@ -141,21 +164,24 @@ function productRows() {
   }));
 }
 function userRows() {
+  const sellers = new Set(
+    orders.flatMap((order) => order.items.map((item) => item.sellerId)),
+  );
   return accounts
     .filter((a) => !removedUserIds.has(a.id))
     .map((a) => ({
       id: a.id,
-      canRemove: a.role !== "admin",
       search: a.phone ?? "",
       fields: {
         الاسم: a.name,
+        "البريد الإلكتروني": a.email ?? "—",
+        "تاريخ الإنشاء": date(a.createdAt),
         الهاتف: a.phone ? "•••• " + a.phone.slice(-2) : "—",
         المدينة: a.city ?? "—",
         الدور: a.role === "admin" ? "مسؤول" : "مستخدم",
-        "ملف بائع": a.sellerProfile ? "نعم" : "لا",
+        البائع: sellers.has(a.id) ? "نعم" : "لا",
       },
       userProfile: {
-        seller: a.sellerProfile,
         orders: a.id === owner.id ? orders.length : 0,
         listings: products.filter((p) => p.seller.id === a.id).length,
         subscriptions: a.id === owner.id ? db.subscriptions.length : 0,
@@ -276,20 +302,6 @@ function serviceRows(tab) {
         },
         detail: [r.garmentUnitId, r.localDeliveryTime],
       }));
-    case "trades":
-      return db.tradeIns.map((t) => ({
-        id: t.id,
-        attention: t.status === "pending",
-        fields: {
-          الحساب: owner.name,
-          الوصف: t.description,
-          المقاس: t.size,
-          "حالة القطعة": status(t.condition),
-          التقييم: t.creditPoints == null ? "—" : points(t.creditPoints),
-          الحالة: status(t.status),
-        },
-        actions: t.status === "pending" ? ["accept", "decline"] : [],
-      }));
     default:
       return garmentUnits().map((u) => ({
         id: u.id,
@@ -323,7 +335,7 @@ function serviceRows(tab) {
   }
 }
 function tasks(onlyPending = true) {
-  return ["boxes", "exchanges", "trades", "care"].flatMap((tab) =>
+  return ["boxes", "exchanges", "care"].flatMap((tab) =>
     serviceRows(tab)
       .filter(
         (row) =>
@@ -398,10 +410,6 @@ export async function report(days = 30) {
         "حجوزات مؤكدة",
         db.rentals.bookings.filter((r) => r.status === "confirmed").length,
       ],
-      [
-        "تقييمات معلّقة",
-        db.tradeIns.filter((t) => t.status === "pending").length,
-      ],
     ],
   };
 }
@@ -426,7 +434,7 @@ export async function listRecords(section, params) {
   const keys =
     {
       products: ["الحالة", "التوفّر", "البائع"],
-      users: ["الدور", "ملف بائع"],
+      users: ["الدور", "البائع"],
       orders: ["الحالة"],
       notifications: ["المهمة"],
       services: ["الحالة"],
@@ -473,7 +481,7 @@ export async function listRecords(section, params) {
         accounts: source.length,
         admins: source.filter(({ fields }) => fields["الدور"] === "مسؤول")
           .length,
-        sellers: source.filter(({ fields }) => fields["ملف بائع"] === "نعم")
+        sellers: source.filter(({ fields }) => fields["البائع"] === "نعم")
           .length,
       },
     }),
@@ -500,7 +508,7 @@ export async function listRecords(section, params) {
         : [],
   };
 }
-/** @param {{tab:ServiceTab,id:string,action:'deliver'|'exchange'|'care'|'accept'|'decline',value?:string}} command */
+/** @param {{tab:ServiceTab,id:string,action:'deliver'|'exchange'|'care',value?:string}} command */
 export async function perform({ tab, id, action, value }) {
   requireAdmin();
   if (!Object.hasOwn(serviceTabs, tab)) throw Error("قسم غير معروف");
@@ -509,27 +517,6 @@ export async function perform({ tab, id, action, value }) {
     throw Error("تغيّرت حالة السجل. حدّث القائمة وحاول مجدداً.");
   if (action === "deliver") {
     deliverBox(boxContext(boxes.find((b) => b.id === id)));
-  }
-  if (action === "accept" || action === "decline") {
-    const trade = db.tradeIns.find((t) => t.id === id);
-    if (action === "accept") {
-      const amount = Number(value);
-      if (!Number.isSafeInteger(amount) || amount <= 0)
-        throw Error("أدخل قيمة صحيحة وموجبة.");
-      trade.creditPoints = amount;
-      trade.walletEntryId = "credit-" + id;
-      db.wallet.entries.push({
-        id: trade.walletEntryId,
-        referenceId: id,
-        type: "trade_in",
-        unit: "points",
-        direction: "credit",
-        amount,
-        createdAt: new Date().toISOString(),
-      });
-      db.wallet.availablePoints += amount;
-    }
-    trade.status = action === "accept" ? "accepted" : "declined";
   }
   if (action === "care") {
     if (!value?.trim()) throw Error("أدخل طريقة العناية المنفّذة.");

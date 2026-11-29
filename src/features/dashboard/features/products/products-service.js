@@ -61,6 +61,20 @@ export function productsScope() {
   return useSession.getState().account?.id;
 }
 
+export function listPublishedCatalog() {
+  return [...products.values()]
+    .filter((product) => product.status === "published" && product.stock > 0)
+    .map(({ id, name, minAge, maxAge, minHeight, maxHeight, images }) => ({
+      id,
+      name,
+      minAge,
+      maxAge,
+      minHeight,
+      maxHeight,
+      image: images[0],
+    }));
+}
+
 export async function listProducts(search) {
   requireAdmin();
   syncPublishedSales();
@@ -168,6 +182,8 @@ function record(product, type, changes = {}) {
     ...(activity.get(product.id) ?? []),
   ]);
 }
+
+
 
 export async function saveProduct({ id, values, files, retained }) {
   requireAdmin();

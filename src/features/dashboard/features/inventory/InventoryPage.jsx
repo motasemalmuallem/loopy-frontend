@@ -125,7 +125,7 @@ export default function InventoryPage() {
         icon={Boxes}
         breadcrumbs={[
           { label: "لوحة الإدارة", to: "/admin" },
-          { label: "الاشتراكات والخدمات", to: "/admin/services" },
+          { label: "الخدمات", to: "/admin/services" },
         ]}
         action={
           <Button

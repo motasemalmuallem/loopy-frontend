@@ -1,5 +1,5 @@
-import { ArrowUpLeft, Boxes, ClipboardList, Shirt, Users } from "lucide-react";
-import { useSearchParams, Link } from "react-router";
+import { Boxes, ClipboardList, Shirt, Users } from "lucide-react";
+import { useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -9,7 +9,6 @@ import {
   CardDescription,
 } from "../../ui/card";
 import { Badge } from "../../ui/badge";
-import { Button } from "../../ui/button";
 import { ContentPanel } from "../../ui/content-panel";
 import { EmptyState } from "../../ui/empty-state";
 import { SummaryMetrics } from "../../ui/summary-metrics";
@@ -158,14 +157,6 @@ export function OverviewReports() {
                       مرجع السجل <bdi dir="ltr">{id}</bdi>
                     </p>
                   </div>
-                  <Button asChild variant="outline" size="default">
-                    <Link
-                      to={link}
-                      aria-label={`فتح سجل ${fields["المهمة"]} ${id}`}
-                    >
-                      فتح السجل <ArrowUpLeft aria-hidden="true" />
-                    </Link>
-                  </Button>
                 </li>
               ))}
             </ul>

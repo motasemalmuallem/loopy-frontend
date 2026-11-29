@@ -1,11 +1,11 @@
 import { lazy, Suspense } from "react";
-import { Users } from "lucide-react";
 import { dashboardSections } from "../dashboard-sections";
-import AnalyticsPage from "./AnalyticsPage";
 import { Records } from "./Records";
 import { PageFrame, PageHeader } from "../ui/page-layout";
 import { OverviewReports } from "../features/overview/OverviewReports";
+import { AddAdminDialog } from "../features/users/AddAdminDialog";
 import SettingsPage from "../features/settings/pages/SettingsPage";
+import { ServicesPage } from "../features/services/pages/ServicesPage";
 
 const OrdersPage = lazy(() =>
   import("@/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
@@ -15,36 +15,29 @@ const OrdersPage = lazy(() =>
 
 export default function SectionPage({ section }) {
   if (section === "settings") return <SettingsPage />;
+  if (section === "services") return <ServicesPage />;
 
   const meta = dashboardSections.find((s) => s.path === section);
-
-  if (section === "analytics") {
-    return (
-      <PageFrame>
-        <PageHeader
-          title={meta?.title}
-          description={meta?.description}
-          divided
-        />
-        <AnalyticsPage />
-      </PageFrame>
-    );
-  }
-
   const isUsers = section === "users";
   const isOrders = section === "orders";
-  const sharedHeader = isUsers || section === "services" || section === "";
+  const sharedHeader = isUsers || section === "";
 
   return (
     <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
-      {sharedHeader ? (
+      {isUsers ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
+          <PageHeader
+            title={meta?.title}
+            description="إدارة الحسابات وملفات البائعين."
+          />
+          <AddAdminDialog />
+        </div>
+      ) : sharedHeader ? (
         <PageHeader
           divided
           title={meta?.title}
-          description={
-            isUsers ? "إدارة الحسابات وملفات البائعين." : meta?.description
-          }
-          icon={isUsers ? Users : meta?.icon}
+          description={meta?.description}
+          icon={meta?.icon}
           breadcrumbs={
             section ? [{ label: "لوحة الإدارة", to: "/admin" }] : undefined
           }
