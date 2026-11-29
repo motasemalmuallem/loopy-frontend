@@ -14,6 +14,7 @@ import { RowActionButton } from "../../../ui/row-action-button";
 import { SummaryMetrics } from "../../../ui/summary-metrics";
 import { TableCell, TableRow } from "../../../ui/table";
 import { boxAudiences, boxQueryKey, listBoxes } from "../api/boxes";
+import { BoxDialog } from "./BoxDialog";
 import { ServiceRecordList } from "./ServiceRecordList";
 
 export function BoxRecords() {
@@ -98,7 +99,10 @@ export function BoxRecords() {
             <TableCell>{number(box.hours)} ساعة</TableCell>
             <TableCell>{number(box.finalPrice)} ل.س</TableCell>
             <TableCell>
-              <BoxDetails box={box} />
+              <div className="inline-flex items-center gap-1">
+                <BoxDetails box={box} />
+                <BoxDialog box={box} />
+              </div>
             </TableCell>
           </TableRow>
         )}
