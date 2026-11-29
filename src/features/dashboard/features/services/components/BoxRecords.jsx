@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Boxes, Eye, Package, Percent } from "lucide-react";
-import { number } from "../../../admin/admin-api";
+import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import {
   Dialog,

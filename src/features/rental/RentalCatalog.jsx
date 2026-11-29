@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/authStore";
-import { useSession } from "@/features/dashboard/admin/session";
+import { useSession } from "@/features/dashboard/session";
 import { Button } from "@/features/dashboard/ui/button";
 import {
   Dialog,

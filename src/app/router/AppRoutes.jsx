@@ -1,4 +1,4 @@
-import { useSession } from "@/features/dashboard/admin/session";
+import { useSession } from "@/features/dashboard/session";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
@@ -12,14 +12,14 @@ import {
   dashboardPath,
   dashboardSections,
 } from "@/features/dashboard/dashboard-sections";
-import { Login, RequireAdmin } from "@/features/dashboard/admin/Access";
+import { Login, RequireAdmin } from "@/features/dashboard/guards/Access";
 import NotFoundPage from "./NotFoundPage.jsx";
 
 const DashboardLayout = lazy(
   () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
 );
 const SectionPage = lazy(
-  () => import("@/features/dashboard/admin/SectionPage.jsx"),
+  () => import("@/features/dashboard/pages/SectionPage.jsx"),
 );
 const Notifications = lazy(
   () =>

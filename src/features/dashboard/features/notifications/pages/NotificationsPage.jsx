@@ -1,6 +1,6 @@
 import { Bell, ClipboardCheck, ClipboardList } from "lucide-react";
 import { getDashboardDirection } from "@/features/dashboard/dashboard-sections";
-import { QueryState } from "@/features/dashboard/admin/Records";
+import { QueryState } from "@/features/dashboard/components/Records";
 import { ContentPanel } from "@/features/dashboard/ui/content-panel";
 import {
   Tabs,

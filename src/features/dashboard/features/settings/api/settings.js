@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireAdmin } from "@/features/dashboard/admin/session";
+import { requireAdmin } from "@/features/dashboard/session";
 import { adminData } from "@/shared/mocks/admin-data";
 import { pointsSchema } from "../points";
 

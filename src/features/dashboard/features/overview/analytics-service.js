@@ -1,5 +1,5 @@
 import { adminData } from "@/shared/mocks/admin-data";
-import { demoAccounts, mockEnabled, requireAdmin } from "./session";
+import { demoAccounts, mockEnabled, requireAdmin } from "@/features/dashboard/session";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRESET_DAYS = new Set(["7", "30", "90"]);

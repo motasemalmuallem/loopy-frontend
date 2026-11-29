@@ -9,7 +9,7 @@ import {
   Tooltip,
 } from "recharts";
 import { ContentPanel, SummaryMetrics } from "../ui/page-layout";
-import { RecordTable, Filter, QueryState } from "./Records";
+import { RecordTable, Filter, QueryState } from "@/features/dashboard/components/Records";
 import { report, asOf, number, date } from "./admin-api";
 export function Reports({ analytics }) {
   const [params, setParams] = useSearchParams();

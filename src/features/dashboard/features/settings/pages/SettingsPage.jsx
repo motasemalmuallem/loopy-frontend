@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Settings, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
@@ -18,7 +18,7 @@ import {
 } from "../../../ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
 import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
-import { QueryState } from "../../../admin/Records";
+import { QueryState } from "@/features/dashboard/components/Records";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { loadSettings, saveSettings, validSection } from "../api/settings";
 import { PointsSettings } from "../components/PointsSettings";

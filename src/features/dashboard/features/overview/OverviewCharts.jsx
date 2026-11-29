@@ -7,7 +7,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { date, number } from "../../admin/admin-api";
+import { date, number } from "@/features/dashboard/api/admin-api";
 import {
   Card,
   CardContent,

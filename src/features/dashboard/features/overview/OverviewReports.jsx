@@ -22,8 +22,8 @@ import {
   SoldConditionChart,
 } from "./OverviewCharts";
 import { groupReportDays } from "./report-periods";
-import { QueryState } from "../../admin/Records";
-import { report, asOf, number, date } from "../../admin/admin-api";
+import { QueryState } from "@/features/dashboard/components/Records";
+import { report, asOf, number, date } from "@/features/dashboard/api/admin-api";
 
 export function OverviewReports() {
   const [params, setParams] = useSearchParams();

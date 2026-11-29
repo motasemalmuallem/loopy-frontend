@@ -5,7 +5,7 @@ import { getDashboardDirection } from "../dashboard-sections";
 import { Link } from "react-router";
 import { Bell, Moon, Sun, UserRound } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { logout, useSession } from "../admin/session";
+import { logout, useSession } from "@/features/dashboard/session";
 import { SidebarTrigger } from "../ui/sidebar";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";

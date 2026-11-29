@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { deliverBox } from "./fulfillment.js";
+import { deliverBox } from "@/features/dashboard/features/subscriptions/fulfillment.js";
 
 let server, api, analytics, session;
 before(async () => {
@@ -19,13 +19,13 @@ before(async () => {
     appType: "custom",
   });
   session = await server.ssrLoadModule(
-    "/src/features/dashboard/admin/session.js",
+    "/src/features/dashboard/session.js",
   );
   api = await server.ssrLoadModule(
-    "/src/features/dashboard/admin/admin-api.js",
+    "/src/features/dashboard/api/admin-api.js",
   );
   analytics = await server.ssrLoadModule(
-    "/src/features/dashboard/admin/analytics-service.js",
+    "/src/features/dashboard/features/overview/analytics-service.js",
   );
 });
 after(async () => {

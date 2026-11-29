@@ -56,7 +56,7 @@ import {
   number,
   perform,
   serviceTabs,
-} from "./admin-api";
+} from "@/features/dashboard/api/admin-api";
 const images = import.meta.glob("/src/assets/images/admin/*.webp", {
   eager: true,
   import: "default",

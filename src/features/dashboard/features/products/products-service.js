@@ -11,7 +11,7 @@ import {
   mockEnabled,
   requireAdmin,
   useSession,
-} from "../../admin/session";
+} from "@/features/dashboard/session";
 import { productText } from "./product-copy";
 import {
   filterProducts,

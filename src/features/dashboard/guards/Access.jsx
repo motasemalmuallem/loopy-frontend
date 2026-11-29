@@ -8,7 +8,7 @@ import {
   logout,
   mockEnabled,
   useSession,
-} from "./session";
+} from "@/features/dashboard/session";
 
 export function RequireAdmin() {
   const { account } = useSession();

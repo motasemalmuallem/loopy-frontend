@@ -1,5 +1,5 @@
 import { useSearchParams } from "react-router";
-import { number } from "../../../admin/admin-api";
+import { number } from "@/features/dashboard/api/admin-api";
 import {
   RecordClearFilters,
   RecordListFooter,

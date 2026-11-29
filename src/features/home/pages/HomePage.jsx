@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { getRoleLabel } from "@/features/auth/authRoles.js";
 import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
 import { useAuthStore } from "@/features/auth/authStore.js";
-import { mockEnabled } from "@/features/dashboard/admin/session";
+import { mockEnabled } from "@/features/dashboard/session";
 import { RentalCatalog } from "@/features/rental/RentalCatalog";
 import "@/features/auth/pages/SignInPage.css";
 

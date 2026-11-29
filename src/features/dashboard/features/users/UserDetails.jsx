@@ -1,5 +1,5 @@
 import { Eye, Package, ShoppingBag, Store, UserRound } from "lucide-react";
-import { number } from "../../admin/admin-api";
+import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../dashboard-sections";
 import { Badge } from "../../ui/badge";
 import {

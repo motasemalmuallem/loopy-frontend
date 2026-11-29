@@ -1,5 +1,5 @@
 import { ShieldCheck, Store, Users } from "lucide-react";
-import { number } from "../../admin/admin-api";
+import { number } from "@/features/dashboard/api/admin-api";
 import { SummaryMetrics } from "../../ui/summary-metrics";
 
 export function UsersSummary({ summary }) {

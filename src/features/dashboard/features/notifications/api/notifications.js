@@ -1,6 +1,6 @@
 import { listOrders, listOrderProducts } from "@/features/dashboard/features/orders/orders-api";
-import { operationRows, asOf } from "@/features/dashboard/admin/admin-api";
-import { requireAdmin } from "@/features/dashboard/admin/session";
+import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
+import { requireAdmin } from "@/features/dashboard/session";
 
 /** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href?:string}} Task */
 const operations = [

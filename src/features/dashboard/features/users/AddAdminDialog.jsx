@@ -9,7 +9,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { addDemoAdmin } from "../../admin/admin-api";
+import { addDemoAdmin } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../dashboard-sections";
 import { Button } from "../../ui/button";
 import {

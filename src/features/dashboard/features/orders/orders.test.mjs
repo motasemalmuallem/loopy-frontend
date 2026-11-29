@@ -30,7 +30,7 @@ before(async () => {
     appType: "custom",
   });
   session = await server.ssrLoadModule(
-    "/src/features/dashboard/admin/session.js",
+    "/src/features/dashboard/session.js",
   );
   api = await server.ssrLoadModule("/src/features/dashboard/features/orders/orders-api.js");
 });

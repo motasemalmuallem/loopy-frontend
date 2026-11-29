@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/authStore";
-import { useSession } from "../../../admin/session";
+import { useSession } from "@/features/dashboard/session";
 import { ContentPanel } from "../../../ui/content-panel";
 import { PageFrame } from "../../../ui/page-frame";
 import { PageHeader } from "../../../ui/page-header";

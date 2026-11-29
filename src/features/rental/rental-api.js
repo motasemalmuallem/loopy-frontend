@@ -3,7 +3,7 @@ import {
   mockEnabled,
   requireAdmin,
   useSession,
-} from "@/features/dashboard/admin/session";
+} from "@/features/dashboard/session";
 import { listPublishedCatalog } from "@/features/dashboard/features/products/products-service";
 import { readRentals, rentalStorageKey } from "./rental-inventory";
 

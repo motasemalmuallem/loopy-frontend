@@ -7,7 +7,7 @@ import {
   rentalStatus,
   updateRental,
 } from "@/features/rental/rental-api";
-import { date, number } from "../../../admin/admin-api";
+import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { Badge } from "../../../ui/badge";
 import { Button } from "../../../ui/button";

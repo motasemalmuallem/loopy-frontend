@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useSession } from "@/features/dashboard/admin/session";
+import { useSession } from "@/features/dashboard/session";
 import { listNotifications, listTasks, markRead } from "../api/notifications";
 
 export function useNotifications(enabled = true) {

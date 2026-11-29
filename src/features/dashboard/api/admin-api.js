@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
 import { useInventoryStore } from "@/shared/inventory/inventory-store";
-import { requireAdmin, demoAccounts } from "./session";
+import { requireAdmin, demoAccounts } from "@/features/dashboard/session";
 import { getTablePageSize } from "../ui/table-page-size.js";
 
-import { allocation, deliverBox } from "./fulfillment";
+import { allocation, deliverBox } from "@/features/dashboard/features/subscriptions/fulfillment";
 
 export const asOf = db.adminDashboard.asOf;
 export const number = (n) => new Intl.NumberFormat("ar-SY").format(n);

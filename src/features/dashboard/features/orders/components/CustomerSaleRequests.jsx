@@ -7,7 +7,7 @@ import { Badge } from "@/features/dashboard/ui/badge";
 import { Button } from "@/features/dashboard/ui/button";
 import { Card, CardContent } from "@/features/dashboard/ui/card";
 import { Input } from "@/features/dashboard/ui/input";
-import { mockEnabled, useSession } from "@/features/dashboard/admin/session";
+import { mockEnabled, useSession } from "@/features/dashboard/session";
 import {
   createSaleListing,
   listMySaleRequests,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { availableCatalog } from "@/features/rental/rental-api";
-import { requireAdmin } from "../../../admin/session";
+import { requireAdmin } from "@/features/dashboard/session";
 import { readProductImage, validImage } from "../../products/product-rules";
 import { loadSettings } from "../../settings/api/settings";
 import { demoBoxes } from "../mocks/boxes.mock";

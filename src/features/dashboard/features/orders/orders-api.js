@@ -13,7 +13,7 @@ import {
   requireAdmin,
   requireDeliveryWorker,
   useSession,
-} from "@/features/dashboard/admin/session.js";
+} from "@/features/dashboard/session.js";
 import {
   createOrderSchema,
   orderStatus,

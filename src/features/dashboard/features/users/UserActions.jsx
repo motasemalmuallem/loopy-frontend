@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Pencil, Save, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { updateDemoUser } from "../../admin/admin-api";
+import { updateDemoUser } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../dashboard-sections";
 import { Button } from "../../ui/button";
 import {
