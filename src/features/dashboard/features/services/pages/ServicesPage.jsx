@@ -5,7 +5,7 @@ import { ContentPanel } from "../../../ui/content-panel";
 import { PageFrame } from "../../../ui/page-frame";
 import { PageHeader } from "../../../ui/page-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
-import { AddBoxDialog } from "../components/AddBoxDialog";
+import { BoxDialog } from "../components/BoxDialog";
 import { BoxRecords } from "../components/BoxRecords";
 import { RentalRecords } from "../components/RentalRecords";
 
@@ -19,7 +19,7 @@ export function ServicesPage() {
         divided
         title="الخدمات"
         description="إدارة صناديق الملابس وطلبات الإيجار."
-        action={tab === "boxes" ? <AddBoxDialog /> : undefined}
+        action={tab === "boxes" ? <BoxDialog /> : undefined}
       />
       <ContentPanel animated>
         <Tabs
