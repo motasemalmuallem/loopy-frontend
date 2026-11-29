@@ -2,7 +2,7 @@ import ProductsPage from "../sections/products/ProductsPage";
 import { AccountHeader } from "../sections/account-header/AccountHeader";
 import { HeroSection } from "../sections/hero/HeroSection";
 import { RentalRequestBanner } from "../sections/rental-catalog/RentalRequestBanner";
-import { SaleRequestsSection } from "../sections/sale-requests/SaleRequestsSection";
+import { SaleRequestsSection } from "../sections/sale-request/SaleRequestsSection";
 import "@/shared/styles/home.css";
 import "@/shared/styles/wordmark.css";
 
@@ -12,8 +12,8 @@ export default function HomePage() {
       <AccountHeader />
       <HeroSection />
       <ProductsPage />
-      <SaleRequestsSection />
       <RentalRequestBanner />
+      <SaleRequestsSection />
     </main>
   );
 }

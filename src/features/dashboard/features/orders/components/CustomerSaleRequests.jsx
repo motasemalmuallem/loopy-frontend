@@ -63,7 +63,7 @@ function DeliveryForm({ onSave, pending }) {
   );
 }
 
-export function CustomerSaleRequests() {
+export function CustomerSaleRequests({ renderSubmitAction } = {}) {
   const account = useSession((state) => state.account);
   const enabled = mockEnabled && account?.role === "user";
   const [editing, setEditing] = useState(false);
@@ -108,97 +108,103 @@ export function CustomerSaleRequests() {
   });
   if (!enabled) return null;
   return (
-    <SectionContainer
-      dir="rtl"
-      className="grid gap-4 py-6"
-      aria-labelledby="my-sale-requests"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="my-sale-requests" className="text-heading-lg">
-          عروضي للبيع
-        </h2>
-        <Button onClick={() => setEditing(true)}>إرسال عرض للبيع</Button>
-      </div>
-      {query.isPending && <p role="status">جارٍ تحميل العروض…</p>}
-      {query.isError && (
-        <div role="alert">
-          تعذّر تحميل العروض.{" "}
-          <Button variant="outline" onClick={() => query.refetch()}>
-            إعادة المحاولة
-          </Button>
-        </div>
-      )}
-      {query.data && (
-        <>
-          <p>
-            الرصيد التجريبي: <bdi>{query.data.balance}</bdi> نقطة
-          </p>
-          {!query.data.requests.length && (
-            <p className="text-muted-foreground">لا توجد عروض بعد.</p>
+    <>
+      {renderSubmitAction?.(() => setEditing(true))}
+      <SectionContainer
+        dir="rtl"
+        className="grid gap-4 py-6"
+        aria-labelledby="my-sale-requests"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="my-sale-requests" className="text-heading-lg">
+            عروضي للبيع
+          </h2>
+          {!renderSubmitAction && (
+            <Button onClick={() => setEditing(true)}>إرسال عرض للبيع</Button>
           )}
-          {query.data.requests.map((listing) => (
-            <Card key={listing.id}>
-              <CardContent className="grid gap-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-heading-sm">{listing.name}</h3>
-                  <Badge
-                    variant={
-                      listing.status === "rejected"
-                        ? "destructive"
-                        : listing.status === "published"
-                          ? "success"
-                          : "secondary"
-                    }
-                  >
-                    {saleStatusLabels[listing.status]}
-                  </Badge>
-                </div>
-                {listing.estimate && (
-                  <p>
-                    تم قبول العرض مبدئياً. النقاط المقدّرة:{" "}
-                    <bdi>
-                      {listing.estimate.minPoints}–{listing.estimate.maxPoints}
-                    </bdi>
-                    .
-                  </p>
-                )}
-                {listing.rejectionReason && (
-                  <p>سبب الرفض: {listing.rejectionReason}</p>
-                )}
-                {listing.status === "approved" && (
-                  <DeliveryForm
-                    pending={delivery.isPending}
-                    onSave={(input) =>
-                      delivery.mutate({ id: listing.id, input })
-                    }
-                  />
-                )}
-                {listing.delivery && (
-                  <p>
-                    {saleDeliveryLabels[listing.delivery.method]} ·{" "}
-                    {listing.delivery.information}
-                  </p>
-                )}
-                {listing.walletTransaction && (
-                  <p>
-                    تم استلام المنتج وإضافة{" "}
-                    <bdi>{listing.walletTransaction.amount}</bdi> نقطة إلى
-                    رصيدك.
-                  </p>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </>
-      )}
-      {editing && (
-        <ProductForm
-          requireApproval
-          t={customerFormText}
-          onClose={() => setEditing(false)}
-          onSave={(input) => submit.mutateAsync(input).catch(() => {})}
-        />
-      )}
-    </SectionContainer>
+        </div>
+        {query.isPending && <p role="status">جارٍ تحميل العروض…</p>}
+        {query.isError && (
+          <div role="alert">
+            تعذّر تحميل العروض.{" "}
+            <Button variant="outline" onClick={() => query.refetch()}>
+              إعادة المحاولة
+            </Button>
+          </div>
+        )}
+        {query.data && (
+          <>
+            <p>
+              الرصيد التجريبي: <bdi>{query.data.balance}</bdi> نقطة
+            </p>
+            {!query.data.requests.length && (
+              <p className="text-muted-foreground">لا توجد عروض بعد.</p>
+            )}
+            {query.data.requests.map((listing) => (
+              <Card key={listing.id}>
+                <CardContent className="grid gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-heading-sm">{listing.name}</h3>
+                    <Badge
+                      variant={
+                        listing.status === "rejected"
+                          ? "destructive"
+                          : listing.status === "published"
+                            ? "success"
+                            : "secondary"
+                      }
+                    >
+                      {saleStatusLabels[listing.status]}
+                    </Badge>
+                  </div>
+                  {listing.estimate && (
+                    <p>
+                      تم قبول العرض مبدئياً. النقاط المقدّرة:{" "}
+                      <bdi>
+                        {listing.estimate.minPoints}–
+                        {listing.estimate.maxPoints}
+                      </bdi>
+                      .
+                    </p>
+                  )}
+                  {listing.rejectionReason && (
+                    <p>سبب الرفض: {listing.rejectionReason}</p>
+                  )}
+                  {listing.status === "approved" && (
+                    <DeliveryForm
+                      pending={delivery.isPending}
+                      onSave={(input) =>
+                        delivery.mutate({ id: listing.id, input })
+                      }
+                    />
+                  )}
+                  {listing.delivery && (
+                    <p>
+                      {saleDeliveryLabels[listing.delivery.method]} ·{" "}
+                      {listing.delivery.information}
+                    </p>
+                  )}
+                  {listing.walletTransaction && (
+                    <p>
+                      تم استلام المنتج وإضافة{" "}
+                      <bdi>{listing.walletTransaction.amount}</bdi> نقطة إلى
+                      رصيدك.
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+            ))}
+          </>
+        )}
+        {editing && (
+          <ProductForm
+            requireApproval
+            t={customerFormText}
+            onClose={() => setEditing(false)}
+            onSave={(input) => submit.mutateAsync(input).catch(() => {})}
+          />
+        )}
+      </SectionContainer>
+    </>
   );
 }
