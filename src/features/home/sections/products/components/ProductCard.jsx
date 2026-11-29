@@ -1,7 +1,7 @@
-﻿import { Heart, ChevronLeft } from "lucide-react";
+import { Heart, ChevronLeft } from "lucide-react";
 
 export function ProductCard({ product, saved, onFavorite, onDetails }) {
-  return <article className="product-card">
+  return <article className="product-card border border-border/50">
     <div className="product-art">
       <div className={"product-photo p" + product.photo} role="img" aria-label={product.name} />
       <span className="pill">{product.condition}</span>

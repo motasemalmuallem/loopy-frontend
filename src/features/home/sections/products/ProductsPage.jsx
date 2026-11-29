@@ -1,11 +1,10 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
 import { ProductCard } from "./components/ProductCard";
 import { products, categories } from "./data/products";
-import "./styles/fonts.css";
 import "./styles/products.css";
 
 export default function ProductsPage() {
@@ -38,13 +37,13 @@ export default function ProductsPage() {
     else { if (api?.canScrollPrev()) api.scrollPrev(); else api?.scrollTo(api.scrollSnapList().length - 1); }
   }
   
-  return <div className="home-products" dir="rtl">
+  return <div className="home-products font-sans" dir="rtl">
     <section className="section container" id="products">
       <div className="section-head"><div><div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div><h2>قطع حلوة… ناطرة صغيرك</h2><p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p></div><a className="text-link" href="#products">كل المنتجات</a></div>
-      <div className="products-toolbar"><div className="filters">{categories.map(value => <button key={value} className={"filter" + (value === category ? " active" : "")} aria-pressed={value === category} onClick={() => { setCategory(value); api?.scrollTo(0); }}>{value}</button>)}</div><div className="row">
-        <button className="icon-btn" aria-label="القطع السابقة" onClick={() => slide(false)}><ChevronRight /></button>
-        <button className="icon-btn" aria-label="القطع التالية" onClick={() => slide(true)}><ChevronLeft /></button>
-        <button className="icon-btn" aria-label={(paused ? "تشغيل" : "إيقاف") + " حركة المنتجات"} onClick={() => setPaused(!paused)}>{paused ? <Play /> : <Pause />}</button>
+      <div className="products-toolbar"><div className="filters">{categories.map(value => <button key={value} className={"filter border border-border/50" + (value === category ? " active" : "")} aria-pressed={value === category} onClick={() => { setCategory(value); api?.scrollTo(0); }}>{value}</button>)}</div><div className="row">
+        <button className="icon-btn border border-border/50" aria-label="القطع السابقة" onClick={() => slide(false)}><ChevronRight /></button>
+        <button className="icon-btn border border-border/50" aria-label="القطع التالية" onClick={() => slide(true)}><ChevronLeft /></button>
+        <button className="icon-btn border border-border/50" aria-label={(paused ? "تشغيل" : "إيقاف") + " حركة المنتجات"} onClick={() => setPaused(!paused)}>{paused ? <Play /> : <Pause />}</button>
       </div></div>
       <div className="carousel-viewport" ref={viewport} onTouchStart={() => setPaused(true)} aria-label="قطع لوبي"><div className="carousel">{rows.map(product => <ProductCard key={product.id} product={product} saved={favorites.includes(product.id)} onFavorite={favorite} onDetails={setDetails} />)}</div></div>
       <div className="carousel-footer" aria-hidden="true"><i /><i /><i /></div><p className="demo-note center">تشكيلة وأسعار توضيحية لتجربة الموقع.</p>
