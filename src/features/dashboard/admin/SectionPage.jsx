@@ -8,7 +8,7 @@ import SettingsPage from "../features/settings/pages/SettingsPage";
 import { ServicesPage } from "../features/services/pages/ServicesPage";
 
 const OrdersPage = lazy(() =>
-  import("@/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
+  import("@/features/dashboard/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
     default: OrdersPage,
   })),
 );

@@ -1,4 +1,4 @@
-import { CustomerSaleRequests } from "@/features/orders/components/CustomerSaleRequests";
+import { CustomerSaleRequests } from "@/features/dashboard/features/orders/components/CustomerSaleRequests";
 import { motion } from "motion/react";
 import { Link } from "react-router";
 import { getRoleLabel } from "@/features/auth/authRoles.js";

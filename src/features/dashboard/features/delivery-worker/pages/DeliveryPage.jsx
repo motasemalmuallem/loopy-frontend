@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle,
@@ -40,11 +40,11 @@ import {
   listDeliveryTasks,
   saleDeliveryLabels,
   startDeliveryTask,
-} from "@/features/orders/orders-api";
+} from "@/features/dashboard/features/orders/orders-api";
 import {
   SaleReviewDialog,
   SaleWorkflowDetails,
-} from "@/features/orders/components/SaleReviewDialog";
+} from "@/features/dashboard/features/orders/components/SaleReviewDialog";
 
 const statuses = {
   pending: ["قيد الانتظار", Clock, "warning"],

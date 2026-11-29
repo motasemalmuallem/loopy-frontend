@@ -1,4 +1,4 @@
-import { listOrders, listOrderProducts } from "@/features/orders/orders-api";
+import { listOrders, listOrderProducts } from "@/features/dashboard/features/orders/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/admin/admin-api";
 import { requireAdmin } from "@/features/dashboard/admin/session";
 

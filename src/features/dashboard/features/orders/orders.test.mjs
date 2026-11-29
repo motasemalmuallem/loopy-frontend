@@ -32,7 +32,7 @@ before(async () => {
   session = await server.ssrLoadModule(
     "/src/features/dashboard/admin/session.js",
   );
-  api = await server.ssrLoadModule("/src/features/orders/orders-api.js");
+  api = await server.ssrLoadModule("/src/features/dashboard/features/orders/orders-api.js");
 });
 
 after(async () => {
@@ -312,7 +312,7 @@ test("malformed persisted listings fail explicitly and are not overwritten", asy
 
 test("zod order schema reports invalid customer and item fields in Arabic", async () => {
   const schema = await server.ssrLoadModule(
-    "/src/features/orders/orders-schema.js",
+    "/src/features/dashboard/features/orders/orders-schema.js",
   );
   const products = await api.listOrderProducts();
   const result = schema.createOrderSchema(products).safeParse({

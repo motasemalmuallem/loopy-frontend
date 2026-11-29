@@ -3,7 +3,7 @@ import { productFixtureImages } from "./product-fixture-images";
 import {
   publishedSaleProducts,
   soldProductUnits,
-} from "@/features/orders/orders-api";
+} from "@/features/dashboard/features/orders/orders-api";
 import { requiresProductApproval } from "../settings/api/settings";
 import { adminData } from "@/shared/mocks/admin-data";
 import {
