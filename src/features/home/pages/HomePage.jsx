@@ -1,3 +1,4 @@
+import ProductsPage from "../sections/products/ProductsPage";
 import { AccountHeader } from "../sections/account-header/AccountHeader";
 import { HeroSection } from "../sections/hero/HeroSection";
 import { RentalCatalogSection } from "../sections/rental-catalog/RentalCatalogSection";
@@ -10,6 +11,7 @@ export default function HomePage() {
     <main className="min-h-screen bg-background text-foreground">
       <AccountHeader />
       <HeroSection />
+      <ProductsPage />
       <SaleRequestsSection />
       <RentalCatalogSection />
     </main>
