@@ -62,7 +62,7 @@ export function Navbar({ productsHref, sellHref }) {
     >
       <header
         dir="rtl"
-        className="relative z-20 border-b border-primary/15 bg-background text-foreground"
+        className="sticky top-0 z-20 border-b border-primary/15 bg-background text-foreground"
       >
         <div className="mx-auto flex min-h-16 w-[94%] items-center justify-between gap-3 lg:min-h-24 lg:w-4/5 lg:max-w-[94rem] lg:gap-6">
           <Link

@@ -21,7 +21,7 @@ function SaleRequestBanner({ children }) {
           <div>
             <h2
               id="sale-request-title"
-              className="mb-1 text-2xl font-bold md:text-[27px]"
+              className="mb-1 scroll-mt-20 text-2xl font-bold md:text-[27px] lg:scroll-mt-28"
             >
               عندك قطع صغرت عليهن؟
             </h2>
