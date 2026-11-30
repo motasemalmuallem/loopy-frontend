@@ -3,6 +3,7 @@ import { Footer } from "@/layouts/footer/Footer";
 import ProductsPage from "../sections/products/ProductsPage";
 import { HeroSection } from "../sections/hero/HeroSection";
 import { HeroBenefits } from "../sections/hero/HeroBenefits";
+import { BoxOfferSection } from "../sections/boxes/BoxOfferSection";
 import { RentalRequestBanner } from "../sections/rental-catalog/RentalRequestBanner";
 import { SaleRequestsSection } from "../sections/sale-request/SaleRequestsSection";
 import { WhyLoopySection } from "../sections/whyLoopy/WhyLoopySection";
@@ -19,8 +20,9 @@ export default function HomePage() {
         <ProductsPage />
         <RentalRequestBanner />
         <TestimonialsSection />
-        <SaleRequestsSection />
         <WhyLoopySection />
+        <SaleRequestsSection />
+        <BoxOfferSection />
       </main>
       <Footer />
     </>
