@@ -15,7 +15,7 @@ export function TestimonialsSection() {
         aria-hidden="true"
         viewBox="0 0 1200 320"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 -z-10 size-full fill-loopie-blue-100/40"
+        className="pointer-events-none absolute inset-0 -z-10 size-full fill-muted"
       >
         <path d="M0 35 C55 5 88 53 155 40 S220 12 275 27 S365 58 430 36 S535 15 600 30 S690 49 755 31 S850 17 910 33 S980 55 1035 35 S1140 8 1200 34 V294 C1140 315 1090 282 1030 292 S940 314 880 296 S785 277 720 296 S630 316 565 296 S470 275 405 291 S320 309 255 294 S170 283 110 299 S42 311 0 294 Z" />
       </svg>

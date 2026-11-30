@@ -2,7 +2,7 @@ import { boxOfferText } from "../data/box-offer";
 
 export function BoxPrice({ price, oldPrice }) {
   return (
-    <div className="flex flex-wrap items-baseline gap-x-4">
+    <div className="flex flex-wrap items-baseline gap-x-4 max-sm:justify-center">
       <strong className="text-2xl font-medium lg:text-3xl">
         <bdi>{price}</bdi> {boxOfferText.points}
       </strong>

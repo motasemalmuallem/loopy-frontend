@@ -6,7 +6,7 @@ import { BoxPrice } from "./BoxPrice";
 import { CountdownTimer } from "./CountdownTimer";
 
 const actionClass =
-  "inline-flex min-h-11 w-fit items-center justify-center rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:w-full";
+  "inline-flex min-h-11 w-fit items-center justify-center rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:justify-self-center";
 
 export function BoxOfferCard({ offer }) {
   return (
@@ -14,8 +14,10 @@ export function BoxOfferCard({ offer }) {
       <div
         aria-hidden="true"
         style={{ maskImage: `url("${backdrop}")` }}
-        className="pointer-events-none absolute inset-0 -z-10 bg-loopie-gold-100/40 mask-size-[100%_100%] mask-no-repeat"
-      />
+        className="pointer-events-none absolute inset-0 -z-10 bg-background mask-size-[100%_100%] mask-no-repeat"
+      >
+        <div className="size-full bg-loopie-gold-100/40" />
+      </div>
       <header className="mb-5 grid min-w-0 justify-items-center gap-2 text-center">
         <img
           src={teddy}

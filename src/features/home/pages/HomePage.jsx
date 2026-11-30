@@ -19,10 +19,10 @@ export default function HomePage() {
         <HeroBenefits />
         <ProductsPage />
         <RentalRequestBanner />
-        <TestimonialsSection />
         <WhyLoopySection />
-        <SaleRequestsSection />
+        <TestimonialsSection />
         <BoxOfferSection />
+        <SaleRequestsSection />
       </main>
       <Footer />
     </>

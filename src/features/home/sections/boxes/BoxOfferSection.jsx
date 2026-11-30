@@ -10,17 +10,19 @@ export function BoxOfferSection({ offer }) {
   if (!currentOffer?.title) return null;
 
   return (
-    <SectionContainer
+    <section
       dir="rtl"
       aria-labelledby="boxes-title"
       className="relative isolate overflow-hidden py-8 font-sans sm:py-12"
     >
       <BackgroundDecor />
 
-      <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:gap-5">
-        <BoxOfferCard offer={currentOffer} />
-        <BoxOfferPhoto discountPercent={currentOffer.discountPercent} />
-      </div>
-    </SectionContainer>
+      <SectionContainer as="div" className="relative z-0">
+        <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:gap-5">
+          <BoxOfferCard offer={currentOffer} />
+          <BoxOfferPhoto discountPercent={currentOffer.discountPercent} />
+        </div>
+      </SectionContainer>
+    </section>
   );
 }
