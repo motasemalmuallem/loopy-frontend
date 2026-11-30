@@ -5,16 +5,17 @@ import { create } from "zustand";
 /** @typedef {{id:string, role:Role, name:string, email:string, createdAt:string, sellerProfile:string|null}} Account */
 export const mockEnabled =
   import.meta.env.DEV || import.meta.env.VITE_ADMIN_MOCK === "true";
+const demoAdmin = {
+  id: "admin-demo",
+  role: /** @type {const} */ ("admin"),
+  name: "إدارة لوبي",
+  email: "admin@example.com",
+  createdAt: "2026-11-14T09:00:00Z",
+  sellerProfile: null,
+};
 /** @type {Account[]} */
 export const demoAccounts = [
-  {
-    id: "admin-demo",
-    role: "admin",
-    name: "إدارة لوبي",
-    email: "admin@example.com",
-    createdAt: "2026-11-14T09:00:00Z",
-    sellerProfile: null,
-  },
+  demoAdmin,
   {
     id: "user-1",
     role: "user",
@@ -68,6 +69,19 @@ export function enterDemo(id) {
   if (!account) throw Error("حساب غير معروف");
   sessionStorage.setItem(key, id);
   useSession.setState({ account });
+}
+export function signInDemoAdmin(email, password, client) {
+  if (!mockEnabled || email.toLowerCase() !== demoAdmin.email) return false;
+  if (password !== "LoopieDemo2026!") {
+    throw new Error("كلمة مرور الحساب التجريبي غير صحيحة.");
+  }
+  if (useAuthStore.getState().accessToken) {
+    throw new Error("سجّل خروجك من حسابك الحالي لتجربة حساب الإدارة.");
+  }
+  client.removeQueries({ queryKey: ["admin"] });
+  client.removeQueries({ queryKey: ["delivery-tasks"] });
+  enterDemo(demoAdmin.id);
+  return true;
 }
 export function logout(client) {
   client.removeQueries({ queryKey: ["admin"] });

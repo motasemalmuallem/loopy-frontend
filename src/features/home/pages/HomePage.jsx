@@ -1,4 +1,6 @@
 import { Navbar } from "@/layouts/navbar/Navbar";
+import { useEffect } from "react";
+import { useLocation } from "react-router";
 import { Footer } from "@/layouts/footer/Footer";
 import ProductsPage from "../sections/products/ProductsPage";
 import { HeroSection } from "../sections/hero/HeroSection";
@@ -12,9 +14,15 @@ import { TestimonialsSection } from "../sections/testimonials/TestimonialsSectio
 import "@/shared/styles/home.css";
 
 export default function HomePage() {
+  const { hash, key } = useLocation();
+
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, key]);
+
   return (
     <>
-      <Navbar productsHref="#products" sellHref="#sale-request-title" />
+      <Navbar sellHref="#sale-request-title" />
       <main className="min-h-screen bg-background text-foreground">
         <HeroSection />
         <HeroBenefits />

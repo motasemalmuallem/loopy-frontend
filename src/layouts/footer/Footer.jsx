@@ -45,21 +45,21 @@ export function Footer() {
               <br />
               اختيارات حلوة لصغيرك، وألطف على بكرا.
             </p>
-            <a
-              href="#products"
+            <Link
+              to="/products"
               className="mt-4 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
             >
               بلّش الحكاية
-            </a>
+            </Link>
           </div>
 
           <nav aria-label="اكتشف لوبي">
             <h2 className="mb-5 font-bold">اكتشف لوبي</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li>
-                <a href="#products" className="hover:text-primary">
+                <Link to="/products" className="hover:text-primary">
                   منتجاتنا
-                </a>
+                </Link>
               </li>
               <li>
                 <span role="link" aria-disabled="true">
@@ -67,14 +67,14 @@ export function Footer() {
                 </span>
               </li>
               <li>
-                <a href="#request-piece" className="hover:text-primary">
+                <Link to="/#request-piece" className="hover:text-primary">
                   اطلب قطعة
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="#sale-request-title" className="hover:text-primary">
+                <Link to="/#sale-request-title" className="hover:text-primary">
                   اعرض قطعتك
-                </a>
+                </Link>
               </li>
             </ul>
           </nav>

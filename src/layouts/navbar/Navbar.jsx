@@ -3,6 +3,7 @@ import { Collapsible } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useAuthStore } from "@/features/auth/authStore";
+import { mockEnabled } from "@/features/dashboard/session";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 
@@ -10,6 +11,14 @@ const iconButton =
   "grid size-9 shrink-0 place-items-center rounded-full border border-primary/20 lg:size-12 [&>svg]:size-[1.125rem] lg:[&>svg]:size-[1.375rem]";
 
 function NavbarLink({ href, children, className, onClick }) {
+  if (href?.startsWith("/")) {
+    return (
+      <Link to={href} className={className} onClick={onClick}>
+        {children}
+      </Link>
+    );
+  }
+
   return href ? (
     <a className={className} href={href} onClick={onClick}>
       {children}
@@ -21,7 +30,7 @@ function NavbarLink({ href, children, className, onClick }) {
   );
 }
 
-export function Navbar({ productsHref, sellHref }) {
+export function Navbar({ sellHref }) {
   const [open, setOpen] = useState(false);
   const menuButton = useRef(null);
   const menuLinks = useRef(null);
@@ -64,7 +73,7 @@ export function Navbar({ productsHref, sellHref }) {
         dir="rtl"
         className="sticky top-0 z-20 border-b border-primary/15 bg-background text-foreground"
       >
-        <div className="mx-auto flex min-h-16 w-[94%] items-center justify-between gap-3 lg:min-h-24 lg:w-4/5 lg:max-w-[94rem] lg:gap-6">
+        <div className="mx-auto flex min-h-16 w-[94%] items-center justify-between gap-2 min-[360px]:gap-3 lg:min-h-24 lg:w-4/5 lg:max-w-[94rem] lg:gap-6">
           <Link
             to="/"
             onClick={closeMenu}
@@ -89,9 +98,13 @@ export function Navbar({ productsHref, sellHref }) {
               >
                 الرئيسية
               </NavLink>
-              <NavbarLink href={productsHref} onClick={closeMenu}>
+              <NavLink
+                to="/products"
+                onClick={closeMenu}
+                className="aria-[current=page]:text-primary"
+              >
                 منتجاتنا
-              </NavbarLink>
+              </NavLink>
               <NavbarLink>قصّتنا</NavbarLink>
               <NavbarLink>تواصل معنا</NavbarLink>
               <NavbarLink
@@ -112,7 +125,7 @@ export function Navbar({ productsHref, sellHref }) {
               اعرض قطعتك
             </NavbarLink>
             <button
-              className={iconButton}
+              className={iconButton + " max-[360px]:hidden"}
               type="button"
               aria-label="البحث"
               disabled
@@ -126,6 +139,15 @@ export function Navbar({ productsHref, sellHref }) {
             >
               <UserRound aria-hidden="true" />
             </Link>
+            {mockEnabled && (
+              <Link
+                to="/sign-in"
+                onClick={closeMenu}
+                className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-primary px-2.5 text-xs font-bold whitespace-nowrap text-primary-foreground hover:bg-primary/90 lg:min-h-12 lg:px-4 lg:text-sm"
+              >
+                دخول تجريبي
+              </Link>
+            )}
             <Collapsible.Trigger
               ref={menuButton}
               aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}

@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
@@ -6,6 +7,8 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { signIn } from "@/features/auth/authApi.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
+import { signInDemoAdmin } from "@/features/dashboard/session";
+import { dashboardPath } from "@/features/dashboard/dashboard-sections";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -20,6 +23,7 @@ import {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [formError, setFormError] = useState("");
@@ -40,13 +44,21 @@ export default function LoginPage() {
   async function submitLogin(values) {
     setFormError("");
     const identifierType = getIdentifierType(values.identifier);
+    const identifier = normalizeIdentifier(values.identifier, identifierType);
 
     try {
-      await signIn(
-        normalizeIdentifier(values.identifier, identifierType),
-        values.password,
-        identifierType,
-      );
+      if (signInDemoAdmin(identifier, values.password, queryClient)) {
+        setSessionError(null);
+        navigate(dashboardPath, { replace: true });
+        return;
+      }
+    } catch (error) {
+      setFormError(error.message);
+      return;
+    }
+
+    try {
+      await signIn(identifier, values.password, identifierType);
       setSessionError(null);
       const intendedPath = location.state?.from?.pathname;
       navigate(

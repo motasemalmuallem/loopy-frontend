@@ -10,6 +10,7 @@ import VerifyOtpPage from "@/features/auth/pages/VerifyOtpPage.jsx";
 import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
+import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
 import {
   dashboardPath,
   dashboardSections,
@@ -92,6 +93,7 @@ export default function AppRoutes() {
     <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/products" element={<ProductsPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/sign-in" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

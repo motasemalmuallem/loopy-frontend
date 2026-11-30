@@ -4,6 +4,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { toast } from "sonner";
+import { Link } from "react-router";
 import { ProductCard } from "./components/ProductCard";
 import { products, categories } from "./data/products";
 import "./styles/products.css";
@@ -87,9 +88,9 @@ export default function ProductsPage() {
             <h2>قطع حلوة… ناطرة صغيرك</h2>
             <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
           </div>
-          <a className="text-link" href="#products">
+          <Link className="text-link" to="/products">
             كل المنتجات
-          </a>
+          </Link>
         </div>
         <div className="products-toolbar">
           <div className="filters">
