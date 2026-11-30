@@ -4,6 +4,7 @@ import ProductsPage from "../sections/products/ProductsPage";
 import { HeroSection } from "../sections/hero/HeroSection";
 import { HeroBenefits } from "../sections/hero/HeroBenefits";
 import { BoxOfferSection } from "../sections/boxes/BoxOfferSection";
+import { EnvironmentSection } from "../sections/environment/EnvironmentSection";
 import { RentalRequestBanner } from "../sections/rental-catalog/RentalRequestBanner";
 import { SaleRequestsSection } from "../sections/sale-request/SaleRequestsSection";
 import { WhyLoopySection } from "../sections/whyLoopy/WhyLoopySection";
@@ -23,6 +24,7 @@ export default function HomePage() {
         <TestimonialsSection />
         <BoxOfferSection />
         <SaleRequestsSection />
+        <EnvironmentSection />
       </main>
       <Footer />
     </>
