@@ -5,6 +5,8 @@ import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 import AdminPage from "@/features/auth/pages/AdminPage.jsx";
 import ProfilePage from "@/features/auth/pages/ProfilePage.jsx";
 import RegisterPage from "@/features/auth/pages/RegisterPage.jsx";
+import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage.jsx";
+import VerifyOtpPage from "@/features/auth/pages/VerifyOtpPage.jsx";
 import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
@@ -93,6 +95,8 @@ export default function AppRoutes() {
         <Route path="/login" element={<Login />} />
         <Route path="/sign-in" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/verify-otp" element={<VerifyOtpPage />} />
         <Route
           path="/account"
           element={
