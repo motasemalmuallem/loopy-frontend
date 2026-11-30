@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Store } from "lucide-react";
+import { PackageCheck, Store } from "lucide-react";
 import logo from "@/assets/images/admin/loopie-logo-blue.png";
 import { dashboardSections } from "../dashboard-sections";
 import {
@@ -9,31 +9,46 @@ import {
   SidebarHeader,
 } from "../ui/sidebar";
 import { NavMain } from "./nav-main";
-export function AppSidebar({ side = "right", ...props }) {
+export function AppSidebar({ side = "right", worker = false, ...props }) {
   return (
     <Sidebar side={side} {...props}>
       <SidebarHeader className="border-b p-4">
         <Link
-          to="/admin"
-          aria-label="لوبي، لوحة الإدارة"
+          to={worker ? "/delivery" : "/admin"}
+          aria-label={worker ? "لوبي، مهام التوصيل" : "لوبي، لوحة الإدارة"}
           className="flex items-center gap-3"
         >
           <img src={logo} alt="لوبي" className="h-9 w-20 object-contain" />
-          <span className="border-s ps-3 text-caption">لوحة الإدارة</span>
+          <span className="border-s ps-3 text-caption">
+            {worker ? "التوصيل" : "لوحة الإدارة"}
+          </span>
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={dashboardSections} />
+        {worker ? (
+          <Link
+            to="/delivery"
+            aria-current="page"
+            className="flex items-center gap-2 p-4 text-label text-primary"
+          >
+            <PackageCheck size={18} />
+            مهامي
+          </Link>
+        ) : (
+          <NavMain items={dashboardSections} />
+        )}
       </SidebarContent>
-      <SidebarFooter className="border-t p-4">
-        <Link
-          className="flex min-h-10 items-center gap-2 text-label text-primary"
-          to="/"
-        >
-          <Store size={18} />
-          العودة إلى المتجر
-        </Link>
-      </SidebarFooter>
+      {!worker && (
+        <SidebarFooter className="border-t p-4">
+          <Link
+            className="flex min-h-10 items-center gap-2 text-label text-primary"
+            to="/"
+          >
+            <Store size={18} />
+            العودة إلى المتجر
+          </Link>
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }

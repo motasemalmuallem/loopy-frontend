@@ -1,5 +1,5 @@
 import { ShieldCheck, Store, Users } from "lucide-react";
-import { number } from "../../admin/admin-api";
+import { number } from "@/features/dashboard/api/admin-api";
 import { SummaryMetrics } from "../../ui/summary-metrics";
 
 export function UsersSummary({ summary }) {
@@ -19,7 +19,7 @@ export function UsersSummary({ summary }) {
           icon: ShieldCheck,
         },
         {
-          label: "حسابات لديها ملف بائع",
+          label: "حسابات باعت قطعاً",
           value: number(summary.sellers),
           icon: Store,
           tone: "success",

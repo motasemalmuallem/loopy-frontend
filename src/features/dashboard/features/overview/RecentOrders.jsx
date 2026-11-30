@@ -1,6 +1,6 @@
 import { useSearchParams } from "react-router";
-import { number } from "../../admin/admin-api";
-import { RecordTable } from "../../admin/Records";
+import { number } from "@/features/dashboard/api/admin-api";
+import { RecordTable } from "@/features/dashboard/components/Records";
 import {
   RecordClearFilters,
   RecordListFooter,

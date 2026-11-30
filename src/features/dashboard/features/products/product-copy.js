@@ -1,4 +1,4 @@
-﻿import { stockStatus } from "./product-rules";
+import { stockStatus } from "./product-rules";
 
 const copy = {
   exportCsv: "تصدير النتائج CSV",
@@ -21,9 +21,8 @@ const copy = {
   published: "منشور",
   unpublished: "غير منشور",
   publishedStat: "المنتجات المنشورة",
-  pending: "بانتظار المراجعة",
-  rejected: "مرفوض",
-  hidden: "مخفي",
+  sold: "مباع",
+  rented: "مؤجر",
   archived: "مؤرشف",
   out: "نفد المخزون",
   low: "مخزون منخفض",
@@ -41,7 +40,7 @@ const copy = {
   condition: "حالة القطعة",
   new: "جديد",
   used: "مستعمل",
-  status: "حالة النشر",
+  status: "الحالة",
   availability: "التوفر",
   age: "العمر (بالأشهر)",
   height: "الطول (سم)",
@@ -78,14 +77,10 @@ const copy = {
   actions: "الإجراءات",
   view: "عرض التفاصيل",
   edit: "تعديل المنتج",
-  stockAction: "تحديث المخزون",
-  approve: "موافقة ونشر",
-  reject: "رفض",
   hide: "إخفاء",
   publish: "إعادة النشر",
   archive: "أرشفة",
   restore: "استعادة للمراجعة",
-  reason: "سبب الرفض",
   confirm: "تأكيد",
   confirmChange: "هل تريد تطبيق التغيير على هذا العرض؟",
   confirmArchive: "هل تريد أرشفة هذا العرض مع حفظ سجل طلباته؟",
@@ -103,20 +98,24 @@ const copy = {
   noResults: "لا توجد منتجات مطابقة للفلاتر.",
 };
 export const productText = (key) => copy[key];
-export function productValues(product, sellers) {
+const rangeValue = (min, max) =>
+  min == null || max == null ? null : min + "–" + max;
+export function productValues(product, sellers = []) {
   return {
     id: product.id,
     sellerId:
-      sellers.find((s) => s.id === product.sellerId)?.name ?? product.sellerId,
+      sellers.find((s) => s.id === product.sellerId)?.name ??
+      product.sellerName ??
+      product.sellerId,
     condition: productText(product.condition),
-    age: product.minAge + "–" + product.maxAge,
-    height: product.minHeight + "–" + product.maxHeight,
+    age: rangeValue(product.minAge, product.maxAge),
+    height: rangeValue(product.minHeight, product.maxHeight),
     price: product.price,
-    stock: product.stock,
+    stock: product.availableStock ?? product.stock,
     status: product.status,
     availability: stockStatus(product),
-    date: productDate(product.createdAt),
-    updated: productDate(product.updatedAt),
+    date: product.createdAt ? productDate(product.createdAt) : null,
+    updated: product.updatedAt ? productDate(product.updatedAt) : null,
   };
 }
 

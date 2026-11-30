@@ -1,13 +1,11 @@
-import { listOrders } from "@/features/orders/orders-api";
-import { operationRows, asOf } from "@/features/dashboard/admin/admin-api";
-import { reviewProducts } from "@/features/dashboard/features/products/products-service";
-import { requireAdmin } from "@/features/dashboard/admin/session";
+import { listOrders, listOrderProducts } from "@/features/dashboard/features/orders/orders-api";
+import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
+import { requireAdmin } from "@/features/dashboard/session";
 
-/** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href:string}} Task */
+/** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href?:string}} Task */
 const operations = [
   ["boxes", "تسليم صندوق"],
   ["exchanges", "تبديل مقاس"],
-  ["trades", "مراجعة تقييم ملابس"],
 ];
 
 export function readIds(accountId) {
@@ -43,15 +41,24 @@ export async function listTasks() {
         timestamp: order.createdAt,
         href: "/admin/orders?" + new URLSearchParams({ q: order.id }),
       })),
-    ...reviewProducts().map((p) => ({
-      id: "products:" + p.id,
-      title: p.name,
-      reference: p.id,
-      type: "مراجعة منتج",
-      completed: p.status !== "pending",
-      timestamp: p.createdAt,
-      href: "/admin/products?" + new URLSearchParams({ q: p.id }),
-    })),
+    ...(await listOrderProducts())
+      .filter(
+        (listing) =>
+          listing.status === "pending_review" ||
+          (listing.status === "awaiting_receipt" && !listing.task),
+      )
+      .map((listing) => ({
+        id: "sale:" + listing.status + ":" + listing.id,
+        title: listing.name,
+        reference: listing.id,
+        type:
+          listing.status === "pending_review"
+            ? "مراجعة عرض للبيع"
+            : "تعيين عامل توصيل",
+        completed: false,
+        timestamp: listing.createdAt,
+        href: "/admin/orders",
+      })),
     ...operations.flatMap(([key, type]) =>
       operationRows(key).map((row) => ({
         id: key + ":" + row.id,
@@ -60,7 +67,6 @@ export async function listTasks() {
         type,
         completed: !row.attention,
         timestamp: row.dateKey ?? "",
-        href: "/admin/services?" + new URLSearchParams({ tab: key, q: row.id }),
       })),
     ),
   ].sort((a, b) => b.timestamp.localeCompare(a.timestamp));

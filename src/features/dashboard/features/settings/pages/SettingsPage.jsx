@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Settings, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
@@ -18,22 +18,32 @@ import {
 } from "../../../ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
 import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
-import { QueryState } from "../../../admin/Records";
+import { QueryState } from "@/features/dashboard/components/Records";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { loadSettings, saveSettings, validSection } from "../api/settings";
+import { PointsSettings } from "../components/PointsSettings";
 import { SettingsCatalog } from "../components/SettingsCatalog";
 
 const sections = {
   general: "عام",
   marketplace: "السوق",
   sizes: "المقاسات",
-  family: "خدمات العائلة",
   delivery: "التوصيل",
   points: "النقاط",
 };
 const queryKey = ["admin", "system-settings"];
 
-function SectionForm({ section, value, sizes, onChange, dir }) {
+function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
+  if (section === "points") {
+    return (
+      <PointsSettings
+        value={value}
+        onChange={onChange}
+        dir={dir}
+        disabled={disabled}
+      />
+    );
+  }
   if (section === "general") {
     return (
       <div className="grid gap-4 sm:grid-cols-2">
@@ -185,47 +195,36 @@ export default function SettingsPage() {
               value={section}
               className="min-w-0 space-y-5 pt-4"
             >
-              {section === "points" ? (
-                <p className="text-muted-foreground">
-                  إعدادات النقاط للعرض فقط إلى حين اعتماد السياسات المالية وعقد
-                  الواجهة الخلفية.
-                </p>
-              ) : (
-                <>
-                  <fieldset
-                    disabled={mutation.isPending}
-                    className="min-w-0 space-y-5"
-                  >
-                    <SectionForm
-                      section={section}
-                      value={value}
-                      sizes={query.data.sizes}
-                      onChange={(value) => setDraft({ section, value })}
-                      dir={dir}
-                    />
-                  </fieldset>
-                  <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                    <Button
-                      icon={Save}
-                      loading={mutation.isPending}
-                      disabled={!dirty || !valid}
-                      onClick={() => mutation.mutate({ section, value })}
-                    >
-                      حفظ التغييرات
-                    </Button>
-                    {dirty && (
-                      <p
-                        role="status"
-                        className="text-sm text-muted-foreground"
-                      >
-                        {valid
-                          ? "لديك تغييرات غير محفوظة."
-                          : "صحّح القيم غير الصالحة قبل الحفظ."}
-                      </p>
-                    )}
-                  </div>
-                </>
-              )}
+              <fieldset
+                disabled={mutation.isPending}
+                className="min-w-0 space-y-5"
+              >
+                <SectionForm
+                  section={section}
+                  value={value}
+                  sizes={query.data.sizes}
+                  onChange={(value) => setDraft({ section, value })}
+                  dir={dir}
+                  disabled={mutation.isPending}
+                />
+              </fieldset>
+              <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+                <Button
+                  icon={Save}
+                  loading={mutation.isPending}
+                  disabled={!dirty || !valid}
+                  onClick={() => mutation.mutate({ section, value })}
+                >
+                  حفظ التغييرات
+                </Button>
+                {dirty && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    {valid
+                      ? "لديك تغييرات غير محفوظة."
+                      : "صحّح القيم غير الصالحة قبل الحفظ."}
+                  </p>
+                )}
+              </div>
             </TabsContent>
           </Tabs>
         )}

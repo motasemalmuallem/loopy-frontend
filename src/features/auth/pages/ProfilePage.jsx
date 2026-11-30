@@ -1,3 +1,4 @@
+import "@/shared/styles/wordmark.css";
 import { LoaderCircle, RefreshCw, UserRound } from "lucide-react";
 import { Link } from "react-router";
 import { getRoleLabel } from "@/features/auth/authRoles.js";

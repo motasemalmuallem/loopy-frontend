@@ -1,4 +1,4 @@
-﻿import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "../../ui/button";
@@ -17,6 +17,7 @@ import { requiresProductApproval } from "../settings/api/settings";
 import {
   imageTypes,
   productSchema,
+  saleRequestProductSchema,
   transitions,
   validImage,
 } from "./product-rules";
@@ -63,22 +64,32 @@ const numeric = [
   "maxHeight",
 ];
 
-export default function ProductForm({ product, sellers, t, onClose, onSave }) {
-  const approvalRequired = !product && requiresProductApproval();
+export default function ProductForm({
+  product,
+  t,
+  onClose,
+  onSave,
+  requireApproval = false,
+}) {
+  const approvalRequired =
+    requireApproval || (!product && requiresProductApproval());
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(productSchema),
+    resolver: zodResolver(
+      requireApproval ? saleRequestProductSchema : productSchema,
+    ),
     defaultValues: product
       ? {
           ...product,
           publicationStatus:
-            product.status === "published" ? "published" : "unpublished",
+            !requireApproval && product.status === "published"
+              ? "published"
+              : "unpublished",
         }
       : {
-          sellerId: "",
           condition: "new",
           stock: 0,
           publicationStatus: approvalRequired ? "unpublished" : "published",
@@ -175,33 +186,37 @@ export default function ProductForm({ product, sellers, t, onClose, onSave }) {
             {field("name", Input)}
             {field("description", Textarea, {}, "descriptionField")}
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {field("sellerId", ProductSelect, {
-                options: [["", "—"], ...sellers.map((s) => [s.id, s.name])],
-              })}
               {field("condition", ProductSelect, {
                 options: ["new", "used"].map((key) => [key, t(key)]),
               })}
-              {field(
-                "publicationStatus",
-                ProductSelect,
-                {
-                  options: [
-                    [
-                      "published",
-                      t("published"),
-                      product
-                        ? product.status !== "published" &&
-                          !transitions.publish[product.status]
-                        : approvalRequired,
+              {!requireApproval &&
+                field(
+                  "publicationStatus",
+                  ProductSelect,
+                  {
+                    disabled:
+                      product &&
+                      ["sold", "rented", "archived"].includes(product.status),
+                    options: [
+                      [
+                        "published",
+                        t("published"),
+                        requireApproval ||
+                          (product
+                            ? product.status !== "published" &&
+                              !transitions.publish[product.status]
+                            : approvalRequired),
+                      ],
+                      ["unpublished", t("unpublished")],
                     ],
-                    ["unpublished", t("unpublished")],
-                  ],
-                },
-                "status",
-              )}
-              {numeric.map((key) =>
-                field(key, Input, { type: "number", step: "any" }),
-              )}
+                  },
+                  "status",
+                )}
+              {numeric
+                .filter((key) => !requireApproval || key !== "price")
+                .map((key) =>
+                  field(key, Input, { type: "number", step: "any" }),
+                )}
             </div>
             <ProductField
               label={t("images")}

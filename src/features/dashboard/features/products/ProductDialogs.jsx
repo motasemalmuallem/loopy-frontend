@@ -1,15 +1,6 @@
-﻿import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "../../ui/button";
 import { ConfirmationDialog } from "../../ui/confirmation-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from "../../ui/dialog";
-import { Input } from "../../ui/input";
 import {
   Sheet,
   SheetContent,
@@ -17,11 +8,8 @@ import {
   SheetHeader,
   SheetTitle,
 } from "../../ui/sheet";
-import { Textarea } from "../../ui/textarea";
-import { ProductField } from "./ProductForm";
 import { ProductBadge } from "./ProductsTable";
 import { productDate, productTimestamp, productValues } from "./product-copy";
-import { stockSchema } from "./product-rules";
 
 function ProductActivity({ activity, t }) {
   return (
@@ -48,12 +36,22 @@ function ProductActivity({ activity, t }) {
   );
 }
 
-export function ProductDetails({ product, query, sellers, t, onClose }) {
+export function ProductDetails({
+  product,
+  query,
+  sellers = [],
+  t,
+  onClose,
+  renderStatus,
+  showPrice = true,
+  children,
+  description = t("details"),
+}) {
   const fields = {
     ...productValues(product, sellers),
+    finalPoints: product.finalPoints,
     sellerProfile: sellers.find((s) => s.id === product.sellerId)
       ?.sellerProfile,
-    reason: product.reason,
   };
   return (
     <Sheet
@@ -70,11 +68,11 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
       >
         <SheetHeader className="pe-12">
           <SheetTitle>{product.name}</SheetTitle>
-          <SheetDescription>{t("details")}</SheetDescription>
+          <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
         <div className="grid gap-5 px-4 pb-6">
           <div className="grid grid-cols-2 gap-2">
-            {product.images.map((src, index) => (
+            {product.images?.map((src, index) => (
               <img
                 key={index}
                 src={src}
@@ -88,12 +86,19 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
           </p>
           <dl className="grid grid-cols-2 gap-3">
             {Object.entries(fields)
-              .filter(([, value]) => value != null)
+              .filter(
+                ([key, value]) =>
+                  value != null && (showPrice || key !== "price"),
+              )
               .map(([key, value]) => (
                 <div key={key} className="min-w-0">
-                  <dt className="text-sm text-muted-foreground">{t(key)}</dt>
+                  <dt className="text-sm text-muted-foreground">
+                    {key === "finalPoints" ? "النقاط النهائية للتقييم" : t(key)}
+                  </dt>
                   <dd className="wrap-anywhere">
-                    {["status", "availability"].includes(key) ? (
+                    {key === "status" && renderStatus ? (
+                      renderStatus(product)
+                    ) : ["status", "availability"].includes(key) ? (
                       <ProductBadge status={value} t={t} />
                     ) : key === "age" || key === "height" ? (
                       <bdi dir="ltr">{value}</bdi>
@@ -104,8 +109,9 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
                 </div>
               ))}
           </dl>
-          {query.isPending && <p role="status">{t("loading")}</p>}
-          {query.isError && (
+          {children}
+          {query?.isPending && <p role="status">{t("loading")}</p>}
+          {query?.isError && (
             <div role="alert">
               <p>{t("loadError")}</p>
               <Button variant="outline" onClick={() => query.refetch()}>
@@ -151,93 +157,19 @@ export function ProductDetails({ product, query, sellers, t, onClose }) {
 }
 
 export function ProductCommand({ action, product, t, onClose, onSave }) {
-  const stock = action === "stockAction";
-  const reject = action === "reject";
-  const [value, setValue] = useState(stock ? String(product.stock) : "");
-  const [invalid, setInvalid] = useState(false);
-  const [pending, setPending] = useState(false);
-  const confirm = async (event) => {
-    event?.preventDefault();
-    const parsed = stock ? Number(value) : value.trim();
-    if (!value.trim() || (stock && !stockSchema.safeParse(parsed).success))
-      return setInvalid(true);
-    setPending(true);
-    try {
-      await onSave({
-        id: product.id,
-        action: stock ? "stock" : action,
-        value: parsed,
-      });
-    } finally {
-      setPending(false);
-    }
-  };
-  if (!stock && !reject)
-    return (
-      <ConfirmationDialog
-        open
-        dir="rtl"
-        onOpenChange={(open) => {
-          if (!open) onClose();
-        }}
-        title={t(action)}
-        description={t(
-          action === "archive" ? "confirmArchive" : "confirmChange",
-        )}
-        cancelLabel={t("cancel")}
-        confirmLabel={t("confirm")}
-        variant={
-          ["archive", "hide"].includes(action) ? "destructive" : "default"
-        }
-        onConfirm={() => onSave({ id: product.id, action })}
-      />
-    );
-  const Component = stock ? Input : Textarea;
   return (
-    <Dialog
+    <ConfirmationDialog
       open
+      dir="rtl"
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) onClose();
       }}
-    >
-      <DialogContent dir="rtl" closeLabel={t("close")}>
-        <DialogTitle>{t(action)}</DialogTitle>
-        <DialogDescription>
-          {t("confirmChange")} <bdi>{product.id}</bdi>
-        </DialogDescription>
-        <form noValidate onSubmit={confirm} className="grid gap-4">
-          <ProductField
-            label={t(stock ? "stock" : "reason")}
-            error={invalid && t("invalid")}
-          >
-            {(props) => (
-              <Component
-                {...props}
-                {...(stock ? { type: "number", min: 0, step: 1 } : {})}
-                value={value}
-                disabled={pending}
-                onChange={(e) => {
-                  setValue(e.target.value);
-                  setInvalid(false);
-                }}
-              />
-            )}
-          </ProductField>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-            >
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={pending}>
-              {t("confirm")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+      title={t(action)}
+      description={t(action === "archive" ? "confirmArchive" : "confirmChange")}
+      cancelLabel={t("cancel")}
+      confirmLabel={t("confirm")}
+      variant={["archive", "hide"].includes(action) ? "destructive" : "default"}
+      onConfirm={() => onSave({ id: product.id, action })}
+    />
   );
 }

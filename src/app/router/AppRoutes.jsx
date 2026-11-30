@@ -1,3 +1,4 @@
+import { useSession } from "@/features/dashboard/session";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
@@ -13,17 +14,18 @@ import {
   dashboardPath,
   dashboardSections,
 } from "@/features/dashboard/dashboard-sections";
-import { Login, RequireAdmin } from "@/features/dashboard/admin/Access";
+import { Login, RequireAdmin } from "@/features/dashboard/guards/Access";
 import NotFoundPage from "./NotFoundPage.jsx";
 
 const DashboardLayout = lazy(
   () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
 );
 const SectionPage = lazy(
-  () => import("@/features/dashboard/admin/SectionPage.jsx"),
+  () => import("@/features/dashboard/pages/SectionPage.jsx"),
 );
 const Notifications = lazy(
-  () => import("@/features/dashboard/features/notifications/pages/NotificationsPage"),
+  () =>
+    import("@/features/dashboard/features/notifications/pages/NotificationsPage"),
 );
 const Products = lazy(
   () => import("@/features/dashboard/features/products/ProductsPage.jsx"),
@@ -54,6 +56,30 @@ function AdminAccess() {
     );
   }
   return <RequireAdmin />;
+}
+
+const DeliveryPage = lazy(
+  () =>
+    import("@/features/dashboard/features/delivery-worker/pages/DeliveryPage"),
+);
+
+function DeliveryAccess() {
+  const { pathname } = useLocation();
+  const account = useSession((state) => state.account);
+  const token = useAuthStore((state) => state.accessToken);
+  const restoring = useAuthStore((state) => state.isRestoring);
+  if (restoring) return <p role="status">جارٍ التحقق من الجلسة...</p>;
+  if (token)
+    return (
+      <AuthGuard roles={["delivery_worker"]}>
+        <Outlet />
+      </AuthGuard>
+    );
+  if (!account)
+    return <Navigate replace to="/login" state={{ returnTo: pathname }} />;
+  if (account.role !== "delivery_worker")
+    return <Navigate replace to={account.role === "admin" ? "/admin" : "/"} />;
+  return <Outlet />;
 }
 
 function LegacyDashboard() {
@@ -87,6 +113,11 @@ export default function AppRoutes() {
             </AuthGuard>
           }
         />
+        <Route element={<DeliveryAccess />}>
+          <Route path="/delivery" element={<DashboardLayout worker />}>
+            <Route index element={<DeliveryPage />} />
+          </Route>
+        </Route>
         <Route element={<AdminAccess />}>
           <Route path={dashboardPath} element={<DashboardLayout />}>
             {dashboardSections.map(({ path }) => (

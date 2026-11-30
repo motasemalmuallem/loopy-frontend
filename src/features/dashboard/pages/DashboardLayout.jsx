@@ -8,13 +8,14 @@ import {
   getDashboardDirection,
   getDashboardSectionUrl,
 } from "../dashboard-sections";
-export default function DashboardLayout() {
+export default function DashboardLayout({ worker = false }) {
   const dir = getDashboardDirection();
   const { pathname } = useLocation();
-  const title =
-    dashboardSections.find(
-      (s) => getDashboardSectionUrl(s.path) === pathname.replace(/\/$/, ""),
-    )?.title ?? (pathname.endsWith("inventory") ? "المخزون" : "الاشتراكات");
+  const title = worker
+    ? "مهام التوصيل"
+    : (dashboardSections.find(
+        (s) => getDashboardSectionUrl(s.path) === pathname.replace(/\/$/, ""),
+      )?.title ?? (pathname.endsWith("inventory") ? "المخزون" : "الاشتراكات"));
   const [dark, setDark] = useState(
     () => localStorage.getItem("loopie.admin.theme") === "dark",
   );
@@ -26,10 +27,16 @@ export default function DashboardLayout() {
       lang="ar"
       style={{ "--sidebar-width": "15rem" }}
     >
-      <AppSidebar side={dir === "rtl" ? "right" : "left"} dir={dir} lang="ar" />
+      <AppSidebar
+        worker={worker}
+        side={dir === "rtl" ? "right" : "left"}
+        dir={dir}
+        lang="ar"
+      />
       <SidebarInset className="min-w-0 bg-background">
         <SiteHeader
           title={title}
+          worker={worker}
           dark={dark}
           onTheme={() => {
             localStorage.setItem("loopie.admin.theme", dark ? "light" : "dark");

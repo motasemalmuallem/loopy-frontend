@@ -1,23 +1,31 @@
 import { tablePageSizes as pageSizes } from "../../ui/table-page-size.js";
 import { z } from "zod";
 
+export const productStatus = z.enum([
+  "published",
+  "unpublished",
+  "sold",
+  "rented",
+  "archived",
+]);
+/** @typedef {z.infer<typeof productStatus>} ProductStatus */
 export const transitions = {
-  approve: { pending: "published" },
-  reject: { pending: "rejected" },
-  hide: { published: "hidden" },
-  publish: { hidden: "published" },
+  hide: { published: "unpublished" },
+  publish: { unpublished: "published" },
   archive: {
-    pending: "archived",
     published: "archived",
-    rejected: "archived",
-    hidden: "archived",
+    unpublished: "archived",
+    sold: "archived",
+    rented: "archived",
   },
-  restore: { archived: "pending" },
+  restore: { archived: "unpublished" },
 };
-
-export const stockStatus = ({ stock, condition }) =>
-  stock === 0 ? "out" : condition === "new" && stock <= 2 ? "low" : "in";
-
+export const stockStatus = ({ stock, availableStock = stock, condition }) =>
+  availableStock === 0
+    ? "out"
+    : condition === "new" && availableStock <= 2
+      ? "low"
+      : "in";
 export const publicationStatus = (status) =>
   status === "published" ? "published" : "unpublished";
 
@@ -31,26 +39,31 @@ export const validImage = (file) =>
   imageTypes.includes(file.type) &&
   file.size > 0 &&
   file.size <= 5 * 1024 * 1024;
-export const stockSchema = z.number().int().nonnegative();
-export const productSchema = z
-  .object({
-    name: z.string().trim().min(1),
-    description: z.string().trim().min(1),
-    sellerId: z.string().min(1),
-    condition: z.enum(["new", "used"]),
-    publicationStatus: z.enum(["published", "unpublished"]).optional(),
-    price: z.number().positive(),
-    stock: stockSchema,
-    minAge: stockSchema,
-    maxAge: stockSchema,
-    minHeight: z.number().positive(),
-    maxHeight: z.number().positive(),
-  })
-  .refine((p) => p.maxAge >= p.minAge, { path: ["maxAge"], message: "range" })
-  .refine((p) => p.maxHeight >= p.minHeight, {
-    path: ["maxHeight"],
-    message: "range",
-  });
+const stockSchema = z.number().int().nonnegative();
+const productFields = z.object({
+  name: z.string().trim().min(1),
+  description: z.string().trim().min(1),
+  condition: z.enum(["new", "used"]),
+  publicationStatus: z.enum(["published", "unpublished"]).optional(),
+  price: z.number().positive(),
+  stock: stockSchema,
+  minAge: stockSchema,
+  maxAge: stockSchema,
+  minHeight: z.number().positive(),
+  maxHeight: z.number().positive(),
+});
+const withRanges = (schema) =>
+  schema
+    .refine((p) => p.maxAge >= p.minAge, { path: ["maxAge"], message: "range" })
+    .refine((p) => p.maxHeight >= p.minHeight, {
+      path: ["maxHeight"],
+      message: "range",
+    });
+
+export const productSchema = withRanges(productFields);
+export const saleRequestProductSchema = withRanges(
+  productFields.omit({ price: true, publicationStatus: true }),
+);
 
 export const ranges = ["age", "height", "price", "date"];
 export function normalizeNumericBound(value) {
@@ -105,10 +118,7 @@ export function matchingProducts(products, params) {
       ["sellerId", "condition"].every(
         (key) => !params.get(key) || params.get(key) === p[key],
       ) &&
-      (!statusFilter ||
-        (["published", "unpublished"].includes(statusFilter)
-          ? publicationStatus(p.status) === statusFilter
-          : p.status === statusFilter)) &&
+      (!statusFilter || p.status === statusFilter) &&
       (!params.get("availability") ||
         stockStatus(p) === params.get("availability")) &&
       bounds.every(([key, from, to]) => {
@@ -155,4 +165,13 @@ export function filterProducts(products, params) {
     page,
     pages,
   };
+}
+export function readProductImage(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(Error("image"));
+    reader.readAsDataURL(file);
+  });
 }

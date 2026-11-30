@@ -5,11 +5,10 @@ import {
   Shirt,
   ShoppingBag,
   Repeat2,
-  ClipboardCheck,
 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { Filter } from "@/features/dashboard/ui/select-filter";
-import { date } from "@/features/dashboard/admin/admin-api";
+import { date } from "@/features/dashboard/api/admin-api";
 import { Badge } from "@/features/dashboard/ui/badge";
 import { Button } from "@/features/dashboard/ui/button";
 import { EmptyState } from "@/features/dashboard/ui/empty-state";
@@ -37,7 +36,6 @@ const icons = {
   orders: ShoppingBag,
   boxes: Boxes,
   exchanges: Repeat2,
-  trades: ClipboardCheck,
 };
 
 export function NotificationRecords({ records, tasks = false, markRead }) {

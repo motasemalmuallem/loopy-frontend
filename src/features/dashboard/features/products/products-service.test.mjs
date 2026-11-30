@@ -20,7 +20,7 @@ test("individual moderation preserves order history and exports the filtered cat
   });
   t.after(() => server.close());
   const session = await server.ssrLoadModule(
-    "/src/features/dashboard/admin/session.js",
+    "/src/features/dashboard/session.js",
   );
   const api = await server.ssrLoadModule(
     "/src/features/dashboard/features/products/products-service.js",
@@ -35,9 +35,9 @@ test("individual moderation preserves order history and exports the filtered cat
   assert.equal(csv.charCodeAt(0), 0xfeff);
   assert.equal(csv.split("\r\n").length, catalog.total + 1);
   const filtered = api.exportProductsCsv(
-    "status=pending&sort=price-desc&page=2",
+    "status=unpublished&sort=price-desc&page=2",
   );
-  const expected = await api.listProducts("status=pending&sort=price-desc");
+  const expected = await api.listProducts("status=unpublished&sort=price-desc");
   assert.deepEqual(
     filtered
       .split("\r\n")
@@ -56,7 +56,7 @@ test("individual moderation preserves order history and exports the filtered cat
     retained: editable.images,
     files: [],
   });
-  assert.equal(unpublished.status, "hidden");
+  assert.equal(unpublished.status, "unpublished");
   const republished = await api.saveProduct({
     id: unpublished.id,
     values: {

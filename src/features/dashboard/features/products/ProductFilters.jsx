@@ -1,3 +1,4 @@
+import { productStatus } from "./product-rules";
 import { useEffect, useState } from "react";
 import { Button } from "../../ui/button";
 import {
@@ -51,7 +52,7 @@ export default function ProductFilters({
   const options = {
     sellerId: sellers.map((s) => [s.id, s.name]),
     condition: ["new", "used"],
-    status: ["published", "unpublished"],
+    status: productStatus.options,
     availability: ["in", "low", "out"],
   };
   const keys = [

@@ -1,5 +1,5 @@
 import { Eye, Package, ShoppingBag, Store, UserRound } from "lucide-react";
-import { number } from "../../admin/admin-api";
+import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../dashboard-sections";
 import { Badge } from "../../ui/badge";
 import {
@@ -16,6 +16,7 @@ import { SummaryMetrics } from "../../ui/summary-metrics";
 export function UserDetails({ row }) {
   const { fields, userProfile } = row;
   const admin = fields["الدور"] === "مسؤول";
+  const worker = fields["الدور"] === "عامل توصيل";
 
   return (
     <Dialog>
@@ -48,14 +49,18 @@ export function UserDetails({ row }) {
               الهاتف: fields["الهاتف"],
               المدينة: fields["المدينة"],
               الدور: fields["الدور"],
-              "ملف البائع": userProfile.seller ?? "لا يوجد ملف بائع",
+              "البريد الإلكتروني": fields["البريد الإلكتروني"],
+              "تاريخ الإنشاء": fields["تاريخ الإنشاء"],
+              البائع: fields["البائع"],
             }).map(([label, value]) => (
               <div key={label} className="min-w-0">
                 <dt className="text-caption text-muted-foreground">{label}</dt>
                 <dd className="mt-1 text-sm font-medium wrap-anywhere">
                   {label === "الدور" ? (
                     <Badge
-                      variant={admin ? "secondary" : "success"}
+                      variant={
+                        admin ? "secondary" : worker ? "warning" : "success"
+                      }
                       className={
                         admin ? "bg-primary/10 text-primary" : undefined
                       }
