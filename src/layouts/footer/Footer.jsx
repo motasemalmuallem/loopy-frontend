@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 import { SectionContainer } from "@/shared/components/SectionContainer";
+import compactFooterCloud from "./assets/footer-cloud-compact.svg";
+import footerCloud from "./assets/footer-cloud.svg";
 
 const socialIcons =
   "grid size-11 place-items-center rounded-full border border-primary/15 text-primary";
@@ -11,9 +13,20 @@ export function Footer() {
   return (
     <footer
       dir="rtl"
-      className="mt-12 rounded-t-[50%_1.5rem] bg-loopie-soft-blue"
+      className="relative isolate mx-auto mt-12 mb-6 max-w-screen-2xl"
     >
-      <SectionContainer as="div" className="pt-12">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 bg-loopie-soft-blue mask-(--footer-cloud-compact) mask-size-[100%_100%] mask-no-repeat lg:mask-(--footer-cloud)"
+        style={{
+          "--footer-cloud-compact": `url("${compactFooterCloud}")`,
+          "--footer-cloud": `url("${footerCloud}")`,
+        }}
+      />
+      <SectionContainer
+        as="div"
+        className="w-4/5 px-0 py-16 sm:px-0 lg:py-20"
+      >
         <div className="grid gap-8 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link
