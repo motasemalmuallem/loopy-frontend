@@ -22,7 +22,7 @@ export function normalizeIdentifier(identifier, identifierType) {
     : trimmedIdentifier;
 }
 
-const identifierSchema = z
+export const identifierSchema = z
   .string()
   .trim()
   .min(1, "يرجى إدخال البريد الإلكتروني أو رقم الهاتف المحمول.")
@@ -42,6 +42,11 @@ const requiredPasswordSchema = z
 export const loginSchema = z.object({
   identifier: identifierSchema,
   password: requiredPasswordSchema,
+  rememberMe: z.boolean().optional(),
+});
+
+export const recoverySchema = z.object({
+  identifier: identifierSchema,
 });
 
 export const registerSchema = z
@@ -58,6 +63,9 @@ export const registerSchema = z
       "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
     ),
     confirmPassword: z.string(),
+    acceptedTerms: z.boolean().refine(Boolean, {
+      message: "يرجى الموافقة على الشروط والأحكام وسياسة الخصوصية.",
+    }),
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ["confirmPassword"],

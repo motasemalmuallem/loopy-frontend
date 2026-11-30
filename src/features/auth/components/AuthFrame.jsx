@@ -1,49 +1,128 @@
-import { ShieldCheck } from "lucide-react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
+import loginAsideImage from "../auth-img/Gemini_Generated_Image_k775kok775kok775 1.png";
+import registerAsideImage from "../auth-img/Gemini_Generated_Image_ayrlfdayrlfdayrl 1 (1).png";
+import otpAsideImage from "../auth-img/Gemini_Generated_Image_dmwtlfdmwtlfdmwt 1.png";
+import recoveryAsideImage from "../auth-img/سيسيي 1.png";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
 
 export default function AuthFrame({ title, intro, children }) {
-  return (
-    <main className="auth-page">
-      <section className="auth-panel" aria-labelledby="auth-title">
-        <div className="auth-form-side">
-          <Link
-            className="auth-wordmark"
-            to="/"
-            aria-label="الصفحة الرئيسية — لوبي"
-          >
-            loopy<span>.</span>
-          </Link>
+  const location = useLocation();
+  const { pathname } = location;
+  const isRegister = pathname === "/register";
+  const isSignIn = pathname === "/sign-in";
+  const isRecovery = pathname === "/forgot-password";
+  const isRegisterExperience = isRegister || isRecovery;
+  const isOtp = pathname === "/verify-otp";
+  const asideTitle = isRecovery
+    ? "لا تقلق ! سنساعدك في استعادة حسابك"
+    : isOtp
+      ? ""
+      : isRegister
+        ? "مرحباً بك في لوبي !"
+        : "مع لوبي .. كل قطعة تحكي قصة";
+  const asideDescription =
+    pathname === "/sign-in" ? "ملابس بجودة عالية .. لفرحة تدوم أطول" : "";
 
-          <div className="auth-form-content">
-            <div className="auth-heading">
-              <p className="auth-eyebrow">حسابك</p>
-              <h1 id="auth-title">{title}</h1>
-              <p className="auth-intro">{intro}</p>
+  const headingBlock = !isRegister && (title || intro) && (
+    <div className="auth-heading">
+      {title && <h1 id="auth-title">{title}</h1>}
+      {intro && <p className="auth-intro">{intro}</p>}
+    </div>
+  );
+
+  const modeSwitchBlock = (
+    <nav
+      className={`auth-mode-switch${isOtp ? " auth-mode-switch-secondary" : ""}`}
+      aria-label="التنقل بين المصادقة"
+    >
+      <Link
+        className={!isRegister ? "is-active" : ""}
+        aria-current={!isRegister ? "page" : undefined}
+        to="/sign-in"
+        state={{ from: location.state?.from }}
+      >
+        تسجيل الدخول
+      </Link>
+      <Link
+        className={isRegister ? "is-active" : ""}
+        aria-current={isRegister ? "page" : undefined}
+        to="/register"
+        state={{ from: location.state?.from }}
+      >
+        إنشاء حساب جديد
+      </Link>
+    </nav>
+  );
+
+  return (
+    <main
+      className={`auth-page${isRegisterExperience ? " auth-register-page" : ""}${isRecovery ? " auth-forgot-password-page" : ""}${isRegister ? " auth-register-layout" : ""}${isSignIn ? " auth-login-layout" : ""}${isOtp ? " auth-otp-layout" : ""}`}
+      dir="rtl"
+    >
+      <section className="auth-panel" aria-labelledby="auth-title">
+        <div
+          className={`auth-form-shell${isRegister ? " auth-register-card" : ""}${isSignIn ? " auth-login-card" : ""}`}
+        >
+          <div className="auth-form-side">
+            <Link
+              className="auth-wordmark"
+              to="/"
+              aria-label="الصفحة الرئيسية — لوبي"
+            >
+              <span className="auth-wordmark-label">Loopie</span>
+            </Link>
+
+            {isRegister && (
+              <h1 className="auth-register-welcome" id="auth-title">
+                لنبدأ معاً رحلة مليئة بالمرح ♡
+              </h1>
+            )}
+
+            {isSignIn ? (
+              <>
+                {headingBlock}
+                {modeSwitchBlock}
+              </>
+            ) : (
+              modeSwitchBlock
+            )}
+
+            <div className="auth-form-content">
+              {!isSignIn && headingBlock}
+              {children}
+              <p className="auth-footnote">
+                تُرسل بياناتك بأمان إلى خدمة المصادقة.
+              </p>
             </div>
-            {children}
-            <p className="auth-footnote">
-              تُرسل بياناتك بأمان إلى خدمة المصادقة.
-            </p>
           </div>
         </div>
 
-        <aside className="auth-aside" aria-label="مزايا حساب لوبي">
-          <div className="auth-aside-mark" aria-hidden="true">
-            <ShieldCheck size={25} strokeWidth={1.8} />
+        <aside
+          className={`auth-aside${isOtp ? " auth-aside-otp" : ""}`}
+          aria-label="مزايا حساب لوبي"
+        >
+          <div className="auth-art" aria-hidden="true">
+            <span className="auth-art-cloud auth-art-cloud-one" />
+            <span className="auth-art-cloud auth-art-cloud-two" />
+            <img
+  className="auth-combined-aside-image"
+  src={
+    isOtp
+      ? otpAsideImage
+      : isRecovery
+        ? recoveryAsideImage
+        : isRegister
+          ? registerAsideImage
+          : loginAsideImage
+  }
+  alt=""
+/>
           </div>
-          <div>
-            <p className="auth-aside-kicker">مساحة أكبر لتنمو</p>
-            <h2>كل ما تحبّه عائلتك في مكان واحد.</h2>
-            <p className="auth-aside-copy">
-              اجمع اختيارات عائلتك وطلباتها وتأجيرها في مكان واحد.
-            </p>
+          <div className="auth-aside-copy">
+            <h2>{asideTitle}</h2>
+            <p>{asideDescription}</p>
           </div>
-          <div className="auth-aside-rule" />
-          <p className="auth-aside-caption">
-            اختيارات مميزة للعائلات في كل مراحل النمو.
-          </p>
         </aside>
       </section>
     </main>

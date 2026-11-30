@@ -1,4 +1,4 @@
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 import { useWatch } from "react-hook-form";
 
 export function IdentifierField({ control, register, error, onChange }) {
@@ -13,23 +13,24 @@ export function IdentifierField({ control, register, error, onChange }) {
 
   return (
     <div className="auth-field">
-      <label htmlFor="identifier">
-        البريد الإلكتروني أو رقم الهاتف المحمول
-      </label>
-      <input
-        id="identifier"
-        name="identifier"
-        type="text"
-        inputMode={inputMode}
-        dir="auto"
-        autoComplete={autoComplete}
-        autoCapitalize="none"
-        spellCheck="false"
-        placeholder="البريد الإلكتروني أو رقم الهاتف"
-        aria-invalid={Boolean(error)}
-        aria-describedby={error ? "identifier-error" : undefined}
-        {...register("identifier", { onChange })}
-      />
+      <label htmlFor="identifier">البريد الإلكتروني أو رقم الجوال</label>
+      <div className="auth-input-with-icon">
+        <Mail className="auth-input-icon" aria-hidden="true" size={19} />
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          inputMode={inputMode}
+          dir="auto"
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          spellCheck="false"
+          placeholder="البريد الإلكتروني أو رقم الجوال"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "identifier-error" : undefined}
+          {...register("identifier", { onChange })}
+        />
+      </div>
       {error && (
         <p className="auth-field-error" id="identifier-error">
           {error.message}
@@ -56,6 +57,7 @@ export function PasswordField({
     <div className="auth-field">
       <label htmlFor={name}>{label}</label>
       <div className="auth-password-input">
+        <Lock className="auth-input-icon" aria-hidden="true" size={19} />
         <input
           id={name}
           type={visible ? "text" : "password"}

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Store } from "lucide-react";
-import logo from "@/assets/images/admin/loopie-logo.png";
+import logo from "@/assets/images/admin/loopie-logo-blue.png";
 import { dashboardSections } from "../dashboard-sections";
 import {
   Sidebar,
