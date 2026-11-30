@@ -65,7 +65,7 @@ export function RentalRequestBanner() {
       dir="rtl"
       className="home-section-spacing scroll-mt-20 font-sans lg:scroll-mt-28"
     >
-      <div className="grid grid-cols-[90px_1fr] items-center gap-4 rounded-3xl bg-muted px-5 py-6 text-foreground md:grid-cols-[150px_1fr] md:gap-6 md:p-7 lg:grid-cols-[220px_1fr_auto] lg:gap-10 lg:px-16 lg:py-8">
+      <div className="grid grid-cols-[90px_1fr] items-center gap-4 rounded-3xl bg-loopie-soft-blue px-5 py-6 text-foreground md:grid-cols-[150px_1fr] md:gap-6 md:p-7 lg:grid-cols-[220px_1fr_auto] lg:gap-10 lg:px-16 lg:py-8">
         <img
           src={teddy}
           alt="لوبي يحتضن دبدوب"

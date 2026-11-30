@@ -75,7 +75,7 @@ export function HeroJourney({ children }) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 -z-10 overflow-hidden rounded-b-[50%_0.3125rem] lg:-top-16"
         >
-          <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-loopie-blue-100/30 lg:top-8" />
+          <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-loopie-soft-blue lg:top-8" />
         </div>
         <SectionContainer as="div" className="py-6">
           <ol className="relative grid grid-cols-2 gap-y-5 text-center lg:grid-cols-4 lg:pb-14">

@@ -8,7 +8,7 @@ export function WhyLoopyCard({ title, description, image }) {
     <article className="relative isolate flex h-full flex-col items-center px-8 pb-8 text-center">
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 top-14 -z-10 bg-muted mask-size-[100%_100%] mask-no-repeat"
+        className="absolute inset-x-0 bottom-0 top-14 -z-10 bg-loopie-soft-blue mask-size-[100%_100%] mask-no-repeat"
         style={{ maskImage: `url("${backdrop}")` }}
       />
       <div className="mb-2 grid size-24 place-items-center">

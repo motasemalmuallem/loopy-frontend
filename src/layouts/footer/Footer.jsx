@@ -11,7 +11,7 @@ export function Footer() {
   return (
     <footer
       dir="rtl"
-      className="mt-12 rounded-t-[50%_1.5rem] bg-loopie-blue-100/30"
+      className="mt-12 rounded-t-[50%_1.5rem] bg-loopie-soft-blue"
     >
       <SectionContainer as="div" className="pt-12">
         <div className="grid gap-8 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
