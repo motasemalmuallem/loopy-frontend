@@ -1,5 +1,4 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { BrowserRouter } from "react-router";
 import { Toaster } from "sonner";
 import AuthSessionManager from "./AuthSessionManager.jsx";
@@ -15,7 +14,6 @@ export default function AppProviders({ children }) {
         <Toaster position="top-left" richColors dir="rtl" />
       </BrowserRouter>
 
-      <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>
   );
 }

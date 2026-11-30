@@ -77,7 +77,10 @@ export default function ProductsPage() {
 
   return (
     <div className="home-products font-sans" dir="rtl">
-      <SectionContainer className="py-14 md:py-[90px]" id="products">
+      <SectionContainer
+        className="scroll-mt-20 py-14 md:py-[90px] lg:scroll-mt-28"
+        id="products"
+      >
         <div className="section-head">
           <div>
             <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>

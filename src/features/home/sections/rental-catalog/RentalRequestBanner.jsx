@@ -60,7 +60,11 @@ async function saveRequest(event, setSaving) {
 export function RentalRequestBanner() {
   const [saving, setSaving] = useState(false);
   return (
-    <SectionContainer dir="rtl" className="mb-10 font-sans">
+    <SectionContainer
+      id="request-piece"
+      dir="rtl"
+      className="mb-10 scroll-mt-20 font-sans lg:scroll-mt-28"
+    >
       <div className="grid grid-cols-[90px_1fr] items-center gap-4 rounded-3xl bg-muted px-5 py-6 text-foreground md:grid-cols-[150px_1fr] md:gap-6 md:p-7 lg:grid-cols-[220px_1fr_auto] lg:gap-10 lg:px-16 lg:py-8">
         <img
           src={teddy}
