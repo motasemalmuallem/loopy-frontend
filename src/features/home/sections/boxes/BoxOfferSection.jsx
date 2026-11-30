@@ -17,7 +17,7 @@ export function BoxOfferSection({ offer }) {
     >
       <BackgroundDecor />
 
-      <div className="grid grid-cols-2 items-start gap-4 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:gap-2">
+      <div className="grid grid-cols-1 items-stretch gap-4 md:grid-cols-2 lg:gap-5">
         <BoxOfferCard offer={currentOffer} />
         <BoxOfferPhoto discountPercent={currentOffer.discountPercent} />
       </div>

@@ -8,20 +8,17 @@ export function BackgroundDecor() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 -z-10"
     >
-      <img
-        src={line}
-        alt=""
-        className="absolute inset-x-0 top-1/2 w-full -translate-y-1/2"
+      <div
+        style={{ maskImage: `url("${line}")` }}
+        className="absolute inset-x-0 top-1/2 hidden aspect-4/1 -translate-y-1/2 bg-primary/35 mask-contain mask-center mask-no-repeat md:block"
       />
-      <img
-        src={topCloud}
-        alt=""
-        className="absolute start-0 top-0 w-20 md:w-36 lg:w-44"
+      <div
+        style={{ maskImage: `url("${topCloud}")` }}
+        className="absolute start-0 top-0 size-20 bg-loopie-blue-100/55 mask-contain mask-top-right mask-no-repeat md:size-36 lg:size-44"
       />
-      <img
-        src={bottomCloud}
-        alt=""
-        className="absolute end-0 -bottom-3 w-20 md:w-36 lg:w-44"
+      <div
+        style={{ maskImage: `url("${bottomCloud}")` }}
+        className="absolute end-0 -bottom-3 size-20 bg-loopie-blue-100/55 mask-contain mask-bottom-left mask-no-repeat md:size-36 lg:size-44"
       />
     </div>
   );

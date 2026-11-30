@@ -8,13 +8,13 @@ export function BoxOfferPhoto({ discountPercent }) {
   if (failed) return null;
 
   return (
-    <figure className="relative -order-1 min-w-0 md:order-none">
+    <figure className="relative -order-1 min-w-0 overflow-hidden rounded-3xl md:order-none">
       <img
         src={photo}
         alt={boxOfferText.photoAlt}
         width={667}
         height={606}
-        className="h-auto w-full rounded-3xl"
+        className="block h-auto w-full md:absolute md:inset-0 md:size-full md:object-cover"
         onError={() => setFailed(true)}
       />
       <DiscountBadge percent={discountPercent} />

@@ -3,7 +3,7 @@ import { useCountdown } from "../hooks/useCountdown";
 
 function CountdownUnit({ value, label }) {
   return (
-    <li className="grid aspect-square min-w-0 place-content-center rounded-xl border border-foreground text-center">
+    <li className="grid min-h-12 min-w-0 place-content-center rounded-lg border border-primary/20 bg-loopie-blue-100 px-0.5 py-1 text-center nth-2:bg-loopie-pink-100 nth-3:bg-loopie-gold-100 nth-4:bg-loopie-blue-200 sm:min-h-14 lg:aspect-square lg:rounded-xl">
       <span className="text-base tabular-nums lg:text-xl">{value}</span>
       <span dir="rtl" className="text-xs lg:text-lg">
         {label}

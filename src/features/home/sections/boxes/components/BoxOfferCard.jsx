@@ -6,28 +6,28 @@ import { BoxPrice } from "./BoxPrice";
 import { CountdownTimer } from "./CountdownTimer";
 
 const actionClass =
-  "inline-flex w-fit rounded-full bg-foreground px-4 py-1.5 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+  "inline-flex min-h-11 w-fit items-center justify-center rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:w-full";
 
 export function BoxOfferCard({ offer }) {
   return (
-    <article className="relative isolate grid min-w-0 content-center px-6 py-10 md:mt-12 md:px-7 md:only:col-span-full md:only:mx-auto md:only:w-full md:only:max-w-lg lg:min-h-112 lg:px-10">
-      <img
-        src={backdrop}
-        alt=""
-        className="absolute inset-0 -z-10 size-full object-fill"
+    <article className="relative isolate grid min-w-0 content-center px-5 py-10 sm:px-8 md:px-6 md:only:col-span-full md:only:mx-auto md:only:w-full md:only:max-w-lg lg:min-h-112 lg:px-10">
+      <div
+        aria-hidden="true"
+        style={{ maskImage: `url("${backdrop}")` }}
+        className="pointer-events-none absolute inset-0 -z-10 bg-loopie-gold-100/40 mask-size-[100%_100%] mask-no-repeat"
       />
       <header className="mb-5 grid min-w-0 justify-items-center gap-2 text-center">
         <img
           src={teddy}
           alt=""
-          className="w-24 lg:w-28"
+          className="w-20 sm:w-24 lg:w-28"
           onError={(event) => {
             event.currentTarget.hidden = true;
           }}
         />
         <h2
           id="boxes-title"
-          className="text-2xl font-bold wrap-anywhere lg:text-3xl"
+          className="text-xl font-bold wrap-anywhere sm:text-2xl lg:text-3xl"
         >
           {offer.title}
         </h2>
