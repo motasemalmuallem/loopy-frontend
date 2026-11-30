@@ -11,7 +11,7 @@ function SaleRequestBanner({ children }) {
     <SectionContainer
       dir="rtl"
       aria-labelledby="sale-request-title"
-      className="py-6"
+      className="home-section-spacing"
     >
       <div className="flex flex-col items-start gap-5 rounded-3xl bg-loopie-pink-100/35 p-6 md:flex-row md:items-center md:justify-between md:px-12 md:py-8">
         <div className="flex items-start gap-3 md:items-center md:gap-4">

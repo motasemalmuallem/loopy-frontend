@@ -13,7 +13,7 @@ export function BoxOfferSection({ offer }) {
     <section
       dir="rtl"
       aria-labelledby="boxes-title"
-      className="relative isolate overflow-hidden py-8 font-sans sm:py-12"
+      className="relative isolate overflow-hidden home-section-spacing font-sans"
     >
       <BackgroundDecor />
 

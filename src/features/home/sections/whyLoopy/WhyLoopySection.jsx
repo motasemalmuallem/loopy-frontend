@@ -10,7 +10,7 @@ export function WhyLoopySection({ content = whyLoopyContent }) {
     <SectionContainer
       dir="rtl"
       aria-labelledby="why-loopy-title"
-      className="py-8 font-sans sm:py-12"
+      className="home-section-spacing font-sans"
     >
       <WhyLoopyHeading title={content.title} />
       <ul className="relative mx-auto grid max-w-md gap-4 sm:max-w-4xl sm:grid-cols-4 lg:-mt-12 lg:max-w-none lg:grid-cols-3">

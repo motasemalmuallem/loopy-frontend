@@ -9,7 +9,7 @@ const benefits = [
 
 export function HeroBenefits() {
   return (
-    <SectionContainer as="div" dir="rtl" className="py-8 sm:py-10">
+    <SectionContainer as="div" dir="rtl" className="home-section-spacing">
       <ul className="flex flex-wrap justify-center gap-x-6 gap-y-4 text-sm text-muted-foreground sm:gap-x-14">
         {benefits.map(({ label, Icon }) => (
           <li key={label} className="inline-flex items-center gap-2.5">

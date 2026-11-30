@@ -9,7 +9,7 @@ export function TestimonialsSection() {
     <section
       dir="rtl"
       aria-labelledby="testimonials-title"
-      className="relative isolate mt-16 py-12 sm:py-16"
+      className="relative isolate home-section-spacing py-20"
     >
       <svg
         aria-hidden="true"

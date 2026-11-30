@@ -13,7 +13,7 @@ export function EnvironmentSection({ content = environmentContent }) {
         id="environment"
         dir="rtl"
         aria-labelledby="environment-title"
-        className="grid gap-6 py-10 font-sans sm:gap-8 sm:py-14 lg:grid-cols-2"
+        className="grid gap-6 home-section-spacing font-sans sm:gap-8 lg:grid-cols-2"
       >
         <EnvironmentIntro
           badge={content.badge}

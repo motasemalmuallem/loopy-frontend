@@ -8,7 +8,7 @@ export function HeroSection() {
       <div className="bg-[radial-gradient(ellipse_at_top_left,color-mix(in_srgb,var(--color-loopie-pink-100)_15%,transparent),transparent_55%)]">
         <SectionContainer
           as="div"
-          className="grid gap-6 pt-8 pb-12 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16 lg:pt-12 lg:pb-16"
+          className="grid gap-6 home-section-spacing lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16"
         >
           <div>
             <p className="mb-4 flex items-center gap-3 text-sm font-bold text-primary before:h-px before:w-6 before:bg-current lg:text-base">
