@@ -1,0 +1,7 @@
+[build.environment]
+  VITE_CATALOG_MOCK = "true"
+
+[[redirects]]
+  from = "/products"
+  to = "/index.html"
+  status = 200

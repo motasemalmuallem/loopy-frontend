@@ -1,0 +1,107 @@
+@font-face {
+  font-family: "Playpen Sans Arabic";
+  src: url("../assets/fonts/PlaypenSansArabic-VariableFont_wght.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --primary: var(--color-loopie-blue-700);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--color-loopie-pink-300);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--color-loopie-blue-300);
+  --accent-foreground: #102537;
+  --background: var(--color-loopie-cream);
+  --foreground: #192D42;
+  --muted: color-mix(in srgb, var(--color-loopie-blue-100) 30%, white);
+  --loopie-soft-blue: color-mix(in srgb, var(--color-loopie-blue-100) 30%, transparent);
+  --muted-foreground: #475D72;
+  --border: #74889B;
+  --success: #237447;
+  --success-foreground: #FFFFFF;
+  --warning: var(--color-loopie-gold-400);
+  --warning-foreground: var(--foreground);
+  --error: #B42336;
+  --error-foreground: #FFFFFF;
+  --ring: var(--primary);
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-loopie-soft-blue: var(--loopie-soft-blue);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-error: var(--error);
+  --color-error-foreground: var(--error-foreground);
+  --color-ring: var(--ring);
+}
+
+@theme {
+  --font-sans: "Playpen Sans Arabic", system-ui, sans-serif;
+
+  --color-loopie-blue-100: #AADEEE;
+  --color-loopie-blue-200: #99D7EA;
+  --color-loopie-blue-300: #88D1E7;
+  --color-loopie-blue-400: #6FC7E2;
+  --color-loopie-blue-500: #1A97DB;
+  --color-loopie-blue-600: #1479AF;
+  --color-loopie-blue-700: #1372A4;
+
+  --color-loopie-gold-100: #F7C978;
+  --color-loopie-gold-200: #F6C165;
+  --color-loopie-gold-300: #F5B951;
+  --color-loopie-gold-400: #F4B13B;
+
+  --color-loopie-pink-100: #F8B5BD;
+  --color-loopie-pink-200: #F6A2AC;
+  --color-loopie-pink-300: #F4909B;
+  --color-loopie-pink-400: #F27887;
+
+  --color-loopie-cream: #FFF8EE;
+
+  --text-heading-lg: 2rem;
+  --text-heading-lg--line-height: 1.3;
+  --text-heading-lg--font-weight: 700;
+
+  --text-heading-md: 1.5rem;
+  --text-heading-md--line-height: 1.4;
+  --text-heading-md--font-weight: 700;
+
+  --text-heading-sm: 1.25rem;
+  --text-heading-sm--line-height: 1.5;
+  --text-heading-sm--font-weight: 600;
+
+  --text-body: 1rem;
+  --text-body--line-height: 1.75;
+  --text-body--font-weight: 400;
+
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.5;
+  --text-label--font-weight: 600;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.5;
+  --text-caption--font-weight: 400;
+
+  --text-button: 0.875rem;
+  --text-button--line-height: 1.5;
+  --text-button--font-weight: 700;
+
+  --radius-surface: 0.75rem;
+  --shadow-surface: 0 2px 8px rgb(0 0 0 / 0.1);
+  --container-content: 72rem;
+}

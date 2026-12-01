@@ -1,0 +1,577 @@
+import { useRef, useState } from "react";
+import { ClipboardList, Eye, Ruler, Users } from "lucide-react";
+import { getInventoryAvailability } from "@/shared/inventory/inventory.js";
+import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
+import { adminData as mockData } from "@/shared/mocks/admin-data";
+import { Badge } from "../../ui/badge";
+import { ContentPanel } from "../../ui/content-panel";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../../ui/dialog";
+import { EmptyState } from "../../ui/empty-state";
+import { PageFrame } from "../../ui/page-frame";
+import { PageHeader } from "../../ui/page-header";
+import {
+  RecordClearFilters,
+  RecordListFooter,
+  RecordListPanel,
+  RecordListTable,
+  RecordListToolbar,
+  RecordSearch,
+} from "../../ui/record-list";
+import { RowActionButton } from "../../ui/row-action-button";
+import { Filter } from "../../ui/select-filter";
+import { SummaryMetrics } from "../../ui/summary-metrics";
+import {
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "../../ui/table";
+import { TablePagination } from "../../ui/table-pagination";
+import { useLocalTablePage } from "../../ui/use-local-table-page";
+
+const { adminDashboard, children, plans, subscriptions, wardrobe } = mockData;
+const { fulfillment } = adminDashboard;
+const number = new Intl.NumberFormat("ar-SY");
+const initialFilters = { search: "", status: "", size: "" };
+const toolbarLayout = "two-filters";
+const statusLabels = {
+  active: "فعّال",
+  paused: "متوقف مؤقتًا",
+  cancelled: "ملغى",
+  pending: "قيد المراجعة",
+  completed: "مكتمل",
+  returned: "تم الإرجاع",
+  rejected: "مرفوض",
+  delivered: "مستلَم",
+  awaiting_preparation: "بانتظار التجهيز",
+};
+const statusLabel = (status) => statusLabels[status] ?? status;
+const statusTone = {
+  active: "success",
+  pending: "warning",
+  completed: "success",
+  rejected: "destructive",
+  awaiting_preparation: "warning",
+};
+const sizes = [...new Set(plans.flatMap(({ sizes }) => sizes))];
+const statuses = [...new Set(subscriptions.map(({ status }) => status))];
+
+function getExchangeInfo(exchange, units) {
+  const sourceBox = wardrobe.boxes.find(({ id }) => id === exchange.fromBoxId);
+  const returns = (sourceBox?.items ?? []).filter(
+    (item) =>
+      item.status !== "owned" && exchange.returnBoxItemIds.includes(item.id),
+  );
+  const { count: available } = getInventoryAvailability(
+    units,
+    exchange.requestedSize,
+  );
+  return { sourceBox, returns, available };
+}
+
+function getSubscriptionInfo(subscription) {
+  const child = children.find(({ id }) => id === subscription.childId);
+  const plan = plans.find(({ id }) => id === subscription.planId);
+  const nextBoxId = adminDashboard.subscriptions.find(
+    ({ subscriptionId }) => subscriptionId === subscription.id,
+  )?.nextBoxId;
+  const boxes = fulfillment.boxes.filter(
+    ({ subscriptionId }) => subscriptionId === subscription.id,
+  );
+  return {
+    child,
+    plan,
+    boxes,
+    nextBox: boxes.find(({ id }) => id === nextBoxId),
+  };
+}
+
+function StatusBadge({ status }) {
+  return (
+    <Badge variant={statusTone[status] ?? "secondary"}>
+      {statusLabel(status)}
+    </Badge>
+  );
+}
+
+function ListHeading({ columns }) {
+  return (
+    <TableHeader>
+      <TableRow>
+        {columns.map((column) => (
+          <TableHead key={column}>{column}</TableHead>
+        ))}
+      </TableRow>
+    </TableHeader>
+  );
+}
+
+function ExchangeDetails({ exchange, units }) {
+  const { sourceBox, returns, available } = getExchangeInfo(exchange, units);
+
+  return (
+    <li className="space-y-2 rounded-surface border bg-muted/30 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p>
+          من <bdi dir="ltr">{sourceBox?.size ?? "—"}</bdi> إلى{" "}
+          <bdi dir="ltr">{exchange.requestedSize}</bdi>
+        </p>
+        <StatusBadge status={exchange.status} />
+      </div>
+      <p className="text-sm">
+        القطع المتاحة بالمقاس المطلوب: {number.format(available)}
+      </p>
+      <p className="text-label">
+        القطع المطلوب إرجاعها ({number.format(returns.length)})
+      </p>
+      {returns.length ? (
+        <ul className="list-inside list-disc text-sm">
+          {returns.map(({ id, garmentUnitId }) => (
+            <li key={id}>
+              {wardrobe.garmentUnits.find((unit) => unit.id === garmentUnitId)
+                ?.name ?? garmentUnitId}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm text-muted-foreground">ما في قطع للإرجاع.</p>
+      )}
+    </li>
+  );
+}
+
+function ExchangeQueue({ onSelectSubscription, units }) {
+  const [status, setStatus] = useState("pending");
+  const allowedStatuses = [
+    ...new Set([
+      "pending",
+      "completed",
+      "rejected",
+      ...wardrobe.exchanges.map((exchange) => exchange.status),
+    ]),
+  ];
+  const exchanges = wardrobe.exchanges.filter(
+    (exchange) => !status || exchange.status === status,
+  );
+  const pagination = useLocalTablePage(exchanges);
+
+  return (
+    <section
+      aria-labelledby="exchange-queue-heading"
+      className="min-w-0 space-y-3"
+    >
+      <h2 id="exchange-queue-heading" className="text-heading-sm">
+        طلبات تبديل المقاس
+      </h2>
+      <RecordListPanel>
+        <RecordListToolbar>
+          <Filter
+            compact
+            label="حالة الطلب"
+            value={status}
+            options={[
+              ["all", "كل الحالات"],
+              ...allowedStatuses.map((value) => [value, statusLabel(value)]),
+            ]}
+            onChange={(value) => {
+              setStatus(value);
+              pagination.setPage(1);
+            }}
+          />
+          <RecordClearFilters
+            disabled={!status}
+            onClick={() => {
+              setStatus("");
+              pagination.setPage(1);
+            }}
+          />
+        </RecordListToolbar>
+        {pagination.data.total ? (
+          <RecordListTable
+            scrollLabel="تمرير جدول طلبات تبديل المقاس"
+            aria-label="طلبات تبديل المقاس"
+          >
+            <ListHeading
+              columns={[
+                "المرجع",
+                "الطفل",
+                "المقاس الحالي",
+                "المقاس المطلوب",
+                "متاحة",
+                "للإرجاع",
+                "الحالة",
+                "الإجراءات",
+              ]}
+            />
+            <TableBody>
+              {pagination.data.rows.map((exchange) => {
+                const subscription = subscriptions.find(
+                  ({ id }) => id === exchange.subscriptionId,
+                );
+                const child = children.find(
+                  ({ id }) => id === subscription?.childId,
+                );
+                const { sourceBox, returns, available } = getExchangeInfo(
+                  exchange,
+                  units,
+                );
+                return (
+                  <TableRow key={exchange.id}>
+                    <TableCell>
+                      <bdi className="text-caption text-muted-foreground">
+                        {exchange.id}
+                      </bdi>
+                    </TableCell>
+                    <TableCell className="font-semibold">
+                      {child?.name ?? "اشتراك غير متاح"}
+                    </TableCell>
+                    <TableCell>
+                      <bdi dir="ltr">
+                        {sourceBox?.size ?? subscription?.size ?? "—"}
+                      </bdi>
+                    </TableCell>
+                    <TableCell>
+                      <bdi dir="ltr">{exchange.requestedSize}</bdi>
+                    </TableCell>
+                    <TableCell>{number.format(available)}</TableCell>
+                    <TableCell>{number.format(returns.length)}</TableCell>
+                    <TableCell>
+                      <StatusBadge status={exchange.status} />
+                    </TableCell>
+                    <TableCell>
+                      {subscription && (
+                        <RowActionButton
+                          icon={ClipboardList}
+                          label="فتح الاشتراك"
+                          aria-label={`فتح الاشتراك ${subscription.id} للطلب ${exchange.id}`}
+                          onClick={(event) =>
+                            onSelectSubscription(event, subscription)
+                          }
+                        />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </RecordListTable>
+        ) : (
+          <EmptyState title="ما في طلبات تبديل بهالحالة." />
+        )}
+        <RecordListFooter>
+          <TablePagination
+            data={pagination.data}
+            format={number.format}
+            onPageChange={pagination.setPage}
+            onSizeChange={pagination.changeSize}
+          />
+        </RecordListFooter>
+      </RecordListPanel>
+    </section>
+  );
+}
+
+function SubscriptionDetails({ subscription, units, titleRef }) {
+  const { child, plan, boxes } = getSubscriptionInfo(subscription);
+  const exchanges = wardrobe.exchanges.filter(
+    ({ subscriptionId }) => subscriptionId === subscription.id,
+  );
+  return (
+    <>
+      <DialogHeader className="m-0 shrink-0 border-b px-5 py-4 pe-14 sm:px-6 sm:pe-14">
+        <DialogTitle ref={titleRef} tabIndex={-1} className="outline-none">
+          {child?.name ?? "اشتراك"} · {plan?.name ?? "—"}
+        </DialogTitle>
+        <DialogDescription>
+          معرّف الاشتراك · <bdi>{subscription.id}</bdi>
+        </DialogDescription>
+      </DialogHeader>
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+        <dl className="grid grid-cols-2 gap-3 rounded-surface border bg-muted/35 p-4 text-sm">
+          <div>
+            <dt className="text-muted-foreground">المقاس</dt>
+            <dd>
+              <bdi dir="ltr">{subscription.size}</bdi>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-muted-foreground">الحالة</dt>
+            <dd>
+              <StatusBadge status={subscription.status} />
+            </dd>
+          </div>
+          {child && (
+            <>
+              <div>
+                <dt className="text-muted-foreground">العمر</dt>
+                <dd>{number.format(child.ageMonths)} شهر</dd>
+              </div>
+              <div>
+                <dt className="text-muted-foreground">الطول</dt>
+                <dd>{number.format(child.heightCm)} سم</dd>
+              </div>
+            </>
+          )}
+        </dl>
+        <section className="mt-4 space-y-2">
+          <h3 className="text-label">الصناديق</h3>
+          {boxes.length ? (
+            <ul className="divide-y rounded-surface border text-sm">
+              {boxes.map((box) => (
+                <li
+                  key={box.id}
+                  className="flex flex-wrap items-center justify-between gap-2 p-3"
+                >
+                  <span>
+                    <bdi>{box.id}</bdi> · <bdi dir="ltr">{box.size}</bdi> ·{" "}
+                    <bdi>{box.deliveryDate}</bdi>
+                  </span>
+                  <StatusBadge status={box.status} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              ما في صناديق مرتبطة.
+            </p>
+          )}
+        </section>
+        <section className="mt-4 space-y-2">
+          <h3 className="text-label">طلبات تبديل المقاس</h3>
+          {exchanges.length ? (
+            <ul className="grid gap-2">
+              {exchanges.map((exchange) => (
+                <ExchangeDetails
+                  key={exchange.id}
+                  exchange={exchange}
+                  units={units}
+                />
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">ما في طلبات تبديل.</p>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}
+
+export default function SubscriptionsPage() {
+  const units = useInventoryStore((state) => state.units);
+  const [filters, setFilters] = useState(initialFilters);
+  const [selected, setSelected] = useState(null);
+  const opener = useRef(null);
+  const titleRef = useRef(null);
+  const query = filters.search.trim().toLowerCase();
+  const results = subscriptions.filter((subscription) => {
+    const child = children.find(({ id }) => id === subscription.childId);
+    return (
+      (!filters.status || subscription.status === filters.status) &&
+      (!filters.size || subscription.size === filters.size) &&
+      (!query ||
+        subscription.id.toLowerCase().includes(query) ||
+        child?.name.toLowerCase().includes(query))
+    );
+  });
+  const pagination = useLocalTablePage(results);
+  function updateFilters(next) {
+    setFilters(next);
+    pagination.setPage(1);
+  }
+  function openSubscription(event, subscription) {
+    opener.current = event.currentTarget;
+    setSelected(subscription);
+  }
+
+  return (
+    <PageFrame dir="rtl" lang="ar">
+      <PageHeader
+        divided
+        title="الاشتراكات وتبديل المقاسات"
+        description="ملفات الاشتراكات وصناديقها، والقطع المتاحة للمقاسات المطلوبة."
+        icon={Ruler}
+        breadcrumbs={[
+          { label: "لوحة الإدارة", to: "/admin" },
+          { label: "الخدمات", to: "/admin/services" },
+        ]}
+      />
+      <ContentPanel animated>
+        <SummaryMetrics
+          label="ملخّص الاشتراكات"
+          items={[
+            {
+              label: "إجمالي الاشتراكات",
+              value: number.format(subscriptions.length),
+              icon: Users,
+              tone: "primary",
+            },
+            {
+              label: "اشتراكات فعّالة",
+              value: number.format(
+                subscriptions.filter(({ status }) => status === "active")
+                  .length,
+              ),
+              icon: ClipboardList,
+              tone: "success",
+            },
+            {
+              label: "طلبات تبديل قيد المراجعة",
+              value: number.format(
+                wardrobe.exchanges.filter(({ status }) => status === "pending")
+                  .length,
+              ),
+              icon: Ruler,
+            },
+          ]}
+        />
+        <ExchangeQueue onSelectSubscription={openSubscription} units={units} />
+        <section
+          aria-labelledby="subscriptions-list-heading"
+          className="min-w-0 space-y-3"
+        >
+          <h2 id="subscriptions-list-heading" className="text-heading-sm">
+            قائمة الاشتراكات
+          </h2>
+          <RecordListPanel>
+            <RecordListToolbar layout={toolbarLayout}>
+              <RecordSearch
+                layout={toolbarLayout}
+                value={filters.search}
+                placeholder="اسم الطفل أو معرّف الاشتراك"
+                onChange={(event) =>
+                  updateFilters({ ...filters, search: event.target.value })
+                }
+              />
+              <Filter
+                compact
+                label="حالة الاشتراك"
+                value={filters.status}
+                options={[
+                  ["all", "كل الحالات"],
+                  ...statuses.map((value) => [value, statusLabel(value)]),
+                ]}
+                onChange={(status) => updateFilters({ ...filters, status })}
+              />
+              <Filter
+                compact
+                label="المقاس"
+                value={filters.size}
+                options={[
+                  ["all", "كل المقاسات"],
+                  ...sizes.map((size) => [size, size]),
+                ]}
+                onChange={(size) => updateFilters({ ...filters, size })}
+              />
+              <RecordClearFilters
+                layout={toolbarLayout}
+                disabled={!Object.values(filters).some(Boolean)}
+                onClick={() => updateFilters(initialFilters)}
+              />
+            </RecordListToolbar>
+            {pagination.data.total ? (
+              <RecordListTable
+                scrollLabel="تمرير جدول الاشتراكات"
+                aria-label="قائمة الاشتراكات"
+              >
+                <ListHeading
+                  columns={[
+                    "المرجع",
+                    "الطفل",
+                    "الخطة",
+                    "المقاس",
+                    "الحالة",
+                    "الصندوق القادم",
+                    "الإجراءات",
+                  ]}
+                />
+                <TableBody>
+                  {pagination.data.rows.map((subscription) => {
+                    const { child, plan, nextBox } =
+                      getSubscriptionInfo(subscription);
+                    return (
+                      <TableRow key={subscription.id}>
+                        <TableCell>
+                          <bdi className="text-caption text-muted-foreground">
+                            {subscription.id}
+                          </bdi>
+                        </TableCell>
+                        <TableCell className="font-semibold">
+                          {child?.name ?? "طفل"}
+                        </TableCell>
+                        <TableCell>{plan?.name ?? "—"}</TableCell>
+                        <TableCell>
+                          <bdi dir="ltr">{subscription.size}</bdi>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge status={subscription.status} />
+                        </TableCell>
+                        <TableCell>
+                          {nextBox ? <bdi>{nextBox.deliveryDate}</bdi> : "—"}
+                        </TableCell>
+                        <TableCell>
+                          <RowActionButton
+                            icon={Eye}
+                            label="عرض"
+                            aria-label={`عرض تفاصيل ${subscription.id}`}
+                            onClick={(event) =>
+                              openSubscription(event, subscription)
+                            }
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </RecordListTable>
+            ) : (
+              <EmptyState title="ما في اشتراكات بتطابق البحث والفلاتر." />
+            )}
+            <RecordListFooter>
+              <TablePagination
+                data={pagination.data}
+                format={number.format}
+                onPageChange={pagination.setPage}
+                onSizeChange={pagination.changeSize}
+              />
+            </RecordListFooter>
+          </RecordListPanel>
+        </section>
+      </ContentPanel>
+      <Dialog
+        open={Boolean(selected)}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      >
+        {selected && (
+          <DialogContent
+            dir="rtl"
+            className="flex max-w-2xl flex-col overflow-hidden p-0 sm:p-0"
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              titleRef.current?.focus({ preventScroll: true });
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              opener.current?.focus();
+            }}
+          >
+            <SubscriptionDetails
+              subscription={selected}
+              units={units}
+              titleRef={titleRef}
+            />
+          </DialogContent>
+        )}
+      </Dialog>
+    </PageFrame>
+  );
+}
