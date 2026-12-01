@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Clock, Pencil, Shirt } from "lucide-react";
+import { toast } from "sonner";
 import {
   listRentals,
   assignRentalWorker,
@@ -8,7 +9,8 @@ import {
   rentalStatus,
   updateRental,
 } from "@/features/rental/rental-api";
-import { demoAccounts } from "@/features/dashboard/session";
+import { listDeliveryWorkers } from "@/features/dashboard/features/orders/orders-api.js";
+import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { Badge } from "../../../ui/badge";
@@ -147,6 +149,18 @@ function RentalAction({ rental }) {
       });
     },
   });
+  const workers = useQuery({
+    queryKey: adminQueryKeys.deliveryWorkers,
+    queryFn: listDeliveryWorkers,
+    enabled: open && rental.status === "active" && Boolean(rental.address),
+  });
+  useEffect(() => {
+    if (workers.isError) {
+      toast.error(workers.error.message, {
+        id: "admin-delivery-workers-query-error",
+      });
+    }
+  }, [workers.error, workers.isError]);
   const mutation = useMutation({
     mutationFn: updateRental,
     onSuccess: async () => {
@@ -222,13 +236,11 @@ function RentalAction({ rental }) {
                 className="min-h-10 rounded-lg border px-2"
               >
                 <option value="">اختار عامل توصيل</option>
-                {demoAccounts
-                  .filter((account) => account.role === "delivery_worker")
-                  .map((worker) => (
-                    <option key={worker.id} value={worker.id}>
-                      {worker.name}
-                    </option>
-                  ))}
+                {(workers.data ?? []).map((worker) => (
+                  <option key={worker.id} value={worker.id}>
+                    {worker.name}
+                  </option>
+                ))}
               </select>
             </label>
             <Button

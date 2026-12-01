@@ -7,6 +7,8 @@ import {
   validImage,
 } from "@/features/dashboard/features/products/product-rules";
 import { adminData } from "@/shared/mocks/admin-data.js";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import {
   demoAccounts,
   mockEnabled,
@@ -318,7 +320,9 @@ function normalizeOrderStatus(status) {
 }
 
 export async function listOrders() {
+  if (!mockEnabled) return configuredRequest("VITE_ADMIN_ORDERS_PATH");
   requireAdmin();
+  await mockRequest(() => undefined);
   const fallback = customerFallback();
   const catalog = productCatalog();
   return readOrders()
@@ -345,7 +349,14 @@ export function soldProductUnits() {
 }
 
 export async function listPurchasableProducts() {
+  if (!mockEnabled) {
+    const { listCatalog } = await import("@/features/products/api/catalog.js");
+    return (await listCatalog()).filter(
+      ({ price }) => Number.isFinite(price) && price > 0,
+    );
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const { listPublishedCatalog } =
     await import("@/features/dashboard/features/products/products-service");
   requireAdmin();
@@ -355,12 +366,22 @@ export async function listPurchasableProducts() {
 }
 
 export async function listOrderProducts() {
+  if (!mockEnabled) return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH");
   requireAdmin();
+  await mockRequest(() => undefined);
   return readSaleListings();
 }
 
 export async function createSaleListing(input) {
+  if (!mockEnabled) {
+    const fields = await validateSaleListing(input);
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "post",
+      data: fields,
+    });
+  }
   const seller = requireCustomer();
+  await mockRequest(() => undefined);
   const fields = await validateSaleListing(input);
   const listing = {
     ...fields,
@@ -381,7 +402,15 @@ export async function createSaleListing(input) {
 }
 
 export async function updateSaleListing(id, input) {
+  if (!mockEnabled) {
+    const fields = await validateSaleListing(input);
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "patch",
+      data: { id, ...fields },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const sellerId = useSession.getState().account.id;
   const previous = readSaleListings().find((listing) => listing.id === id);
   if (!previous) throw Error("لم يعد العرض موجوداً. حدّث القائمة وحاول مجدداً.");
@@ -401,7 +430,7 @@ export async function updateSaleListing(id, input) {
 }
 
 function withSaleWriteLock(run) {
-  return globalThis.navigator?.locks
+  return globalThis.window && globalThis.navigator?.locks
     ? navigator.locks.request(saleListingsStorageKey, run)
     : run();
 }
@@ -435,7 +464,9 @@ function requireCustomer() {
 }
 
 export async function listMySaleRequests() {
+  if (!mockEnabled) return configuredRequest("VITE_MY_SALE_REQUESTS_PATH");
   const { id } = requireCustomer();
+  await mockRequest(() => undefined);
   const requests = readSaleListings().filter(
     (listing) => listing.sellerId === id && listing.id.startsWith("listing-"),
   );
@@ -452,6 +483,13 @@ export async function listMySaleRequests() {
 }
 
 export async function approveSaleListing(id, { minPoints, maxPoints }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "patch",
+      data: { id, action: "approve", minPoints, maxPoints },
+    });
+  }
+  await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
     requireAdmin();
     if (listing.status !== "pending_review")
@@ -477,6 +515,13 @@ export async function approveSaleListing(id, { minPoints, maxPoints }) {
 }
 
 export async function rejectSaleListing(id, reason) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "patch",
+      data: { id, action: "reject", reason },
+    });
+  }
+  await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
     requireAdmin();
     if (listing.status !== "pending_review")
@@ -488,6 +533,13 @@ export async function rejectSaleListing(id, reason) {
 }
 
 export async function selectSaleDelivery(id, { method, information }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "patch",
+      data: { id, action: "selectDelivery", method, information },
+    });
+  }
+  await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
     const customer = requireCustomer();
     if (listing.sellerId !== customer.id || listing.status !== "approved")
@@ -509,13 +561,38 @@ export async function selectSaleDelivery(id, { method, information }) {
 }
 
 export async function listDeliveryWorkers() {
+  if (!mockEnabled) {
+    const workers = await configuredRequest("VITE_ADMIN_DELIVERY_WORKERS_PATH");
+    if (
+      !Array.isArray(workers) ||
+      workers.some(
+        (worker) =>
+          !worker ||
+          typeof worker.id !== "string" ||
+          typeof worker.name !== "string",
+      )
+    ) {
+      throw new Error(
+        "استجابة عمال التوصيل غير صالحة: يلزم توفير معرّف واسم كل عامل.",
+      );
+    }
+    return workers;
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   return demoAccounts
     .filter(({ role }) => role === "delivery_worker")
     .map(({ id, name }) => ({ id, name }));
 }
 
 export async function assignSaleWorker(id, { workerId }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "patch",
+      data: { id, action: "assignWorker", workerId },
+    });
+  }
+  await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
     requireAdmin();
     if (
@@ -544,7 +621,11 @@ function requireAssignedWorker(listing) {
 }
 
 export async function listDeliveryTasks() {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_DELIVERY_TASKS_PATH");
+  }
   const worker = requireDeliveryWorker();
+  await mockRequest(() => undefined);
   return readSaleListings()
     .filter((listing) => listing.task?.workerId === worker.id)
     .map(
@@ -589,6 +670,13 @@ export async function listDeliveryTasks() {
 }
 
 export async function startDeliveryTask(id) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_DELIVERY_TASKS_PATH", {
+      method: "patch",
+      data: { id, action: "start" },
+    });
+  }
+  await mockRequest(() => undefined);
   await transitionSale(id, (listing) => {
     requireAssignedWorker(listing);
     if (
@@ -602,6 +690,13 @@ export async function startDeliveryTask(id) {
 }
 
 export async function confirmSaleReceipt(id, { finalPoints, notes = "" }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_DELIVERY_TASKS_PATH", {
+      method: "patch",
+      data: { id, action: "confirmReceipt", finalPoints, notes },
+    });
+  }
+  await mockRequest(() => undefined);
   await transitionSale(id, (listing) => {
     const worker = requireAssignedWorker(listing);
     if (listing.status === "published" && listing.walletTransaction)
@@ -652,6 +747,13 @@ export async function confirmSaleReceipt(id, { finalPoints, notes = "" }) {
   });
 }
 export async function deleteSaleListing(id) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
+      method: "delete",
+      params: { id },
+    });
+  }
+  await mockRequest(() => undefined);
   return withSaleWriteLock(() => {
     requireAdmin();
     const listings = readSaleListings();
@@ -665,9 +767,21 @@ export async function deleteSaleListing(id) {
 }
 
 export async function createOrder(input, creationKey) {
+  if (!mockEnabled) {
+    const { listCatalog } = await import("@/features/products/api/catalog.js");
+    const catalog = (await listCatalog()).filter(
+      ({ price }) => Number.isFinite(price) && price > 0,
+    );
+    const validated = validateOrder(input, catalog);
+    return configuredRequest("VITE_ADMIN_ORDERS_PATH", {
+      method: "post",
+      data: { ...validated, ...(creationKey ? { creationKey } : {}) },
+    });
+  }
   const { listPublishedCatalog } =
     await import("@/features/dashboard/features/products/products-service");
   requireAdmin();
+  await mockRequest(() => undefined);
   const orders = readOrders();
   if (creationKey) {
     const existing = orders.find((order) => order.creationKey === creationKey);
@@ -691,11 +805,20 @@ export async function createOrder(input, creationKey) {
 }
 
 export async function updateOrder(id, input) {
+  if (!mockEnabled) {
+    const parsed = orderStatusUpdateSchema.safeParse(input);
+    if (!parsed.success) throw Error("أرسل حالة صالحة فقط لتحديث الطلب.");
+    return configuredRequest("VITE_ADMIN_ORDERS_PATH", {
+      method: "patch",
+      data: { id, ...parsed.data },
+    });
+  }
   const catalogService =
     input?.status === "completed"
       ? await import("@/features/dashboard/features/products/products-service")
       : null;
   requireAdmin();
+  await mockRequest(() => undefined);
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id);
   if (index < 0) throw Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً.");
@@ -731,7 +854,14 @@ export async function updateOrder(id, input) {
 }
 
 export async function deleteOrder(id) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_ORDERS_PATH", {
+      method: "delete",
+      params: { id },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id);
   if (index < 0) throw Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً.");

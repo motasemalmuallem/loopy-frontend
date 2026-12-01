@@ -1,9 +1,11 @@
 import { z } from "zod";
-import { availableCatalog } from "@/features/rental/rental-api";
-import { requireAdmin } from "@/features/dashboard/session";
+import { listRentalCatalog } from "@/features/rental/rental-api";
+import { mockEnabled, requireAdmin } from "@/features/dashboard/session";
 import { readProductImage, validImage } from "../../products/product-rules";
 import { loadSettings } from "../../settings/api/settings";
 import { demoBoxes } from "../mocks/boxes.mock";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 const storageKey = "loopie.demo.clothing-boxes";
 export const boxQueryKey = ["admin", "services", "boxes"];
@@ -40,15 +42,16 @@ function readBoxes() {
 }
 
 export async function listBoxes() {
+  if (!mockEnabled) return configuredRequest("VITE_ADMIN_BOXES_PATH");
   requireAdmin();
-  return readBoxes();
+  return mockRequest(readBoxes);
 }
 
 export async function listBoxOptions() {
   const settings = await loadSettings();
   return {
     ages: settings.sizes.filter((age) => age.enabled),
-    products: availableCatalog(),
+    products: await listRentalCatalog(),
   };
 }
 
@@ -61,7 +64,10 @@ export function updateBox(id, values) {
 }
 
 async function saveBox({ image, ...values }, id) {
-  requireAdmin();
+  if (mockEnabled) {
+    requireAdmin();
+    await mockRequest(() => undefined);
+  }
   const parsed = boxSchema.safeParse(values);
   if (!parsed.success) throw new Error("راجع الحقول واختر ٣ أو ٤ منتجات.");
   const hasImage = Boolean(image?.size || image?.name);
@@ -75,15 +81,32 @@ async function saveBox({ image, ...values }, id) {
       })
     : undefined;
   const { ages, products } = await listBoxOptions();
-  const boxes = readBoxes();
-  const current = boxes.find((box) => box.id === id);
-  if (id && !current) throw new Error("تعذّر العثور على الصندوق.");
-
   const age = ages.find((entry) => entry.id === data.ageId);
   const eligible = matchingBoxProducts(products, age, data.height);
   const selected = eligible.filter((product) =>
     data.productIds.includes(product.id),
   );
+  if (!mockEnabled) {
+    if (selected.length !== data.productIds.length)
+      throw new Error("اختر منتجات مختلفة ومتاحة وتناسب عمر ومقاس الصندوق.");
+    return configuredRequest("VITE_ADMIN_BOXES_PATH", {
+      method: id ? "patch" : "post",
+      data: {
+        ...data,
+        ...(id ? { id } : {}),
+        age: age.name,
+        products: selected.map(({ id: productId, name }) => ({
+          id: productId,
+          name,
+        })),
+        image: imageUrl,
+        finalPrice: (data.price * (100 - data.discount)) / 100,
+      },
+    });
+  }
+  const boxes = readBoxes();
+  const current = boxes.find((box) => box.id === id);
+  if (id && !current) throw new Error("تعذّر العثور على الصندوق.");
   const keepSelection =
     current?.ageId === data.ageId &&
     current.height === data.height &&

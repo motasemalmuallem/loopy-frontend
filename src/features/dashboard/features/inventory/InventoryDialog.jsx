@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Package, Pencil, Plus, Save } from "lucide-react";
-import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
+import { useSaveInventoryUnit } from "./hooks/useInventory.js";
 import { Badge } from "../../ui/badge";
 import { Button } from "../../ui/button";
 import {
@@ -123,17 +123,25 @@ function UnitDetails({ unit }) {
 }
 
 function UnitForm({ unit, sizes, onSave }) {
-  const saveUnit = useInventoryStore((state) => state.saveUnit);
+  const saveUnit = useSaveInventoryUnit();
   const [error, setError] = useState(null);
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (saveUnit.isPending) return;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
-    const message = saveUnit(fields, unit?.id);
-    if (message) setError(message);
-    else
+    setError(null);
+    try {
+      await saveUnit.mutateAsync({ fields, existingId: unit?.id });
       onSave(
         unit ? "تم حفظ بيانات القطعة." : "أُضيفت القطعة وهي بانتظار الفحص.",
       );
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? saveError.message
+          : "تعذّر حفظ بيانات القطعة.",
+      );
+    }
   }
 
   return (

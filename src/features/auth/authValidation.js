@@ -91,6 +91,9 @@ export function getAuthError(error, mode, identifierType) {
   const status = error.response?.status;
   const detail = getHelpfulBackendDetail(error, status);
   if (!status) {
+    if (error.message?.includes("VITE_API_BASE_URL")) {
+      return "خدمة المصادقة غير مهيأة. تحقق من VITE_API_BASE_URL أو فعّل وضع المحاكاة.";
+    }
     if (error.message?.includes("did not include an access token")) {
       return "لم تُرجع خدمة المصادقة بيانات الجلسة المطلوبة. يرجى المحاولة لاحقاً.";
     }
@@ -105,7 +108,7 @@ export function getAuthError(error, mode, identifierType) {
     return "لا يمكن استخدام هذا الحساب حالياً. يرجى التواصل مع الدعم عند الحاجة.";
   }
   if (status === 404) {
-    return "تعذر العثور على الحساب أو خدمة المصادقة المطلوبة.";
+    return "مسار خدمة المصادقة غير متاح (404). تحقق من VITE_API_BASE_URL ومسار VITE_AUTH_*.";
   }
   if (status === 409) {
     return `يوجد حساب مسجل بهذا ${identifierType === "email" ? "البريد الإلكتروني" : "رقم الهاتف"}. جرّب تسجيل الدخول بدلاً من ذلك.${detail}`;

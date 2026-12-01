@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import {
   Boxes,
   CheckCircle2,
@@ -14,7 +15,7 @@ import {
   getInventoryAvailability,
   summarizeInventory,
 } from "@/shared/inventory/inventory.js";
-import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
+import { useInventory } from "./hooks/useInventory.js";
 import { Button } from "../../ui/button";
 import { ContentPanel } from "../../ui/content-panel";
 import { EmptyState } from "../../ui/empty-state";
@@ -83,8 +84,9 @@ function UnitReferences({ unit }) {
 }
 
 export default function InventoryPage() {
-  const units = useInventoryStore((state) => state.units);
-  const sizes = useInventoryStore((state) => state.sizes);
+  const inventoryQuery = useInventory();
+  const units = inventoryQuery.data?.units ?? [];
+  const sizes = inventoryQuery.data?.sizes ?? [];
   const [filters, setFilters] = useState(emptyFilters);
   const [dialog, setDialog] = useState(null);
   const [notice, setNotice] = useState("");
@@ -98,6 +100,14 @@ export default function InventoryPage() {
   const availability = filters.size
     ? getInventoryAvailability(units, filters.size)
     : null;
+
+  useEffect(() => {
+    if (inventoryQuery.isError) {
+      toast.error(inventoryQuery.error.message, {
+        id: "admin-inventory-query-error",
+      });
+    }
+  }, [inventoryQuery.error, inventoryQuery.isError]);
 
   function updateFilters(next) {
     setFilters(next);

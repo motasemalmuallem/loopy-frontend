@@ -1,7 +1,9 @@
 import { z } from "zod";
-import { requireAdmin } from "@/features/dashboard/session";
+import { mockEnabled, requireAdmin } from "@/features/dashboard/session";
 import { adminData } from "@/shared/mocks/admin-data";
 import { pointsSchema } from "../points";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 const name = z.string().trim().min(1).max(100);
 const id = z.string().min(1);
@@ -86,8 +88,11 @@ export function validSection(section, value) {
 }
 
 export async function loadSettings() {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SETTINGS_PATH");
+  }
   requireAdmin();
-  return readSettings();
+  return mockRequest(readSettings);
 }
 
 /** @param {"plans"|"rentals"|"sizes"|"delivery"} kind @param {string} id */
@@ -136,7 +141,14 @@ export function hasSettingsReferences(kind, id, current = readSettings()) {
 
 /** @param {{section:keyof typeof schemas, value:unknown}} change */
 export async function saveSettings({ section, value }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_SETTINGS_PATH", {
+      method: "put",
+      data: { section, value },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const current = readSettings();
   const next = schemas[section].parse(value);
   if (

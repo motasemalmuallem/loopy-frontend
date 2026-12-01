@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { createServer } from "vite";
+
+const originalEnv = {
+  apiBase: process.env.VITE_API_BASE_URL,
+  mocks: process.env.VITE_USE_MOCKS,
+  records: process.env.VITE_ADMIN_RECORDS_PATH,
+  orders: process.env.VITE_ADMIN_ORDERS_PATH,
+  products: process.env.VITE_ADMIN_PRODUCTS_PATH,
+};
+let server;
+let adminApi;
+let ordersApi;
+let productsApi;
+let client;
+let requestConfig;
+
+before(async () => {
+  process.env.VITE_API_BASE_URL = "http://localhost:3000/api";
+  process.env.VITE_USE_MOCKS = "false";
+  process.env.VITE_ADMIN_RECORDS_PATH = "/admin/records";
+  process.env.VITE_ADMIN_ORDERS_PATH = "/admin/orders";
+  delete process.env.VITE_ADMIN_PRODUCTS_PATH;
+  globalThis.sessionStorage = {
+    getItem: () => null,
+    setItem: () => {},
+    removeItem: () => {},
+  };
+  server = await createServer({
+    mode: "production",
+    server: { middlewareMode: true, hmr: false, ws: false },
+    appType: "custom",
+  });
+  adminApi = await server.ssrLoadModule(
+    "/src/features/dashboard/api/admin-api.js",
+  );
+  ordersApi = await server.ssrLoadModule(
+    "/src/features/dashboard/features/orders/orders-api.js",
+  );
+  productsApi = await server.ssrLoadModule(
+    "/src/features/dashboard/features/products/products-service.js",
+  );
+  client = await server.ssrLoadModule("/src/shared/api/apiClient.js");
+  client.default.request = async (config) => {
+    requestConfig = config;
+    return { data: { data: [{ id: "server-record" }] } };
+  };
+});
+
+after(async () => {
+  await server?.close();
+  delete globalThis.sessionStorage;
+  for (const [key, value] of Object.entries({
+    VITE_API_BASE_URL: originalEnv.apiBase,
+    VITE_USE_MOCKS: originalEnv.mocks,
+    VITE_ADMIN_RECORDS_PATH: originalEnv.records,
+    VITE_ADMIN_ORDERS_PATH: originalEnv.orders,
+    VITE_ADMIN_PRODUCTS_PATH: originalEnv.products,
+  })) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+test("admin query services use configured shared Axios paths", async () => {
+  assert.deepEqual(
+    await adminApi.listRecords("orders", new URLSearchParams("q=demo")),
+    [{ id: "server-record" }],
+  );
+  assert.equal(requestConfig.url, "/admin/records");
+  assert.deepEqual(requestConfig.params, { section: "orders", q: "demo" });
+
+  assert.deepEqual(await ordersApi.listOrders(), [{ id: "server-record" }]);
+  assert.equal(requestConfig.url, "/admin/orders");
+});
+
+test("admin services report missing real paths instead of returning fixtures", async () => {
+  await assert.rejects(
+    productsApi.listProducts(""),
+    /VITE_ADMIN_PRODUCTS_PATH/,
+  );
+});

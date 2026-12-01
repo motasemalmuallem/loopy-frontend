@@ -7,6 +7,8 @@ import {
 } from "@/features/dashboard/session";
 import { listPublishedCatalog } from "@/features/dashboard/features/products/products-service";
 import { listCatalog } from "@/features/products/api/catalog";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import {
   readRentals,
   rentalProductIds,
@@ -36,6 +38,37 @@ export async function submitRentalCheckout({
   receipt,
   quotedAmount,
 }) {
+  if (!mockEnabled) {
+    if (![address, phone, reference].every((value) => value.trim()))
+      throw new Error("أدخل عنوان التوصيل ورقم الهاتف ومرجع التحويل.");
+    if (
+      !receipt?.size ||
+      receipt.size > 2 * 1024 * 1024 ||
+      !/^image\/(jpeg|png|webp)$/.test(receipt.type)
+    ) {
+      throw new Error(
+        "اختار إشعاراً بصيغة JPG أو PNG أو WebP بحجم 2 ميغابايت أو أقل.",
+      );
+    }
+    if (
+      !lines.length ||
+      new Set(lines.map((line) => line.productId)).size !== lines.length
+    ) {
+      throw new Error("راجع القطع الموجودة بسلة الإيجار.");
+    }
+    const formData = new FormData();
+    formData.set("lines", JSON.stringify(lines));
+    formData.set("address", address);
+    formData.set("phone", phone);
+    formData.set("reference", reference);
+    formData.set("receipt", receipt);
+    formData.set("quotedAmount", String(quotedAmount));
+    const result = await configuredRequest("VITE_RENTALS_CHECKOUT_PATH", {
+      method: "post",
+      data: formData,
+    });
+    return result?.id ?? result;
+  }
   const account = useSession.getState().account;
   if (
     !mockEnabled ||
@@ -43,6 +76,7 @@ export async function submitRentalCheckout({
     account?.role !== "user"
   )
     throw new Error("سجّل الدخول بحساب مستخدم تجريبي.");
+  await mockRequest(() => undefined);
   if (![address, phone, reference].every((value) => value.trim()))
     throw new Error("أدخل عنوان التوصيل ورقم الهاتف ومرجع التحويل.");
   if (
@@ -132,7 +166,14 @@ export async function submitRentalCheckout({
 }
 
 export async function assignRentalWorker({ id, workerId }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_RENTALS_ASSIGN_WORKER_PATH", {
+      method: "post",
+      data: { id, workerId },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const worker = demoAccounts.find(
     (account) => account.id === workerId && account.role === "delivery_worker",
   );
@@ -145,6 +186,9 @@ export async function assignRentalWorker({ id, workerId }) {
 }
 
 export async function listAssignedRentalDeliveries() {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_RENTALS_DELIVERIES_PATH");
+  }
   const account = useSession.getState().account;
   if (
     !mockEnabled ||
@@ -152,6 +196,7 @@ export async function listAssignedRentalDeliveries() {
     account?.role !== "delivery_worker"
   )
     throw new Error("تحتاج لصلاحية عامل توصيل.");
+  await mockRequest(() => undefined);
   return readRentals()
     .filter(
       (row) => row.status === "active" && row.deliveryWorker?.id === account.id,
@@ -179,8 +224,22 @@ export function availableCatalog() {
   }));
 }
 
+export async function listRentalCatalog() {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_RENTALS_CATALOG_PATH");
+  }
+  return mockRequest(availableCatalog);
+}
+
 export async function requestRental({ productId, reference }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_RENTALS_REQUEST_PATH", {
+      method: "post",
+      data: { productId, reference },
+    });
+  }
   if (!mockEnabled) throw new Error("الإيجار التجريبي غير مفعّل.");
+  await mockRequest(() => undefined);
   const auth = useAuthStore.getState();
   const account = auth.accessToken ? auth.user : useSession.getState().account;
   if (!account?.id) throw new Error("سجّل الدخول لإرسال طلب إيجار.");
@@ -208,12 +267,21 @@ export async function requestRental({ productId, reference }) {
 }
 
 export async function listRentals() {
+  if (!mockEnabled) return configuredRequest("VITE_RENTALS_LIST_PATH");
   requireAdmin();
+  await mockRequest(() => undefined);
   return readRentals();
 }
 
 export async function updateRental({ id, status }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_RENTALS_UPDATE_PATH", {
+      method: "patch",
+      data: { id, status },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const rentals = readRentals();
   const rental = rentals.find((row) => row.id === id);
   const next = {

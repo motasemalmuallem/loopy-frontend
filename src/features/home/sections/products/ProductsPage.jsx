@@ -3,16 +3,20 @@ import { useEffect, useMemo, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
+import { toast } from "sonner";
 import {
   useFavoriteIds,
   useToggleFavorite,
 } from "@/features/favorites/hooks/useFavorites";
 import { Link } from "react-router";
 import { ProductCard } from "./components/ProductCard";
-import { products, categories } from "./data/products";
+import { categories } from "./data/products";
+import { useHomeProducts } from "./hooks/useHomeProducts.js";
 import "./styles/products.css";
 
 export default function ProductsPage() {
+  const productsQuery = useHomeProducts();
+  const products = productsQuery.data ?? [];
   const [category, setCategory] = useState("الكل");
   const [paused, setPaused] = useState(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -35,6 +39,14 @@ export default function ProductsPage() {
     { direction: "rtl", align: "start", loop: false },
     [autoplay],
   );
+
+  useEffect(() => {
+    if (productsQuery.isError) {
+      toast.error(productsQuery.error.message, {
+        id: "home-products-query-error",
+      });
+    }
+  }, [productsQuery.error, productsQuery.isError]);
 
   useEffect(() => {
     if (!api) return;

@@ -1,12 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { normalizeRole } from "@/features/auth/authRoles.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
-import apiClient from "@/shared/api/apiClient.js";
+import { getCurrentUser } from "@/features/auth/authApi.js";
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"];
-
-const currentUserPath =
-  import.meta.env.VITE_AUTH_GET_MY_PATH?.trim() || "/auth/me";
 
 function normalizeUser(responseData) {
   const payload = responseData?.data ?? responseData ?? {};
@@ -35,7 +32,7 @@ function normalizeUser(responseData) {
 }
 
 async function fetchCurrentUser() {
-  const response = await apiClient.get(currentUserPath);
+  const response = await getCurrentUser();
   const user = normalizeUser(response.data);
   useAuthStore.getState().setUser(user);
   return user;

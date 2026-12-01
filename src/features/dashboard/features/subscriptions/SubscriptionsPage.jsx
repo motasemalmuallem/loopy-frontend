@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ClipboardList, Eye, Ruler, Users } from "lucide-react";
+import { toast } from "sonner";
 import { getInventoryAvailability } from "@/shared/inventory/inventory.js";
-import { useInventoryStore } from "@/shared/inventory/inventory-store.js";
-import { adminData as mockData } from "@/shared/mocks/admin-data";
+import { useInventory } from "../inventory/hooks/useInventory.js";
+import { useSubscriptions } from "./hooks/useSubscriptions.js";
 import { Badge } from "../../ui/badge";
 import { ContentPanel } from "../../ui/content-panel";
 import {
@@ -36,11 +37,16 @@ import {
 import { TablePagination } from "../../ui/table-pagination";
 import { useLocalTablePage } from "../../ui/use-local-table-page";
 
-const { adminDashboard, children, plans, subscriptions, wardrobe } = mockData;
-const { fulfillment } = adminDashboard;
 const number = new Intl.NumberFormat("ar-SY");
 const initialFilters = { search: "", status: "", size: "" };
 const toolbarLayout = "two-filters";
+const emptySubscriptionData = {
+  adminDashboard: { subscriptions: [], fulfillment: { boxes: [] } },
+  children: [],
+  plans: [],
+  subscriptions: [],
+  wardrobe: { boxes: [], exchanges: [], garmentUnits: [] },
+};
 const statusLabels = {
   active: "فعّال",
   paused: "متوقف مؤقتًا",
@@ -60,11 +66,10 @@ const statusTone = {
   rejected: "destructive",
   awaiting_preparation: "warning",
 };
-const sizes = [...new Set(plans.flatMap(({ sizes }) => sizes))];
-const statuses = [...new Set(subscriptions.map(({ status }) => status))];
-
-function getExchangeInfo(exchange, units) {
-  const sourceBox = wardrobe.boxes.find(({ id }) => id === exchange.fromBoxId);
+function getExchangeInfo(exchange, units, data) {
+  const sourceBox = data.wardrobe.boxes.find(
+    ({ id }) => id === exchange.fromBoxId,
+  );
   const returns = (sourceBox?.items ?? []).filter(
     (item) =>
       item.status !== "owned" && exchange.returnBoxItemIds.includes(item.id),
@@ -76,13 +81,13 @@ function getExchangeInfo(exchange, units) {
   return { sourceBox, returns, available };
 }
 
-function getSubscriptionInfo(subscription) {
-  const child = children.find(({ id }) => id === subscription.childId);
-  const plan = plans.find(({ id }) => id === subscription.planId);
-  const nextBoxId = adminDashboard.subscriptions.find(
+function getSubscriptionInfo(subscription, data) {
+  const child = data.children.find(({ id }) => id === subscription.childId);
+  const plan = data.plans.find(({ id }) => id === subscription.planId);
+  const nextBoxId = data.adminDashboard.subscriptions.find(
     ({ subscriptionId }) => subscriptionId === subscription.id,
   )?.nextBoxId;
-  const boxes = fulfillment.boxes.filter(
+  const boxes = data.adminDashboard.fulfillment.boxes.filter(
     ({ subscriptionId }) => subscriptionId === subscription.id,
   );
   return {
@@ -113,8 +118,12 @@ function ListHeading({ columns }) {
   );
 }
 
-function ExchangeDetails({ exchange, units }) {
-  const { sourceBox, returns, available } = getExchangeInfo(exchange, units);
+function ExchangeDetails({ exchange, units, data }) {
+  const { sourceBox, returns, available } = getExchangeInfo(
+    exchange,
+    units,
+    data,
+  );
 
   return (
     <li className="space-y-2 rounded-surface border bg-muted/30 p-4">
@@ -135,8 +144,9 @@ function ExchangeDetails({ exchange, units }) {
         <ul className="list-inside list-disc text-sm">
           {returns.map(({ id, garmentUnitId }) => (
             <li key={id}>
-              {wardrobe.garmentUnits.find((unit) => unit.id === garmentUnitId)
-                ?.name ?? garmentUnitId}
+              {data.wardrobe.garmentUnits.find(
+                (unit) => unit.id === garmentUnitId,
+              )?.name ?? garmentUnitId}
             </li>
           ))}
         </ul>
@@ -147,17 +157,17 @@ function ExchangeDetails({ exchange, units }) {
   );
 }
 
-function ExchangeQueue({ onSelectSubscription, units }) {
+function ExchangeQueue({ onSelectSubscription, units, data }) {
   const [status, setStatus] = useState("pending");
   const allowedStatuses = [
     ...new Set([
       "pending",
       "completed",
       "rejected",
-      ...wardrobe.exchanges.map((exchange) => exchange.status),
+      ...data.wardrobe.exchanges.map((exchange) => exchange.status),
     ]),
   ];
-  const exchanges = wardrobe.exchanges.filter(
+  const exchanges = data.wardrobe.exchanges.filter(
     (exchange) => !status || exchange.status === status,
   );
   const pagination = useLocalTablePage(exchanges);
@@ -212,15 +222,16 @@ function ExchangeQueue({ onSelectSubscription, units }) {
             />
             <TableBody>
               {pagination.data.rows.map((exchange) => {
-                const subscription = subscriptions.find(
+                const subscription = data.subscriptions.find(
                   ({ id }) => id === exchange.subscriptionId,
                 );
-                const child = children.find(
+                const child = data.children.find(
                   ({ id }) => id === subscription?.childId,
                 );
                 const { sourceBox, returns, available } = getExchangeInfo(
                   exchange,
                   units,
+                  data,
                 );
                 return (
                   <TableRow key={exchange.id}>
@@ -278,9 +289,9 @@ function ExchangeQueue({ onSelectSubscription, units }) {
   );
 }
 
-function SubscriptionDetails({ subscription, units, titleRef }) {
-  const { child, plan, boxes } = getSubscriptionInfo(subscription);
-  const exchanges = wardrobe.exchanges.filter(
+function SubscriptionDetails({ subscription, units, data, titleRef }) {
+  const { child, plan, boxes } = getSubscriptionInfo(subscription, data);
+  const exchanges = data.wardrobe.exchanges.filter(
     ({ subscriptionId }) => subscriptionId === subscription.id,
   );
   return (
@@ -352,6 +363,7 @@ function SubscriptionDetails({ subscription, units, titleRef }) {
                   key={exchange.id}
                   exchange={exchange}
                   units={units}
+                  data={data}
                 />
               ))}
             </ul>
@@ -365,11 +377,19 @@ function SubscriptionDetails({ subscription, units, titleRef }) {
 }
 
 export default function SubscriptionsPage() {
-  const units = useInventoryStore((state) => state.units);
+  const subscriptionsQuery = useSubscriptions();
+  const inventoryQuery = useInventory();
+  const data = subscriptionsQuery.data ?? emptySubscriptionData;
+  const { children, plans, subscriptions, wardrobe } = data;
+  const units = inventoryQuery.data?.units ?? [];
   const [filters, setFilters] = useState(initialFilters);
   const [selected, setSelected] = useState(null);
   const opener = useRef(null);
   const titleRef = useRef(null);
+  const sizes = [
+    ...new Set(plans.flatMap(({ sizes: planSizes }) => planSizes)),
+  ];
+  const statuses = [...new Set(subscriptions.map(({ status }) => status))];
   const query = filters.search.trim().toLowerCase();
   const results = subscriptions.filter((subscription) => {
     const child = children.find(({ id }) => id === subscription.childId);
@@ -382,6 +402,20 @@ export default function SubscriptionsPage() {
     );
   });
   const pagination = useLocalTablePage(results);
+  useEffect(() => {
+    if (subscriptionsQuery.isError) {
+      toast.error(subscriptionsQuery.error.message, {
+        id: "admin-subscriptions-query-error",
+      });
+    }
+  }, [subscriptionsQuery.error, subscriptionsQuery.isError]);
+  useEffect(() => {
+    if (inventoryQuery.isError) {
+      toast.error(inventoryQuery.error.message, {
+        id: "admin-inventory-query-error",
+      });
+    }
+  }, [inventoryQuery.error, inventoryQuery.isError]);
   function updateFilters(next) {
     setFilters(next);
     pagination.setPage(1);
@@ -432,7 +466,11 @@ export default function SubscriptionsPage() {
             },
           ]}
         />
-        <ExchangeQueue onSelectSubscription={openSubscription} units={units} />
+        <ExchangeQueue
+          onSelectSubscription={openSubscription}
+          units={units}
+          data={data}
+        />
         <section
           aria-labelledby="subscriptions-list-heading"
           className="min-w-0 space-y-3"
@@ -494,8 +532,10 @@ export default function SubscriptionsPage() {
                 />
                 <TableBody>
                   {pagination.data.rows.map((subscription) => {
-                    const { child, plan, nextBox } =
-                      getSubscriptionInfo(subscription);
+                    const { child, plan, nextBox } = getSubscriptionInfo(
+                      subscription,
+                      data,
+                    );
                     return (
                       <TableRow key={subscription.id}>
                         <TableCell>
@@ -567,6 +607,7 @@ export default function SubscriptionsPage() {
             <SubscriptionDetails
               subscription={selected}
               units={units}
+              data={data}
               titleRef={titleRef}
             />
           </DialogContent>

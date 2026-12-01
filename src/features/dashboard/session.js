@@ -1,11 +1,14 @@
 import { useAuthStore } from "@/features/auth/authStore";
 import { adminData } from "@/shared/mocks/admin-data";
+import { isMockMode } from "@/shared/api/apiConfig.js";
 import { create } from "zustand";
 
 /** @typedef {'admin' | 'user' | 'delivery_worker'} Role */
 /** @typedef {{id:string, role:Role, name:string, email:string, createdAt:string, sellerProfile:string|null}} Account */
 export const mockEnabled =
-  import.meta.env.DEV || import.meta.env.VITE_ADMIN_MOCK === "true";
+  import.meta.env.VITE_USE_MOCKS === "false"
+    ? false
+    : isMockMode || import.meta.env.VITE_ADMIN_MOCK === "true";
 const demoAdmin = {
   id: "admin-demo",
   role: /** @type {const} */ ("admin"),

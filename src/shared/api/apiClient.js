@@ -11,7 +11,7 @@ const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const { accessToken } = useAuthStore.getState();
-  if (accessToken) {
+  if (accessToken && !config.skipAuthToken) {
     config.headers.Authorization = `Bearer ${accessToken}`;
   }
   return config;

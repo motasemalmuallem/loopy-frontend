@@ -1,6 +1,11 @@
-import { listOrders, listOrderProducts } from "@/features/dashboard/features/orders/orders-api";
+import {
+  listOrders,
+  listOrderProducts,
+} from "@/features/dashboard/features/orders/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
-import { requireAdmin } from "@/features/dashboard/session";
+import { mockEnabled, requireAdmin } from "@/features/dashboard/session";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 /** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href?:string}} Task */
 const operations = [
@@ -15,7 +20,14 @@ export function readIds(accountId) {
 }
 
 export async function markRead({ accountId, ids }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_NOTIFICATIONS_PATH", {
+      method: "patch",
+      data: { accountId, ids },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   sessionStorage.setItem(
     "loopie.notifications." + accountId,
     JSON.stringify([...new Set([...readIds(accountId), ...ids])]),
@@ -24,7 +36,11 @@ export async function markRead({ accountId, ids }) {
 
 /** @returns {Promise<Task[]>} */
 export async function listTasks() {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_TASKS_PATH");
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   return [
     ...(await listOrders())
       .filter((order) =>
@@ -73,6 +89,11 @@ export async function listTasks() {
 }
 
 export async function listNotifications(accountId) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_NOTIFICATIONS_PATH", {
+      params: { accountId },
+    });
+  }
   const tasks = await listTasks();
   const read = new Set(readIds(accountId));
   return tasks.map((task) => ({

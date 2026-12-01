@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { recoverySchema, registerSchema } from "./authValidation.js";
+import {
+  getAuthError,
+  recoverySchema,
+  registerSchema,
+} from "./authValidation.js";
 
 const registration = {
   fullName: "اسم تجريبي",
@@ -34,5 +38,16 @@ test("password recovery uses the shared email or phone validation", () => {
   assert.equal(
     recoverySchema.safeParse({ identifier: "invalid" }).success,
     false,
+  );
+});
+
+test("missing authentication endpoints show configuration guidance", () => {
+  assert.match(
+    getAuthError({ response: { status: 404 } }, "register", "email"),
+    /VITE_API_BASE_URL/,
+  );
+  assert.match(
+    getAuthError(new Error("Missing VITE_API_BASE_URL"), "login", "email"),
+    /وضع المحاكاة/,
   );
 });

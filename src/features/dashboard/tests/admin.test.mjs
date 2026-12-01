@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { deliverBox } from "@/features/dashboard/features/subscriptions/fulfillment.js";
+import { deliverBox } from "../features/subscriptions/fulfillment.js";
 
 let server, api, analytics, session;
 before(async () => {
@@ -18,12 +18,8 @@ before(async () => {
     server: { middlewareMode: true },
     appType: "custom",
   });
-  session = await server.ssrLoadModule(
-    "/src/features/dashboard/session.js",
-  );
-  api = await server.ssrLoadModule(
-    "/src/features/dashboard/api/admin-api.js",
-  );
+  session = await server.ssrLoadModule("/src/features/dashboard/session.js");
+  api = await server.ssrLoadModule("/src/features/dashboard/api/admin-api.js");
   analytics = await server.ssrLoadModule(
     "/src/features/dashboard/features/overview/analytics-service.js",
   );
@@ -430,6 +426,9 @@ test("analytics distinguishes zero from unavailable dates and values", () => {
 });
 test("removed trade tab falls back to boxes and unit care applies once", async () => {
   session.enterDemo("admin-demo");
+  const inventoryApi = await server.ssrLoadModule(
+    "/src/features/dashboard/features/inventory/api/inventory.api.js",
+  );
   const result = await api.listRecords(
     "services",
     new URLSearchParams({ tab: "trades" }),
@@ -440,23 +439,18 @@ test("removed trade tab falls back to boxes and unit care applies once", async (
     api.perform({ tab: "trades", id: "trade-2", action: "accept" }),
     /قسم غير معروف/,
   );
-  const { useInventoryStore } = await server.ssrLoadModule(
-    "/src/shared/inventory/inventory-store.js",
-  );
   const care = { tab: "care", id: "unit-8", action: "care", value: "غسل وفحص" };
   await assert.rejects(api.perform({ ...care, value: " " }));
   await api.perform(care);
   await assert.rejects(api.perform(care));
   assert.equal(
-    useInventoryStore.getState().units.find((u) => u.id === "unit-8").status,
+    (await inventoryApi.listInventory()).units.find((u) => u.id === "unit-8")
+      .status,
     "available",
   );
-  assert.equal(
-    useInventoryStore
-      .getState()
-      .saveUnit({ id: "test-unit", name: "قميص", size: "24–36" }),
-    null,
-  );
+  await inventoryApi.saveInventoryUnit({
+    fields: { id: "test-unit", name: "قميص", size: "24–36" },
+  });
   const inventory = await api.listRecords(
     "services",
     new URLSearchParams({ tab: "care", q: "test-unit" }),

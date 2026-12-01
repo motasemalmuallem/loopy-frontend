@@ -12,7 +12,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { isMockMode } from "@/shared/api/apiConfig.js";
 import { useAuthStore } from "@/features/auth/authStore";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser";
 import { useSession } from "@/features/dashboard/session";
@@ -30,7 +32,7 @@ import {
 import { Input } from "@/features/dashboard/ui/input";
 import { Form, FormField } from "@/features/dashboard/ui/form";
 import { Textarea } from "@/features/dashboard/ui/textarea";
-import { submitDemoPieceRequest } from "./mocks/pieceRequests.mock";
+import { submitPieceRequest } from "./api/pieceRequests.js";
 import teddy from "./teddy.svg";
 
 const requestFields = [
@@ -80,7 +82,13 @@ const requestFormHash = "#request-piece-form";
 const requestInputClass =
   "rounded-xl border-primary/25 bg-loopie-soft-blue placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/25";
 
-async function submitRequest(event, requesterId, setSubmitting, onSubmitted) {
+async function submitRequest(
+  event,
+  requesterId,
+  setSubmitting,
+  onSubmitted,
+  mutation,
+) {
   event.preventDefault();
   if (requesterId == null) {
     toast.error("تعذّر التحقق من الحساب. جرّب تسجيل الدخول مرة تانية.");
@@ -98,8 +106,12 @@ async function submitRequest(event, requesterId, setSubmitting, onSubmitted) {
   }
   setSubmitting(true);
   try {
-    await submitDemoPieceRequest(requesterId, fields, photo);
-    toast.success("تم تسجيل طلبك التجريبي بحالة «بانتظار المراجعة».");
+    await mutation.mutateAsync({ requesterId, fields, photo });
+    toast.success(
+      isMockMode
+        ? "تم تسجيل طلبك التجريبي بحالة «بانتظار المراجعة»."
+        : "تم تسجيل طلبك بحالة «بانتظار المراجعة».",
+    );
     onSubmitted();
   } catch {
     toast.error("تعذّر إرسال الطلب. جرّب مرة تانية أو اختار صورة أصغر.");
@@ -120,6 +132,7 @@ export function RentalRequestBanner() {
   const [open, setOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [photoName, setPhotoName] = useState("");
+  const mutation = useMutation({ mutationFn: submitPieceRequest });
   const { data: currentUser, isFetching: checkingAccount } = useCurrentUser(
     signedIn && (open || resumedRequest) && userId == null,
   );
@@ -204,6 +217,7 @@ export function RentalRequestBanner() {
                     requesterId,
                     setSubmitting,
                     closeRequest,
+                    mutation,
                   );
                 else event.preventDefault();
               }}

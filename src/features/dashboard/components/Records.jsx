@@ -57,6 +57,7 @@ import {
   perform,
   serviceTabs,
 } from "@/features/dashboard/api/admin-api";
+import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 const images = import.meta.glob("/src/assets/images/admin/*.webp", {
   eager: true,
   import: "default",
@@ -321,7 +322,7 @@ export function Records({ section }) {
     ? params.get("tab")
     : "boxes";
   const query = useQuery({
-    queryKey: ["admin", section, params.toString()],
+    queryKey: adminQueryKeys.records(section, params.toString()),
     queryFn: () => listRecords(section, params),
     placeholderData: isUsers
       ? keepPreviousData

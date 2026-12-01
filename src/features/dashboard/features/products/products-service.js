@@ -7,6 +7,8 @@ import {
 } from "@/features/dashboard/features/orders/orders-api";
 import { requiresProductApproval } from "../settings/api/settings";
 import { adminData } from "@/shared/mocks/admin-data";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import {
   demoAccounts,
   mockEnabled,
@@ -118,7 +120,13 @@ export function listPublishedCatalog() {
     }));
 }
 export async function listProducts(search) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_PRODUCTS_PATH", {
+      params: Object.fromEntries(new URLSearchParams(search).entries()),
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   syncPublishedSales();
   const usage = inventoryUsage();
   const all = [...products.values()].map((product) =>
@@ -156,6 +164,11 @@ function csvCell(value) {
 }
 
 export function exportProductsCsv(search) {
+  if (!mockEnabled) {
+    throw new Error(
+      "تصدير المنتجات غير مهيأ مع API الحقيقي؛ يلزم عقد تصدير CSV من الخادم.",
+    );
+  }
   requireAdmin();
   syncPublishedSales();
   const usage = inventoryUsage();
@@ -202,7 +215,13 @@ export function exportProductsCsv(search) {
 }
 
 export async function getProduct(id) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_PRODUCTS_PATH", {
+      params: { id },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   syncPublishedSales();
   const product = products.get(id);
   if (!product) throw Error("missing");
@@ -241,7 +260,27 @@ function record(product, type, changes = {}) {
 }
 
 export async function saveProduct({ id, values, files, retained }) {
+  if (!mockEnabled) {
+    const parsed = productSchema.parse(values);
+    if (
+      !files.every(validImage) ||
+      !retained.every((image) => typeof image === "string") ||
+      files.length + retained.length < 1 ||
+      files.length + retained.length > 5
+    ) {
+      throw Error("images");
+    }
+    const images = [
+      ...retained,
+      ...(await Promise.all(files.map(readProductImage))),
+    ];
+    return configuredRequest("VITE_ADMIN_PRODUCTS_PATH", {
+      method: id ? "patch" : "post",
+      data: { ...(id ? { id } : {}), ...parsed, images },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   syncPublishedSales();
   const parsed = productSchema.parse(values);
   const { publicationStatus: requestedPublication, ...input } = parsed;
@@ -318,7 +357,14 @@ export async function saveProduct({ id, values, files, retained }) {
 }
 
 export async function changeProduct({ id, action }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_PRODUCTS_PATH", {
+      method: "patch",
+      data: { id, action },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   syncPublishedSales();
   const product = products.get(id);
   if (!product) throw Error("missing");

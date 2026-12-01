@@ -1,12 +1,8 @@
-import axios from "axios";
-import { API_BASE_URL } from "@/shared/api/apiConfig.js";
+import apiClient from "@/shared/api/apiClient.js";
+import { authMockMode } from "@/shared/api/apiConfig.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
+import { registerMock, signInMock } from "./mocks/auth.mock.js";
 import { useAuthStore } from "./authStore.js";
-
-const authTransport = axios.create({
-  baseURL: API_BASE_URL,
-  timeout: 10000,
-  withCredentials: true,
-});
 
 const authEndpoints = {
   signIn: import.meta.env.VITE_AUTH_SIGN_IN_PATH?.trim() || "/auth/sign-in",
@@ -15,7 +11,21 @@ const authEndpoints = {
   signOut: import.meta.env.VITE_AUTH_SIGN_OUT_PATH?.trim() || "/auth/sign-out",
 };
 
+const authRequestConfig = {
+  timeout: 10000,
+  skipAuthRefresh: true,
+  skipAuthToken: true,
+};
+
 const sessionMarkerKey = "loopy.authenticated";
+
+function requireAuthApiBase() {
+  if (!import.meta.env.VITE_API_BASE_URL?.trim()) {
+    throw new Error(
+      "خدمة المصادقة غير مهيأة: عيّن VITE_API_BASE_URL أو فعّل VITE_USE_MOCKS=true.",
+    );
+  }
+}
 
 export function hasSessionMarker() {
   try {
@@ -56,7 +66,10 @@ function readAuthPayload(responseData, { requireAccessToken = true } = {}) {
   };
 }
 
-function saveAuthPayload(payload, { preserveExisting = false } = {}) {
+function saveAuthPayload(
+  payload,
+  { preserveExisting = false, persistMarker = true } = {},
+) {
   const previous = useAuthStore.getState();
   const session = {
     ...payload,
@@ -66,15 +79,28 @@ function saveAuthPayload(payload, { preserveExisting = false } = {}) {
   };
 
   useAuthStore.getState().setSession(session);
-  setSessionMarker(true);
+  setSessionMarker(persistMarker);
   return session;
 }
 
 export async function signIn(identifier, password, identifierType) {
-  const response = await authTransport.post(authEndpoints.signIn, {
-    [identifierType]: identifier,
-    password,
-  });
+  if (authMockMode) {
+    const response = await mockRequest(() =>
+      signInMock(identifier, password, identifierType),
+    );
+    return saveAuthPayload(readAuthPayload(response.data), {
+      persistMarker: false,
+    });
+  }
+  requireAuthApiBase();
+  const response = await apiClient.post(
+    authEndpoints.signIn,
+    {
+      [identifierType]: identifier,
+      password,
+    },
+    authRequestConfig,
+  );
 
   return saveAuthPayload(readAuthPayload(response.data));
 }
@@ -85,11 +111,25 @@ export async function registerAccount({
   identifierType,
   password,
 }) {
-  const response = await authTransport.post(authEndpoints.register, {
-    fullName,
-    [identifierType]: identifier,
-    password,
-  });
+  if (authMockMode) {
+    const response = await mockRequest(() =>
+      registerMock({ fullName, identifier, identifierType, password }),
+    );
+    const payload = readAuthPayload(response.data, {
+      requireAccessToken: false,
+    });
+    return { session: null, user: payload.user };
+  }
+  requireAuthApiBase();
+  const response = await apiClient.post(
+    authEndpoints.register,
+    {
+      fullName,
+      [identifierType]: identifier,
+      password,
+    },
+    authRequestConfig,
+  );
   const payload = readAuthPayload(response.data, { requireAccessToken: false });
 
   if (payload.accessToken) {
@@ -102,6 +142,28 @@ export async function registerAccount({
 let refreshPromise;
 
 export function refreshSession() {
+  if (authMockMode) {
+    const current = useAuthStore.getState();
+    if (!current.accessToken || !current.user) {
+      return Promise.reject(new Error("لا توجد جلسة تجريبية صالحة للتحديث."));
+    }
+    return mockRequest(() =>
+      Promise.resolve(
+        saveAuthPayload(
+          {
+            ...current,
+            accessToken: `${current.accessToken}-refreshed`,
+          },
+          { preserveExisting: true, persistMarker: false },
+        ),
+      ),
+    );
+  }
+  try {
+    requireAuthApiBase();
+  } catch (error) {
+    return Promise.reject(error);
+  }
   if (!refreshPromise) {
     const initialState = useAuthStore.getState();
     const sessionVersion = initialState.sessionVersion;
@@ -109,8 +171,10 @@ export function refreshSession() {
       ? { refreshToken: initialState.refreshToken }
       : {};
 
-    refreshPromise = authTransport
-      .post(authEndpoints.refresh, body)
+    refreshPromise = apiClient
+      .post(authEndpoints.refresh, body, {
+        ...authRequestConfig,
+      })
       .then(({ data }) => {
         const latestState = useAuthStore.getState();
         if (latestState.sessionVersion !== sessionVersion) {
@@ -146,16 +210,40 @@ export function refreshSession() {
   return refreshPromise;
 }
 
+export async function getCurrentUser() {
+  if (authMockMode) {
+    const { accessToken, user } = useAuthStore.getState();
+    if (!accessToken || !user) {
+      throw new Error("لا توجد جلسة تجريبية صالحة.");
+    }
+    return mockRequest(() => ({ data: { user } }));
+  }
+  requireAuthApiBase();
+  return apiClient.get(
+    import.meta.env.VITE_AUTH_GET_MY_PATH?.trim() || "/auth/me",
+  );
+}
+
 export async function signOut() {
   const { accessToken, refreshToken } = useAuthStore.getState();
   setSessionMarker(false);
   useAuthStore.getState().clearSession();
 
+  if (authMockMode) {
+    try {
+      return await mockRequest(() => null);
+    } catch (error) {
+      return error;
+    }
+  }
+
   try {
-    await authTransport.post(
+    requireAuthApiBase();
+    await apiClient.post(
       authEndpoints.signOut,
       refreshToken ? { refreshToken } : {},
       {
+        ...authRequestConfig,
         headers: accessToken
           ? { Authorization: `Bearer ${accessToken}` }
           : undefined,

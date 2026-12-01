@@ -91,6 +91,7 @@ import {
   updateSaleListing,
   updateOrder,
 } from "./orders-api.js";
+import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 import { createOrderSchema } from "./orders-schema.js";
 import ProductForm from "@/features/dashboard/features/products/ProductForm";
 import ProductsTable from "@/features/dashboard/features/products/ProductsTable";
@@ -605,7 +606,7 @@ export function OrdersPage() {
     onError: (error) => toast.error(error.message),
   });
   const workers = useQuery({
-    queryKey: ["admin", "delivery-workers"],
+    queryKey: adminQueryKeys.deliveryWorkers,
     queryFn: listDeliveryWorkers,
     enabled: saleReview?.action === "assign",
   });

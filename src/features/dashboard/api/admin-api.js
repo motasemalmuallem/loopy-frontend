@@ -1,14 +1,19 @@
 import { z } from "zod";
 import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
-import { useInventoryStore } from "@/shared/inventory/inventory-store";
 import {
   demoAccounts,
+  mockEnabled,
   requireAdmin,
   withDemoContactDetails,
 } from "@/features/dashboard/session";
 import { getTablePageSize } from "../ui/table-page-size.js";
 
-import { allocation, deliverBox } from "@/features/dashboard/features/subscriptions/fulfillment";
+import {
+  allocation,
+  deliverBox,
+} from "@/features/dashboard/features/subscriptions/fulfillment";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 export const asOf = db.adminDashboard.asOf;
 export const number = (n) => new Intl.NumberFormat("ar-SY").format(n);
@@ -28,7 +33,14 @@ const removedUserIds = new Set();
 const adminEmail = z.string().trim().toLowerCase().email();
 
 export async function addDemoAdmin({ name, email }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_USERS_PATH", {
+      method: "post",
+      data: { name, email },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const normalizedEmail = adminEmail.safeParse(email);
   const trimmedName = name?.trim();
   if (!trimmedName) throw Error("أدخل اسم المسؤول.");
@@ -51,7 +63,14 @@ export async function addDemoAdmin({ name, email }) {
 }
 
 export async function updateDemoUser({ id, name, city }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_USERS_PATH", {
+      method: "put",
+      data: { id, name, city },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const account = accounts.find((entry) => entry.id === id);
   if (!account || removedUserIds.has(id)) throw Error("الحساب غير موجود.");
   if (!name.trim()) throw Error("أدخل اسم المستخدم.");
@@ -60,7 +79,14 @@ export async function updateDemoUser({ id, name, city }) {
 }
 
 export async function removeDemoUser(id) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_USERS_PATH", {
+      method: "delete",
+      params: { id },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const account = accounts.find((entry) => entry.id === id);
   if (!account || removedUserIds.has(id)) throw Error("الحساب غير موجود.");
   if (account.role === "admin") throw Error("حساب الإدارة محمي من الحذف.");
@@ -368,7 +394,13 @@ function periodOrders(days) {
   );
 }
 export async function report(days = 30) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_REPORT_PATH", {
+      params: { days },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const list = periodOrders(days),
     lines = list.flatMap((o) => o.items);
   const daysData = Array.from({ length: days }, (_, i) => {
@@ -421,7 +453,13 @@ export async function report(days = 30) {
  * @param {URLSearchParams} params
  * @returns {Promise<{rows:AdminRow[],total:number,page:number,pages:number,size:number,hasDates:boolean,tabCounts:Record<string,number>,taskCounts:{key:string,label:string,count:number}[],filters:Record<string,string[]>,attentionCount?:number,userSummary?:{accounts:number,admins:number,sellers:number}}>} */
 export async function listRecords(section, params) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_RECORDS_PATH", {
+      params: { section, ...Object.fromEntries(params.entries()) },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   const tab = Object.hasOwn(serviceTabs, params.get("tab"))
     ? params.get("tab")
     : "boxes";
@@ -514,7 +552,14 @@ export async function listRecords(section, params) {
 }
 /** @param {{tab:ServiceTab,id:string,action:'deliver'|'exchange'|'care',value?:string}} command */
 export async function perform({ tab, id, action, value }) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_OPERATION_PATH", {
+      method: "post",
+      data: { tab, id, action, value },
+    });
+  }
   requireAdmin();
+  await mockRequest(() => undefined);
   if (!Object.hasOwn(serviceTabs, tab)) throw Error("قسم غير معروف");
   const row = serviceRows(tab).find((r) => r.id === id);
   if (!row?.actions?.includes(action))
@@ -546,8 +591,6 @@ export async function perform({ tab, id, action, value }) {
     ))
       receipt.status = "returned";
   }
-  if (["care", "deliver", "exchange"].includes(action))
-    useInventoryStore.getState().refresh();
 }
 /** @param {ServiceTab} key */
 export function operationRows(key) {

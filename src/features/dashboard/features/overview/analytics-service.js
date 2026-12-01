@@ -1,5 +1,11 @@
 import { adminData } from "@/shared/mocks/admin-data";
-import { demoAccounts, mockEnabled, requireAdmin } from "@/features/dashboard/session";
+import {
+  demoAccounts,
+  mockEnabled,
+  requireAdmin,
+} from "@/features/dashboard/session";
+import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRESET_DAYS = new Set(["7", "30", "90"]);
@@ -477,25 +483,31 @@ export async function fetchAnalyticsReport(
   { signal, demoDataEnabled = mockEnabled } = {},
 ) {
   throwIfAborted(signal);
-  if (!mockEnabled || !demoDataEnabled) {
+  if (!mockEnabled) {
+    return configuredRequest("VITE_ADMIN_ANALYTICS_PATH", {
+      params: filters,
+      signal,
+    });
+  }
+  if (!demoDataEnabled) {
     throw new Error("لم يتم ربط واجهة التحليلات بالخادم بعد.");
   }
   requireAdmin();
-  await Promise.resolve();
-  throwIfAborted(signal);
-
-  return buildAnalyticsReport(
-    {
-      asOf: adminData.adminDashboard.asOf,
-      orders: adminData.orders,
-      users: demoAccounts,
-      subscriptions: adminData.subscriptions,
-      exchanges: adminData.wardrobe.exchanges,
-      rentals: adminData.rentals.bookings,
-      trades: adminData.tradeIns,
-    },
-    filters,
-  );
+  return mockRequest(() => {
+    throwIfAborted(signal);
+    return buildAnalyticsReport(
+      {
+        asOf: adminData.adminDashboard.asOf,
+        orders: adminData.orders,
+        users: demoAccounts,
+        subscriptions: adminData.subscriptions,
+        exchanges: adminData.wardrobe.exchanges,
+        rentals: adminData.rentals.bookings,
+        trades: adminData.tradeIns,
+      },
+      filters,
+    );
+  });
 }
 
 export function formatAnalyticsNumber(value) {
