@@ -3,7 +3,10 @@ import { useEffect, useMemo, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
-import { toast } from "sonner";
+import {
+  useFavoriteIds,
+  useToggleFavorite,
+} from "@/features/favorites/hooks/useFavorites";
 import { Link } from "react-router";
 import { ProductCard } from "./components/ProductCard";
 import { products, categories } from "./data/products";
@@ -15,13 +18,8 @@ export default function ProductsPage() {
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
   const [details, setDetails] = useState(null);
-  const [favorites, setFavorites] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("loopie-favorites")) ?? [];
-    } catch {
-      return [];
-    }
-  });
+  const favorites = useFavoriteIds();
+  const favorite = useToggleFavorite();
   const autoplay = useMemo(
     () =>
       Autoplay({
@@ -52,18 +50,6 @@ export default function ProductsPage() {
   const rows = products.filter(
     (p) => category === "الكل" || p.category === category,
   );
-
-  function favorite(id) {
-    const next = favorites.includes(id)
-      ? favorites.filter((value) => value !== id)
-      : [...favorites, id];
-    try {
-      localStorage.setItem("loopie-favorites", JSON.stringify(next));
-      setFavorites(next);
-    } catch {
-      toast.error("تعذّر الحفظ في المتصفح.");
-    }
-  }
 
   function slide(next) {
     setPaused(true);

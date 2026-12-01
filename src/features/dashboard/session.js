@@ -1,4 +1,5 @@
 import { useAuthStore } from "@/features/auth/authStore";
+import { adminData } from "@/shared/mocks/admin-data";
 import { create } from "zustand";
 
 /** @typedef {'admin' | 'user' | 'delivery_worker'} Role */
@@ -57,6 +58,21 @@ export const demoAccounts = [
     sellerProfile: null,
   },
 ];
+
+export function withDemoContactDetails(account) {
+  const contact =
+    account.id === adminData.profile.id
+      ? adminData.profile
+      : account.sellerProfile === adminData.sellerDashboard.seller.store
+        ? adminData.sellerDashboard.seller
+        : null;
+  return {
+    ...account,
+    phone: contact?.phone ?? null,
+    city: contact?.city ?? null,
+  };
+}
+
 const key = "loopie.admin.demo-account";
 export const useSession = create(() => ({
   account: mockEnabled

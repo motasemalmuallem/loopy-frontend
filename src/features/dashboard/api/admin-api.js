@@ -1,7 +1,11 @@
 import { z } from "zod";
 import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
 import { useInventoryStore } from "@/shared/inventory/inventory-store";
-import { requireAdmin, demoAccounts } from "@/features/dashboard/session";
+import {
+  demoAccounts,
+  requireAdmin,
+  withDemoContactDetails,
+} from "@/features/dashboard/session";
 import { getTablePageSize } from "../ui/table-page-size.js";
 
 import { allocation, deliverBox } from "@/features/dashboard/features/subscriptions/fulfillment";
@@ -17,11 +21,7 @@ export const date = (value) =>
     : "—";
 const points = (n) => number(n) + " نقطة";
 const pounds = (n) => number(n) + " ل.س";
-const accounts = demoAccounts.map((a, i) => ({
-  ...a,
-  phone: [null, db.profile.phone, db.sellerDashboard.seller.phone, null][i],
-  city: [null, db.profile.city, db.sellerDashboard.seller.city, null][i],
-}));
+const accounts = demoAccounts.map(withDemoContactDetails);
 const owner = accounts.find((a) => a.id === db.profile.id);
 const removedUserIds = new Set();
 

@@ -6,8 +6,10 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { signIn } from "@/features/auth/authApi.js";
+import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
-import { signInDemoAdmin } from "@/features/dashboard/session";
+import { mockEnabled, signInDemoAdmin } from "@/features/dashboard/session";
+import { saleRequestHash } from "@/features/home/sections/sale-request/saleRequestLocation";
 import { dashboardPath } from "@/features/dashboard/dashboard-sections";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
@@ -60,15 +62,7 @@ export default function LoginPage() {
     try {
       await signIn(identifier, values.password, identifierType);
       setSessionError(null);
-      const intendedPath = location.state?.from?.pathname;
-      navigate(
-        intendedPath &&
-          intendedPath.startsWith("/") &&
-          !intendedPath.startsWith("//")
-          ? intendedPath
-          : "/account",
-        { replace: true },
-      );
+      navigate(getAuthReturnTo(location.state?.from), { replace: true });
     } catch (error) {
       setFormError(getAuthError(error, "login", identifierType));
     }
@@ -193,6 +187,13 @@ export default function LoginPage() {
         تسجيل الدخول الاجتماعي غير متاح حتى إعداد مزوّد المصادقة.
       </p>
 
+      {mockEnabled && location.state?.from?.hash === saleRequestHash && (
+        <p className="auth-switch-link">
+          <Link to="/login" state={{ returnTo: "/" + saleRequestHash }}>
+            الدخول بحساب مستخدم تجريبي
+          </Link>
+        </p>
+      )}
       <p className="auth-switch-link">
         ليس لديك حساب؟{" "}
         <Link to="/register" state={{ from: location.state?.from }}>

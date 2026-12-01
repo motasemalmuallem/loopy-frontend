@@ -1,9 +1,11 @@
-import { Menu, Search, UserRound, X } from "lucide-react";
+import { Heart, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import { selectCartCount, useCart } from "@/features/cart/store/cart";
+import { useMergeGuestFavorites } from "@/features/favorites/hooks/useFavorites";
 import { Collapsible } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router";
 import { useAuthStore } from "@/features/auth/authStore";
-import { mockEnabled } from "@/features/dashboard/session";
+import { mockEnabled, useSession } from "@/features/dashboard/session";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 
@@ -34,12 +36,17 @@ function NavbarLink({ href, children, className, onClick }) {
 }
 
 export function Navbar({ sellHref }) {
+  const cartCount = useCart(selectCartCount);
+  useMergeGuestFavorites();
   const [open, setOpen] = useState(false);
   const menuButton = useRef(null);
   const menuLinks = useRef(null);
   const accessToken = useAuthStore((state) => state.accessToken);
   const role = useAuthStore((state) => state.user?.role);
-  const accountHref = role === "delivery_worker" ? "/delivery" : "/account";
+  const demoRole = useSession((state) => state.account?.role);
+  const accountRole = accessToken ? role : demoRole;
+  const accountHref =
+    accountRole === "delivery_worker" ? "/delivery" : "/account";
   const closeMenu = () => setOpen(false);
 
   useEffect(() => {
@@ -93,12 +100,7 @@ export function Navbar({ sellHref }) {
               aria-label="التنقل الرئيسي"
               className="absolute inset-x-0 top-full hidden flex-col gap-5 border-t border-primary/10 bg-background px-[3%] py-5 shadow-md data-[state=open]:flex lg:static lg:flex lg:flex-row lg:items-center lg:gap-8 lg:border-0 lg:p-0 lg:shadow-none"
             >
-              <NavLink
-                to="/"
-                end
-                onClick={closeMenu}
-                className={navLinkClass}
-              >
+              <NavLink to="/" end onClick={closeMenu} className={navLinkClass}>
                 الرئيسية
               </NavLink>
               <NavLink
@@ -108,11 +110,7 @@ export function Navbar({ sellHref }) {
               >
                 منتجاتنا
               </NavLink>
-              <NavLink
-                to="/story"
-                onClick={closeMenu}
-                className={navLinkClass}
-              >
+              <NavLink to="/story" onClick={closeMenu} className={navLinkClass}>
                 قصّتنا
               </NavLink>
               <NavLink
@@ -129,6 +127,15 @@ export function Navbar({ sellHref }) {
               >
                 اعرض قطعتك
               </NavbarLink>
+              {mockEnabled && (
+                <Link
+                  to="/login"
+                  onClick={closeMenu}
+                  className="font-bold text-primary sm:hidden"
+                >
+                  دخول تجريبي
+                </Link>
+              )}
             </nav>
           </Collapsible.Content>
 
@@ -147,18 +154,52 @@ export function Navbar({ sellHref }) {
             >
               <Search aria-hidden="true" />
             </button>
-            <Link
-              className={iconButton}
-              to={accessToken ? accountHref : "/sign-in"}
-              aria-label={accessToken ? "حسابي" : "تسجيل الدخول"}
+            <NavLink
+              to="/cart"
+              onClick={closeMenu}
+              aria-label={cartCount ? `السلة، ${cartCount} قطعة` : "السلة"}
+              className={
+                iconButton +
+                " relative aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+              }
+            >
+              <ShoppingCart aria-hidden="true" />
+              {cartCount > 0 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -end-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+                >
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+            </NavLink>
+            <NavLink
+              to="/favorites"
+              onClick={closeMenu}
+              aria-label="المفضلة"
+              className={
+                iconButton +
+                " aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+              }
+            >
+              <Heart aria-hidden="true" />
+            </NavLink>
+            <NavLink
+              className={
+                iconButton +
+                " aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+              }
+              to={accountHref}
+              onClick={closeMenu}
+              aria-label="حسابي"
             >
               <UserRound aria-hidden="true" />
-            </Link>
+            </NavLink>
             {mockEnabled && (
               <Link
-                to="/sign-in"
+                to="/login"
                 onClick={closeMenu}
-                className="inline-flex min-h-9 shrink-0 items-center rounded-full bg-primary px-2.5 text-xs font-bold whitespace-nowrap text-primary-foreground hover:bg-primary/90 lg:min-h-12 lg:px-4 lg:text-sm"
+                className="hidden min-h-9 shrink-0 items-center rounded-full bg-primary px-2.5 text-xs font-bold whitespace-nowrap text-primary-foreground hover:bg-primary/90 sm:inline-flex lg:min-h-12 lg:px-4 lg:text-sm"
               >
                 دخول تجريبي
               </Link>

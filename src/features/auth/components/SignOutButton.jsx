@@ -5,14 +5,24 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { signOut } from "@/features/auth/authApi.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
+import { logout } from "@/features/dashboard/session";
 
-export default function SignOutButton() {
+export default function SignOutButton({
+  demo = false,
+  className = "auth-signout-button",
+}) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function handleSignOut() {
     if (isSigningOut) return;
+    if (demo) {
+      logout(queryClient);
+      navigate("/sign-in", { replace: true });
+      toast.success("تم تسجيل خروجك بنجاح.");
+      return;
+    }
     setIsSigningOut(true);
     queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
     const signOutRequest = signOut();
@@ -31,7 +41,7 @@ export default function SignOutButton() {
 
   return (
     <button
-      className="auth-signout-button"
+      className={className}
       onClick={handleSignOut}
       disabled={isSigningOut}
       type="button"

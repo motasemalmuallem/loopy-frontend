@@ -1,4 +1,7 @@
-import { useSession } from "@/features/dashboard/session";
+import {
+  useSession,
+  withDemoContactDetails,
+} from "@/features/dashboard/session";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
@@ -11,6 +14,8 @@ import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
+import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
+import CartPage from "@/features/cart/pages/CartPage.jsx";
 import StoryPage from "@/features/story/pages/StoryPage.jsx";
 import ContactPage from "@/features/contact/pages/ContactPage.jsx";
 import {
@@ -90,12 +95,33 @@ function LegacyDashboard() {
   return <Navigate replace to={"/admin" + location.search} />;
 }
 
+function AccountAccess() {
+  const account = useSession((state) => state.account);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isRestoring = useAuthStore((state) => state.isRestoring);
+
+  if (!isRestoring && !accessToken && account) {
+    if (account.role === "delivery_worker") {
+      return <Navigate replace to="/delivery" />;
+    }
+    return <ProfilePage demoAccount={withDemoContactDetails(account)} />;
+  }
+
+  return (
+    <AuthGuard>
+      <ProfilePage />
+    </AuthGuard>
+  );
+}
+
 export default function AppRoutes() {
   return (
     <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/favorites" element={<FavoritesPage />} />
+        <Route path="/cart" element={<CartPage />} />
         <Route path="/story" element={<StoryPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/login" element={<Login />} />
@@ -103,14 +129,7 @@ export default function AppRoutes() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/verify-otp" element={<VerifyOtpPage />} />
-        <Route
-          path="/account"
-          element={
-            <AuthGuard>
-              <ProfilePage />
-            </AuthGuard>
-          }
-        />
+        <Route path="/account" element={<AccountAccess />} />
         <Route
           path="/account/admin"
           element={

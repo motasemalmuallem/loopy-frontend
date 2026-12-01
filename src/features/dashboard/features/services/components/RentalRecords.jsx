@@ -3,10 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Clock, Pencil, Shirt } from "lucide-react";
 import {
   listRentals,
+  assignRentalWorker,
   rentalQueryKey,
   rentalStatus,
   updateRental,
 } from "@/features/rental/rental-api";
+import { demoAccounts } from "@/features/dashboard/session";
 import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { Badge } from "../../../ui/badge";
@@ -133,7 +135,18 @@ export function RentalRecords() {
 
 function RentalAction({ rental }) {
   const [open, setOpen] = useState(false);
+  const [workerId, setWorkerId] = useState("");
   const client = useQueryClient();
+  const assignment = useMutation({
+    mutationFn: assignRentalWorker,
+    onSuccess: () => {
+      setWorkerId("");
+      void client.invalidateQueries({ queryKey: ["admin", ...rentalQueryKey] });
+      void client.invalidateQueries({
+        queryKey: [...rentalQueryKey, "deliveries"],
+      });
+    },
+  });
   const mutation = useMutation({
     mutationFn: updateRental,
     onSuccess: async () => {
@@ -150,8 +163,11 @@ function RentalAction({ rental }) {
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (mutation.isPending) return;
-        if (next) mutation.reset();
+        if (mutation.isPending || assignment.isPending) return;
+        if (next) {
+          mutation.reset();
+          assignment.reset();
+        }
         setOpen(next);
       }}
     >
@@ -170,6 +186,66 @@ function RentalAction({ rental }) {
           </DialogDescription>
         </DialogHeader>
         <p className="text-label">{rentalStatus[rental.status]}</p>
+        {rental.items && (
+          <div className="grid gap-2 text-sm">
+            {rental.items.map((item) => (
+              <p key={item.productId}>
+                {item.name} · <bdi>{item.startDate}</bdi> · {item.months} شهر
+              </p>
+            ))}
+            <p>
+              {number(rental.amount)} ل.س · {rental.address} ·{" "}
+              <bdi>{rental.phone}</bdi>
+            </p>
+            {rental.receipt && (
+              <img
+                src={rental.receipt}
+                alt="إشعار تحويل شام كاش"
+                className="max-h-52 w-full rounded-lg object-contain"
+              />
+            )}
+            {rental.status === "pending" && (
+              <p>طابق المرجع والمبلغ مع التحويل الوارد قبل التأكيد.</p>
+            )}
+          </div>
+        )}
+        {rental.status === "active" && rental.address && (
+          <div className="mt-3 grid gap-2">
+            {rental.deliveryWorker && (
+              <p>عامل التوصيل المعيّن: {rental.deliveryWorker.name}</p>
+            )}
+            <label className="grid gap-1">
+              عامل التوصيل
+              <select
+                value={workerId}
+                onChange={(event) => setWorkerId(event.target.value)}
+                className="min-h-10 rounded-lg border px-2"
+              >
+                <option value="">اختار عامل توصيل</option>
+                {demoAccounts
+                  .filter((account) => account.role === "delivery_worker")
+                  .map((worker) => (
+                    <option key={worker.id} value={worker.id}>
+                      {worker.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <Button
+              type="button"
+              disabled={!workerId || mutation.isPending}
+              loading={assignment.isPending}
+              onClick={() => assignment.mutate({ id: rental.id, workerId })}
+            >
+              تعيين للتوصيل
+            </Button>
+            {assignment.isError && (
+              <p role="alert" className="text-error">
+                {assignment.error.message}
+              </p>
+            )}
+          </div>
+        )}
         {mutation.isError && (
           <p role="alert" className="text-label text-error">
             {mutation.error.message}
@@ -181,7 +257,7 @@ function RentalAction({ rental }) {
               key={status}
               type="button"
               variant={status === "rejected" ? "outline" : "default"}
-              disabled={mutation.isPending}
+              disabled={mutation.isPending || assignment.isPending}
               loading={
                 mutation.isPending && mutation.variables?.status === status
               }

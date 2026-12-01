@@ -54,6 +54,11 @@ const statuses = {
 const options = (values) => [["all", "الكل"], ...Object.entries(values)];
 const format = new Intl.NumberFormat("ar-SY");
 
+import {
+  listAssignedRentalDeliveries,
+  rentalQueryKey,
+} from "@/features/rental/rental-api";
+
 export default function DeliveryPage() {
   const account = useSession((state) => state.account);
   const token = useAuthStore((state) => state.accessToken);
@@ -68,6 +73,11 @@ export default function DeliveryPage() {
     queryKey,
     enabled: available,
     queryFn: listDeliveryTasks,
+  });
+  const rentalDeliveries = useQuery({
+    queryKey: [...rentalQueryKey, "deliveries", account?.id],
+    enabled: available,
+    queryFn: listAssignedRentalDeliveries,
   });
   const refresh = () =>
     Promise.all([
@@ -129,6 +139,28 @@ export default function DeliveryPage() {
               }))}
             />
             <h2 className="text-heading-sm">المهام المسندة</h2>
+            {rentalDeliveries.data?.length > 0 && (
+              <section
+                className="grid gap-2 rounded-xl border p-4"
+                aria-label="توصيل الإيجارات"
+              >
+                <h3 className="font-bold">توصيل الإيجارات</h3>
+                {rentalDeliveries.data.map((rental) => (
+                  <div key={rental.id} className="rounded-lg bg-muted p-3">
+                    <p className="font-bold">{rental.productName}</p>
+                    <p>
+                      {rental.customer} · {rental.address} ·{" "}
+                      <bdi>{rental.phone}</bdi>
+                    </p>
+                    {rental.items.map((item) => (
+                      <p key={item.productId}>
+                        {item.name} · <bdi>{item.startDate}</bdi>
+                      </p>
+                    ))}
+                  </div>
+                ))}
+              </section>
+            )}
             <RecordListPanel>
               <RecordListToolbar>
                 <Filter

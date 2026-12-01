@@ -1,10 +1,12 @@
-import { Shirt } from "lucide-react";
-import { Link } from "react-router";
+import { Plus, Shirt } from "lucide-react";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import { mockEnabled, useSession } from "@/features/dashboard/session";
 import { Button } from "@/features/dashboard/ui/button";
-import { CustomerSaleRequests } from "@/features/dashboard/features/orders/components/CustomerSaleRequests";
 import { SectionContainer } from "@/shared/components/SectionContainer";
+import { CustomerSaleForm } from "@/features/dashboard/features/orders/components/CustomerSaleForm";
+import { saleRequestHash } from "./saleRequestLocation";
 
 function SaleRequestBanner({ children }) {
   return (
@@ -37,33 +39,51 @@ function SaleRequestBanner({ children }) {
 }
 
 export function SaleRequestsSection() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const accessToken = useAuthStore((state) => state.accessToken);
+  const isRestoring = useAuthStore((state) => state.isRestoring);
   const account = useSession((state) => state.account);
+  const [open, setOpen] = useState(false);
+  const demoCustomer = mockEnabled && !accessToken && account?.role === "user";
+  const signedIn = Boolean(accessToken || account);
+  const resumed = location.hash === saleRequestHash;
 
-  if (mockEnabled && !accessToken && account?.role === "user") {
-    return (
-      <CustomerSaleRequests
-        renderSubmitAction={(openForm) => (
-          <SaleRequestBanner>
-            <Button variant="outline" onClick={openForm}>
-              اعرض قطعتك
-            </Button>
-          </SaleRequestBanner>
-        )}
-      />
-    );
+  function openForm() {
+    if (signedIn) {
+      setOpen(true);
+      return;
+    }
+
+    navigate("/sign-in?reason=login-required", {
+      state: { from: { ...location, hash: saleRequestHash } },
+    });
+  }
+
+  function closeForm() {
+    setOpen(false);
+    if (resumed) {
+      navigate({ ...location, hash: "#sale-request-title" }, { replace: true });
+    }
   }
 
   return (
     <SaleRequestBanner>
-      {accessToken || account ? (
-        <p className="text-sm text-muted-foreground">
-          إرسال طلبات البيع غير متاح حالياً.
-        </p>
-      ) : (
-        <Button variant="outline" asChild>
-          <Link to="/sign-in">اعرض قطعتك</Link>
-        </Button>
+      <Button
+        id={saleRequestHash.slice(1)}
+        type="button"
+        aria-haspopup="dialog"
+        className="scroll-mt-24 rounded-full lg:scroll-mt-32"
+        onClick={openForm}
+        disabled={isRestoring}
+      >
+        <Plus aria-hidden="true" /> اعرض قطعتك
+      </Button>
+      {!isRestoring && signedIn && (open || resumed) && (
+        <CustomerSaleForm
+          accountId={demoCustomer ? account.id : undefined}
+          onClose={closeForm}
+        />
       )}
     </SaleRequestBanner>
   );

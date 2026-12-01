@@ -2,6 +2,7 @@ import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { saleRequestHash } from "@/features/home/sections/sale-request/saleRequestLocation";
 import {
   demoAccounts,
   enterDemo,
@@ -50,6 +51,13 @@ export function Login() {
       navigate("/delivery", { replace: true });
       return;
     }
+    if (
+      account.role === "user" &&
+      (target === "/" + saleRequestHash || target === "/cart?tab=rental")
+    ) {
+      navigate(target, { replace: true });
+      return;
+    }
     navigate(
       account.role === "admin" &&
         typeof target === "string" &&
@@ -57,7 +65,7 @@ export function Login() {
         ? target
         : account.role === "admin"
           ? "/admin"
-          : "/",
+          : "/account",
       { replace: true },
     );
   }

@@ -1,28 +1,20 @@
-import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import ProductForm from "@/features/dashboard/features/products/ProductForm";
-import { productText } from "@/features/dashboard/features/products/product-copy";
+import { CustomerSaleForm } from "./CustomerSaleForm";
 import { Badge } from "@/features/dashboard/ui/badge";
 import { Button } from "@/features/dashboard/ui/button";
 import { Card, CardContent } from "@/features/dashboard/ui/card";
 import { Input } from "@/features/dashboard/ui/input";
 import { mockEnabled, useSession } from "@/features/dashboard/session";
 import {
-  createSaleListing,
   listMySaleRequests,
   saleDeliveryLabels,
   saleListingsStorageKey,
   saleStatusLabels,
   selectSaleDelivery,
 } from "../orders-api";
-
-const customerFormText = (key) =>
-  ({
-    add: "إرسال عرض للبيع",
-    unpublished: saleStatusLabels.pending_review,
-  })[key] ?? productText(key);
 
 function DeliveryForm({ onSave, pending }) {
   const [method, setMethod] = useState("pickup");
@@ -63,11 +55,19 @@ function DeliveryForm({ onSave, pending }) {
   );
 }
 
-export function CustomerSaleRequests({ renderSubmitAction } = {}) {
+export function CustomerSaleRequests() {
   const account = useSession((state) => state.account);
   const enabled = mockEnabled && account?.role === "user";
   const [editing, setEditing] = useState(false);
   const client = useQueryClient();
+  const { hash, key } = useLocation();
+  const sectionRef = useRef(null);
+  useEffect(() => {
+    if (hash === "#my-sale-requests") {
+      sectionRef.current?.scrollIntoView();
+    }
+  }, [hash, key]);
+
   useEffect(() => {
     if (!enabled) return;
     const onStorage = (event) => {
@@ -92,15 +92,6 @@ export function CustomerSaleRequests({ renderSubmitAction } = {}) {
       client.invalidateQueries({ queryKey: ["admin", "notification-tasks"] }),
       client.invalidateQueries({ queryKey: ["admin", "notifications"] }),
     ]);
-  const submit = useMutation({
-    mutationFn: createSaleListing,
-    onSuccess: async () => {
-      await refresh();
-      setEditing(false);
-      toast.success("تم إرسال العرض للمراجعة.");
-    },
-    onError: (error) => toast.error(error.message),
-  });
   const delivery = useMutation({
     mutationFn: ({ id, input }) => selectSaleDelivery(id, input),
     onSuccess: refresh,
@@ -108,103 +99,97 @@ export function CustomerSaleRequests({ renderSubmitAction } = {}) {
   });
   if (!enabled) return null;
   return (
-    <>
-      {renderSubmitAction?.(() => setEditing(true))}
-      <SectionContainer
-        dir="rtl"
-        className="grid gap-4 py-6"
-        aria-labelledby="my-sale-requests"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="my-sale-requests" className="text-heading-lg">
-            عروضي للبيع
-          </h2>
-          {!renderSubmitAction && (
-            <Button onClick={() => setEditing(true)}>إرسال عرض للبيع</Button>
-          )}
+    <section
+      ref={sectionRef}
+      dir="rtl"
+      id="my-sale-requests"
+      className="grid scroll-mt-20 gap-4 rounded-2xl border border-primary/15 p-4 sm:p-6 lg:scroll-mt-28"
+      aria-labelledby="my-sale-requests-title"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="my-sale-requests-title" className="text-lg font-bold">
+          عروضي للبيع
+        </h2>
+        <Button onClick={() => setEditing(true)}>إرسال عرض للبيع</Button>
+      </div>
+      {query.isPending && <p role="status">جارٍ تحميل العروض…</p>}
+      {query.isError && (
+        <div role="alert">
+          تعذّر تحميل العروض.{" "}
+          <Button variant="outline" onClick={() => query.refetch()}>
+            إعادة المحاولة
+          </Button>
         </div>
-        {query.isPending && <p role="status">جارٍ تحميل العروض…</p>}
-        {query.isError && (
-          <div role="alert">
-            تعذّر تحميل العروض.{" "}
-            <Button variant="outline" onClick={() => query.refetch()}>
-              إعادة المحاولة
-            </Button>
-          </div>
-        )}
-        {query.data && (
-          <>
-            <p>
-              الرصيد التجريبي: <bdi>{query.data.balance}</bdi> نقطة
-            </p>
-            {!query.data.requests.length && (
-              <p className="text-muted-foreground">لا توجد عروض بعد.</p>
-            )}
-            {query.data.requests.map((listing) => (
-              <Card key={listing.id}>
-                <CardContent className="grid gap-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="text-heading-sm">{listing.name}</h3>
-                    <Badge
-                      variant={
-                        listing.status === "rejected"
-                          ? "destructive"
-                          : listing.status === "published"
-                            ? "success"
-                            : "secondary"
-                      }
-                    >
-                      {saleStatusLabels[listing.status]}
-                    </Badge>
-                  </div>
-                  {listing.estimate && (
-                    <p>
-                      تم قبول العرض مبدئياً. النقاط المقدّرة:{" "}
-                      <bdi>
-                        {listing.estimate.minPoints}–
-                        {listing.estimate.maxPoints}
-                      </bdi>
-                      .
-                    </p>
-                  )}
-                  {listing.rejectionReason && (
-                    <p>سبب الرفض: {listing.rejectionReason}</p>
-                  )}
-                  {listing.status === "approved" && (
-                    <DeliveryForm
-                      pending={delivery.isPending}
-                      onSave={(input) =>
-                        delivery.mutate({ id: listing.id, input })
-                      }
-                    />
-                  )}
-                  {listing.delivery && (
-                    <p>
-                      {saleDeliveryLabels[listing.delivery.method]} ·{" "}
-                      {listing.delivery.information}
-                    </p>
-                  )}
-                  {listing.walletTransaction && (
-                    <p>
-                      تم استلام المنتج وإضافة{" "}
-                      <bdi>{listing.walletTransaction.amount}</bdi> نقطة إلى
-                      رصيدك.
-                    </p>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
-          </>
-        )}
-        {editing && (
-          <ProductForm
-            requireApproval
-            t={customerFormText}
-            onClose={() => setEditing(false)}
-            onSave={(input) => submit.mutateAsync(input).catch(() => {})}
-          />
-        )}
-      </SectionContainer>
-    </>
+      )}
+      {query.data && (
+        <>
+          <p>
+            الرصيد التجريبي: <bdi>{query.data.balance}</bdi> نقطة
+          </p>
+          {!query.data.requests.length && (
+            <p className="text-muted-foreground">لا توجد عروض بعد.</p>
+          )}
+          {query.data.requests.map((listing) => (
+            <Card key={listing.id}>
+              <CardContent className="grid gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-heading-sm">{listing.name}</h3>
+                  <Badge
+                    variant={
+                      listing.status === "rejected"
+                        ? "destructive"
+                        : listing.status === "published"
+                          ? "success"
+                          : "secondary"
+                    }
+                  >
+                    {saleStatusLabels[listing.status]}
+                  </Badge>
+                </div>
+                {listing.estimate && (
+                  <p>
+                    تم قبول العرض مبدئياً. النقاط المقدّرة:{" "}
+                    <bdi>
+                      {listing.estimate.minPoints}–{listing.estimate.maxPoints}
+                    </bdi>
+                    .
+                  </p>
+                )}
+                {listing.rejectionReason && (
+                  <p>سبب الرفض: {listing.rejectionReason}</p>
+                )}
+                {listing.status === "approved" && (
+                  <DeliveryForm
+                    pending={delivery.isPending}
+                    onSave={(input) =>
+                      delivery.mutate({ id: listing.id, input })
+                    }
+                  />
+                )}
+                {listing.delivery && (
+                  <p>
+                    {saleDeliveryLabels[listing.delivery.method]} ·{" "}
+                    {listing.delivery.information}
+                  </p>
+                )}
+                {listing.walletTransaction && (
+                  <p>
+                    تم استلام المنتج وإضافة{" "}
+                    <bdi>{listing.walletTransaction.amount}</bdi> نقطة إلى
+                    رصيدك.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </>
+      )}
+      {editing && (
+        <CustomerSaleForm
+          accountId={account.id}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </section>
   );
 }
