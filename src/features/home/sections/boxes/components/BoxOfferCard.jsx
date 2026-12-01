@@ -1,6 +1,6 @@
 import { Link } from "react-router";
+import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
 import backdrop from "../assets/boxes-rect.svg";
-import teddy from "../assets/boxes-teddy-bear.svg";
 import { boxOfferText } from "../data/box-offer";
 import { BoxPrice } from "./BoxPrice";
 import { CountdownTimer } from "./CountdownTimer";
@@ -19,13 +19,9 @@ export function BoxOfferCard({ offer }) {
         <div className="size-full bg-loopie-gold-100/40" />
       </div>
       <header className="mb-5 grid min-w-0 justify-items-center gap-2 text-center">
-        <img
-          src={teddy}
-          alt=""
-          className="w-20 sm:w-24 lg:w-28"
-          onError={(event) => {
-            event.currentTarget.hidden = true;
-          }}
+        <LoopieMascot
+          pose="peek"
+          className="w-32 [&_.loopie-peek-stage]:pt-20! [&_.loopie-peek-actor]:top-0! [&_.loopie-mascot]:h-30! [&_.loopie-mascot]:w-28! [&_.loopie-peek-hands-overlay]:top-17! [&_.loopie-peek-hands-overlay]:h-6! [&_.loopie-peek-hands-overlay]:w-24! [&_.loopie-peek-cover]:h-3 [&_.loopie-peek-cover]:bg-loopie-gold-100"
         />
         <h2
           id="boxes-title"

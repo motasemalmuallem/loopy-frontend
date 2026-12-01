@@ -10,6 +10,9 @@ import wordmark from "@/assets/icons/wordmark.svg";
 const iconButton =
   "grid size-9 shrink-0 place-items-center rounded-full border border-primary/20 lg:size-12 [&>svg]:size-[1.125rem] lg:[&>svg]:size-[1.375rem]";
 
+const navLinkClass =
+  "relative aria-[current=page]:text-primary lg:aria-[current=page]:after:absolute lg:aria-[current=page]:after:-bottom-3 lg:aria-[current=page]:after:left-1/2 lg:aria-[current=page]:after:size-2 lg:aria-[current=page]:after:-translate-x-1/2 lg:aria-[current=page]:after:rounded-full lg:aria-[current=page]:after:bg-current";
+
 function NavbarLink({ href, children, className, onClick }) {
   if (href?.startsWith("/")) {
     return (
@@ -94,19 +97,31 @@ export function Navbar({ sellHref }) {
                 to="/"
                 end
                 onClick={closeMenu}
-                className="relative aria-[current=page]:text-primary lg:aria-[current=page]:after:absolute lg:aria-[current=page]:after:-bottom-3 lg:aria-[current=page]:after:left-1/2 lg:aria-[current=page]:after:size-2 lg:aria-[current=page]:after:-translate-x-1/2 lg:aria-[current=page]:after:rounded-full lg:aria-[current=page]:after:bg-current"
+                className={navLinkClass}
               >
                 الرئيسية
               </NavLink>
               <NavLink
                 to="/products"
                 onClick={closeMenu}
-                className="aria-[current=page]:text-primary"
+                className={navLinkClass}
               >
                 منتجاتنا
               </NavLink>
-              <NavbarLink>قصّتنا</NavbarLink>
-              <NavbarLink>تواصل معنا</NavbarLink>
+              <NavLink
+                to="/story"
+                onClick={closeMenu}
+                className={navLinkClass}
+              >
+                قصّتنا
+              </NavLink>
+              <NavLink
+                to="/contact"
+                onClick={closeMenu}
+                className={navLinkClass}
+              >
+                تواصل معنا
+              </NavLink>
               <NavbarLink
                 href={sellHref}
                 onClick={closeMenu}

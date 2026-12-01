@@ -11,6 +11,8 @@ import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
+import StoryPage from "@/features/story/pages/StoryPage.jsx";
+import ContactPage from "@/features/contact/pages/ContactPage.jsx";
 import {
   dashboardPath,
   dashboardSections,
@@ -94,6 +96,8 @@ export default function AppRoutes() {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/products" element={<ProductsPage />} />
+        <Route path="/story" element={<StoryPage />} />
+        <Route path="/contact" element={<ContactPage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/sign-in" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

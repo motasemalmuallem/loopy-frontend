@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { Footer } from "@/layouts/footer/Footer";
 import ProductsPage from "../sections/products/ProductsPage";
+import { ProductWelcome } from "../sections/products/components/ProductWelcome";
 import { HeroSection } from "../sections/hero/HeroSection";
 import { HeroBenefits } from "../sections/hero/HeroBenefits";
 import { BoxOfferSection } from "../sections/boxes/BoxOfferSection";
@@ -27,6 +28,7 @@ export default function HomePage() {
         <HeroSection />
         <HeroBenefits />
         <ProductsPage />
+        <ProductWelcome />
         <RentalRequestBanner />
         <WhyLoopySection />
         <TestimonialsSection />

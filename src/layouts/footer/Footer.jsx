@@ -62,9 +62,9 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <span role="link" aria-disabled="true">
+                <Link to="/story" className="hover:text-primary">
                   قصّتنا
-                </span>
+                </Link>
               </li>
               <li>
                 <Link to="/#request-piece" className="hover:text-primary">
@@ -93,9 +93,9 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <span role="link" aria-disabled="true">
+                <Link to="/contact" className="hover:text-primary">
                   تواصل معنا
-                </span>
+                </Link>
               </li>
               <li>
                 <span role="link" aria-disabled="true">
@@ -112,13 +112,12 @@ export function Footer() {
               <br />
               منحب نسمع منك.
             </p>
-            <span
-              role="link"
-              aria-disabled="true"
-              className="mt-3 inline-block text-sm font-bold text-muted-foreground underline underline-offset-4"
+            <Link
+              to="/contact"
+              className="mt-3 inline-block text-sm font-bold text-primary underline underline-offset-4"
             >
               ابعتلنا رسالة
-            </span>
+            </Link>
             <div className="mt-5 flex gap-2">
               <button
                 type="button"
