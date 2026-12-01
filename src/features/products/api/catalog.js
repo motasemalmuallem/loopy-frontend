@@ -2,6 +2,7 @@ import { listPublishedCatalog } from "@/features/dashboard/features/products/pro
 import { mockEnabled } from "@/features/dashboard/session";
 import { products as homeProducts } from "@/features/home/sections/products/data/products";
 import { homeCatalogIds } from "./catalogFixtureIds";
+import { catalogMockEnabled } from "./catalogConfig";
 import play from "@/assets/images/admin/play.webp";
 import warm from "@/assets/images/admin/warm.webp";
 import tiny from "@/assets/images/admin/tiny.webp";
@@ -25,7 +26,7 @@ const homeOnlyCatalog = homeProducts
   }));
 
 export async function listCatalog() {
-  if (!mockEnabled) return [];
+  if (!mockEnabled && !catalogMockEnabled) return [];
   const demoRates = new Map(
     homeProducts.map(({ id, price }) => [homeCatalogIds[id], price]),
   );
