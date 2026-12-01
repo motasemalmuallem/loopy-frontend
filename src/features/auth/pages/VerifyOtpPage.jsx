@@ -1,4 +1,4 @@
-import { ArrowLeft, Mail } from "lucide-react";
+import { ArrowLeft, Clock, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
@@ -127,10 +127,13 @@ export default function VerifyOtpPage() {
           ))}
         </div>
         <div className="auth-otp-resend">
-          <span>
-            يمكنك طلب رمز جديد خلال{" "}
-            <strong dir="ltr">{formatCountdown(secondsLeft)}</strong>
-          </span>
+          <p className="auth-otp-countdown">
+            <Clock aria-hidden="true" size={16} />
+            <span>
+              يمكنك طلب رمز جديد خلال{" "}
+              <strong dir="ltr">{formatCountdown(secondsLeft)}</strong>
+            </span>
+          </p>
           <button
             disabled={secondsLeft > 0}
             onClick={() =>

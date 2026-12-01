@@ -62,7 +62,9 @@ export default function AuthFrame({ title, intro, children }) {
     >
       <section className="auth-panel" aria-labelledby="auth-title">
         <div
-          className={`auth-form-shell${isRegister ? " auth-register-card" : ""}${isSignIn ? " auth-login-card" : ""}`}
+          className={`auth-form-shell auth-pop-card${
+            isRegister ? " auth-register-card" : ""
+          }${isSignIn ? " auth-login-card" : ""}`}
         >
           <div className="auth-form-side">
             <Link
