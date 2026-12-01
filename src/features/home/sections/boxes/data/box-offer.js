@@ -13,9 +13,9 @@ export const boxOfferText = {
   previousPrice: "السعر السابق",
   discountAmount: (percent) => `خصم ${percent}%`,
   termsTitle: "ملاحظات وشروط الباقة",
-  requestItem: "طلب القطعة",
-  itemRequestUnavailable: (name) =>
-    `طلب «${name}» بشكل منفرد غير متاح حالياً؛ القطع متاحة ضمن الباقة فقط.`,
+  requestPackage: "اطلب الباقة الآن",
+  packageRequestUnavailable:
+    "طلب الباقة غير متاح حالياً؛ لا تتوفر خدمة إرسالها إلى السلة بعد.",
   back: "العودة",
   loading: "جار تحميل تفاصيل الباقة...",
   loadError: "تعذّر تحميل تفاصيل الباقة حالياً. حاول مرة أخرى لاحقاً.",

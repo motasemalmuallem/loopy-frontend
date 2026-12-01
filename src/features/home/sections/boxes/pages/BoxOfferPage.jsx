@@ -13,8 +13,8 @@ export default function BoxOfferPage() {
   const { data: offer, isError, isPending } = useBoxOfferQuery();
   const backPath = location.state?.from || "/";
 
-  function requestItem(item) {
-    toast.info(boxOfferText.itemRequestUnavailable(item.name));
+  function requestPackage() {
+    toast.info(boxOfferText.packageRequestUnavailable);
   }
 
   return (
@@ -47,14 +47,17 @@ export default function BoxOfferPage() {
             </p>
           )}
           {offer && !isPending && !isError && (
-            <article className="mx-auto grid max-w-4xl gap-6">
-              <header className="grid gap-2 rounded-3xl border border-primary/15 bg-background/85 p-5 sm:p-8">
+            <article className="mx-auto grid max-w-5xl gap-5 sm:gap-6">
+              <header className="grid gap-2 rounded-3xl border border-primary/15 bg-background/85 p-5 sm:p-7 lg:p-8">
                 <h1 className="text-2xl font-bold sm:text-3xl">
                   {offer.title}
                 </h1>
                 <p className="text-muted-foreground">{offer.description}</p>
               </header>
-              <BoxOfferDetails offer={offer} onRequestItem={requestItem} />
+              <BoxOfferDetails
+                offer={offer}
+                onRequestPackage={requestPackage}
+              />
             </article>
           )}
         </SectionContainer>
