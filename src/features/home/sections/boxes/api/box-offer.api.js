@@ -1,36 +1,43 @@
-import { configuredRequest } from "@/shared/api/configuredRequest.js";
-import { isMockMode } from "@/shared/api/apiConfig.js";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { loadMockBoxOffer } from "../mocks/box-offer.mock.js";
+import {
+  storefrontRequest,
+  resourceId,
+} from "@/shared/api/storefrontRequest.js";
+import { featuredBox, mockError } from "@/shared/mocks/storefrontState.js";
 
-function assertBoxOffer(value) {
-  const endsAt = Number.isFinite(value?.endsAt)
-    ? value.endsAt
-    : typeof value?.endsAt === "string"
-      ? Date.parse(value.endsAt)
-      : Number.NaN;
-  if (
-    !value ||
-    typeof value.title !== "string" ||
-    !Number.isFinite(value.itemsCount) ||
-    !Number.isFinite(value.oldPrice) ||
-    !Number.isFinite(value.price) ||
-    !Number.isFinite(value.discountPercent) ||
-    !Number.isFinite(endsAt)
-  ) {
-    throw new Error(
-      "استجابة عرض الصندوق غير صالحة: تحقّق من الحقول المطلوبة للعرض.",
-    );
-  }
-  return {
-    ...value,
-    endsAt,
-  };
+export function getFeaturedBox(signal) {
+  return storefrontRequest(
+    "/boxes/featured",
+    { signal, publicAccess: true },
+    featuredBox,
+  );
+}
+
+export function listBoxes(signal) {
+  return storefrontRequest("/boxes", { signal, publicAccess: true }, () => {
+    const box = featuredBox();
+    return box ? [box] : [];
+  });
+}
+
+export function getBox(id, signal) {
+  return storefrontRequest(
+    `/boxes/${resourceId(id)}`,
+    { signal, publicAccess: true },
+    () => {
+      const box = featuredBox();
+      return box?.id === id
+        ? box
+        : mockError("NOT_FOUND", "الصندوق غير متاح.", 404);
+    },
+  );
 }
 
 export async function getBoxOffer() {
-  if (!isMockMode) {
-    return assertBoxOffer(await configuredRequest("VITE_BOX_OFFER_PATH"));
-  }
-  return assertBoxOffer(await mockRequest(loadMockBoxOffer));
+  const box = await getFeaturedBox();
+  if (!box) return null;
+  const endsAt =
+    typeof box.endsAt === "number" ? box.endsAt : Date.parse(box.endsAt);
+  if (!Number.isFinite(endsAt))
+    throw new Error("تاريخ انتهاء عرض الصندوق غير صالح.");
+  return { ...box, endsAt };
 }

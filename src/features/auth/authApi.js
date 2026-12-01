@@ -1,14 +1,15 @@
 import apiClient from "@/shared/api/apiClient.js";
 import { authMockMode } from "@/shared/api/apiConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
+import { mockAccount } from "@/shared/mocks/storefrontState.js";
 import { registerMock, signInMock } from "./mocks/auth.mock.js";
 import { useAuthStore } from "./authStore.js";
 
 const authEndpoints = {
-  signIn: import.meta.env.VITE_AUTH_SIGN_IN_PATH?.trim() || "/auth/sign-in",
+  signIn: import.meta.env.VITE_AUTH_SIGN_IN_PATH?.trim() || "/auth/login",
   register: import.meta.env.VITE_AUTH_REGISTER_PATH?.trim() || "/auth/register",
   refresh: import.meta.env.VITE_AUTH_REFRESH_PATH?.trim() || "/auth/refresh",
-  signOut: import.meta.env.VITE_AUTH_SIGN_OUT_PATH?.trim() || "/auth/sign-out",
+  signOut: import.meta.env.VITE_AUTH_SIGN_OUT_PATH?.trim() || "/auth/logout",
 };
 
 const authRequestConfig = {
@@ -216,7 +217,11 @@ export async function getCurrentUser() {
     if (!accessToken || !user) {
       throw new Error("لا توجد جلسة تجريبية صالحة.");
     }
-    return mockRequest(() => ({ data: { user } }));
+    return mockRequest(() => ({
+      data: {
+        user: user.role === "user" ? { ...mockAccount().profile } : user,
+      },
+    }));
   }
   requireAuthApiBase();
   return apiClient.get(

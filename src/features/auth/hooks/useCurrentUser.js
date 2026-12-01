@@ -27,6 +27,7 @@ function normalizeUser(responseData) {
     fullName: user.fullName ?? user.full_name ?? user.name ?? "",
     email: user.email ?? null,
     phone: user.phone ?? user.phoneNumber ?? user.phone_number ?? null,
+    sellerProfile: user.isSeller ?? user.sellerProfile ?? user.seller_profile,
     role: normalizeRole(role),
   };
 }

@@ -4,6 +4,7 @@ import { homeCatalogIds } from "../api/catalogFixtureIds";
 import play from "@/assets/images/admin/play.webp";
 import warm from "@/assets/images/admin/warm.webp";
 import tiny from "@/assets/images/admin/tiny.webp";
+import { publishedProducts } from "@/shared/mocks/storefrontState.js";
 
 const demoMeasurements = {
   4: { minAge: 36, maxAge: 48, minHeight: 92, maxHeight: 104 },
@@ -27,8 +28,13 @@ export async function listMockCatalog() {
   const demoRates = new Map(
     homeProducts.map(({ id, price }) => [homeCatalogIds[id], price]),
   );
-  return [...listPublishedCatalog(), ...homeOnlyCatalog].map((product) => ({
+  return [
+    ...listPublishedCatalog(),
+    ...homeOnlyCatalog,
+    ...publishedProducts.values(),
+  ].map((product) => ({
     ...product,
-    rentalMonthlyPoints: demoRates.get(product.id) ?? product.price,
+    rentalMonthlyPoints:
+      product.rentPrice ?? demoRates.get(product.id) ?? product.price,
   }));
 }

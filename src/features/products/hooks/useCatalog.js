@@ -1,8 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { listCatalog } from "../api/catalog";
+import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 
 export const catalogQueryKeys = {
-  all: ["storefront", "products"],
+  all: storefrontQueryKeys.products,
+  featured: [...storefrontQueryKeys.products, "featured"],
+  detail: (id) => [...storefrontQueryKeys.products, id],
 };
 
 export function useCatalog() {

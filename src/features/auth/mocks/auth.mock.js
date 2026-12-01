@@ -6,6 +6,7 @@ const demoUser = {
   email: "reem@example.com",
   phone: "+963900000011",
   role: "user",
+  isSeller: false,
 };
 const accounts = new Map([
   ["email:reem@example.com", { password: "LoopieDemo2026!", user: demoUser }],
@@ -60,6 +61,7 @@ export async function registerMock({
     email: identifierType === "email" ? identifier : null,
     phone: identifierType === "phone" ? identifier : null,
     role: "user",
+    isSeller: false,
   };
   accounts.set(key, { password, user });
   return { data: { user } };

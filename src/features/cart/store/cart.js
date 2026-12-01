@@ -9,9 +9,11 @@ export const useCart = create(
       addPurchase(product) {
         const key = `purchase:${product.id}`;
         const lines = get().lines;
-        const previous = lines.find((line) => line.key === key);
-        const quantity = (previous?.quantity ?? 0) + 1;
-        if (quantity > product.stock) return false;
+        if (
+          product.stock < 1 ||
+          lines.some((line) => line.productId === product.id)
+        )
+          return false;
         const line = {
           key,
           kind: "purchase",
@@ -19,12 +21,10 @@ export const useCart = create(
           name: product.name,
           image: product.image,
           unitPoints: product.price,
-          quantity,
+          quantity: 1,
         };
         set({
-          lines: previous
-            ? lines.map((item) => (item.key === key ? line : item))
-            : [...lines, line],
+          lines: [...lines, line],
         });
         return true;
       },
@@ -39,16 +39,16 @@ export const useCart = create(
           image: product.image,
           startDate,
           months,
+          rentalDays: months * 30,
         };
         set(({ lines }) => ({
-          lines: lines.some((item) => item.key === key)
+          lines: lines.some((item) => item.productId === product.id)
             ? lines.map((item) => (item.key === key ? line : item))
             : [...lines, line],
         }));
       },
       changeQuantity(key, quantity, stock) {
-        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > stock)
-          return;
+        if (quantity !== 1 || stock < 1) return;
         set(({ lines }) => ({
           lines: lines.map((line) =>
             line.key === key && line.kind === "purchase"
@@ -64,16 +64,27 @@ export const useCart = create(
     }),
     {
       name: "loopie-cart",
-      version: 1,
+      version: 2,
       partialize: ({ lines }) => ({ lines }),
-      migrate: ({ lines }) => ({
-        lines: lines.map((line) => {
-          if (line.kind !== "rental" || typeof line.productId !== "number")
-            return line;
-          const productId = homeCatalogIds[line.productId] ?? line.productId;
-          return { ...line, productId, key: `rental:${productId}` };
-        }),
-      }),
+      migrate: ({ lines }) => {
+        const uniqueLines = new Map();
+        for (const line of lines) {
+          const productId =
+            typeof line.productId === "number"
+              ? (homeCatalogIds[line.productId] ?? line.productId)
+              : line.productId;
+          if (uniqueLines.has(productId)) continue;
+          uniqueLines.set(productId, {
+            ...line,
+            productId,
+            key: `${line.kind}:${productId}`,
+            ...(line.kind === "rental"
+              ? { rentalDays: line.rentalDays ?? line.months * 30 }
+              : { quantity: 1 }),
+          });
+        }
+        return { lines: [...uniqueLines.values()] };
+      },
     },
   ),
 );

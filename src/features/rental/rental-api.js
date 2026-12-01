@@ -39,35 +39,7 @@ export async function submitRentalCheckout({
   quotedAmount,
 }) {
   if (!mockEnabled) {
-    if (![address, phone, reference].every((value) => value.trim()))
-      throw new Error("أدخل عنوان التوصيل ورقم الهاتف ومرجع التحويل.");
-    if (
-      !receipt?.size ||
-      receipt.size > 2 * 1024 * 1024 ||
-      !/^image\/(jpeg|png|webp)$/.test(receipt.type)
-    ) {
-      throw new Error(
-        "اختار إشعاراً بصيغة JPG أو PNG أو WebP بحجم 2 ميغابايت أو أقل.",
-      );
-    }
-    if (
-      !lines.length ||
-      new Set(lines.map((line) => line.productId)).size !== lines.length
-    ) {
-      throw new Error("راجع القطع الموجودة بسلة الإيجار.");
-    }
-    const formData = new FormData();
-    formData.set("lines", JSON.stringify(lines));
-    formData.set("address", address);
-    formData.set("phone", phone);
-    formData.set("reference", reference);
-    formData.set("receipt", receipt);
-    formData.set("quotedAmount", String(quotedAmount));
-    const result = await configuredRequest("VITE_RENTALS_CHECKOUT_PATH", {
-      method: "post",
-      data: formData,
-    });
-    return result?.id ?? result;
+    throw new Error("استخدم تأكيد السلة بالنقاط لإتمام الإيجار.");
   }
   const account = useSession.getState().account;
   if (
