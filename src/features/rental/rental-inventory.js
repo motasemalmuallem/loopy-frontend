@@ -7,12 +7,18 @@ export function readRentals() {
   return saved == null ? structuredClone(demoRentals) : JSON.parse(saved);
 }
 
+export function rentalProductIds(rental) {
+  return rental.items?.map(({ productId }) => productId) ?? [rental.productId];
+}
+
 // Each active rental or returned item awaiting inspection occupies one unit.
 export function occupiedRentalUnits() {
   const units = new Map();
   for (const rental of readRentals()) {
     if (rental.status === "active" || rental.status === "inspection") {
-      units.set(rental.productId, (units.get(rental.productId) ?? 0) + 1);
+      for (const id of rentalProductIds(rental)) {
+        units.set(id, (units.get(id) ?? 0) + 1);
+      }
     }
   }
   return units;

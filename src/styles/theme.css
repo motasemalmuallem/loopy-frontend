@@ -7,20 +7,21 @@
 }
 
 :root {
-  --primary: #26547C;
+  --primary: var(--color-loopie-blue-700);
   --primary-foreground: #FFFFFF;
-  --secondary: #EF959D;
+  --secondary: var(--color-loopie-pink-300);
   --secondary-foreground: var(--foreground);
-  --accent: #20A39E;
+  --accent: var(--color-loopie-blue-300);
   --accent-foreground: #102537;
-  --background: #FFFFFF;
+  --background: var(--color-loopie-cream);
   --foreground: #192D42;
-  --muted: #EBF2FA;
+  --muted: color-mix(in srgb, var(--color-loopie-blue-100) 30%, white);
+  --loopie-soft-blue: color-mix(in srgb, var(--color-loopie-blue-100) 30%, transparent);
   --muted-foreground: #475D72;
   --border: #74889B;
   --success: #237447;
   --success-foreground: #FFFFFF;
-  --warning: #F7B32B;
+  --warning: var(--color-loopie-gold-400);
   --warning-foreground: var(--foreground);
   --error: #B42336;
   --error-foreground: #FFFFFF;
@@ -37,6 +38,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-loopie-soft-blue: var(--loopie-soft-blue);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-success: var(--success);
@@ -50,6 +52,26 @@
 
 @theme {
   --font-sans: "Playpen Sans Arabic", system-ui, sans-serif;
+
+  --color-loopie-blue-100: #AADEEE;
+  --color-loopie-blue-200: #99D7EA;
+  --color-loopie-blue-300: #88D1E7;
+  --color-loopie-blue-400: #6FC7E2;
+  --color-loopie-blue-500: #1A97DB;
+  --color-loopie-blue-600: #1479AF;
+  --color-loopie-blue-700: #1372A4;
+
+  --color-loopie-gold-100: #F7C978;
+  --color-loopie-gold-200: #F6C165;
+  --color-loopie-gold-300: #F5B951;
+  --color-loopie-gold-400: #F4B13B;
+
+  --color-loopie-pink-100: #F8B5BD;
+  --color-loopie-pink-200: #F6A2AC;
+  --color-loopie-pink-300: #F4909B;
+  --color-loopie-pink-400: #F27887;
+
+  --color-loopie-cream: #FFF8EE;
 
   --text-heading-lg: 2rem;
   --text-heading-lg--line-height: 1.3;

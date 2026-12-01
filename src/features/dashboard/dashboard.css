@@ -82,9 +82,8 @@ html:has(.loopy-dashboard[data-admin-theme="dark"]) {
   --dashboard-ring: var(--warning);
   --sidebar-border: var(--border);
   --sidebar-accent: var(--dashboard-muted);
-  --primary: #a6d6ef;
+  --primary: var(--color-loopie-blue-100);
   --dashboard-destructive: #bd263a;
-  --warning-foreground: var(--background);
   --success: #96dfb0;
   --success-foreground: var(--foreground);
 }

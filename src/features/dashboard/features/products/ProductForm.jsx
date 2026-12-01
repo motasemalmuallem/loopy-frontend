@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ImagePlus, Ruler, Send, Shirt } from "lucide-react";
 import { Button } from "../../ui/button";
 import {
   Dialog,
@@ -63,6 +64,16 @@ const numeric = [
   "minHeight",
   "maxHeight",
 ];
+const storefrontFieldClass = "rounded-xl border-primary/25 bg-loopie-soft-blue";
+const storefrontPlaceholders = {
+  name: "مثلاً جاكيت شتوي للأطفال",
+  description: "اذكر اللون والقماش وأي آثار استخدام",
+  stock: "مثلاً 1",
+  minAge: "مثلاً 24",
+  maxAge: "مثلاً 36",
+  minHeight: "مثلاً 86",
+  maxHeight: "مثلاً 98",
+};
 
 export default function ProductForm({
   product,
@@ -70,6 +81,8 @@ export default function ProductForm({
   onClose,
   onSave,
   requireApproval = false,
+  storefront = false,
+  submitUnavailable = false,
 }) {
   const approvalRequired =
     requireApproval || (!product && requiresProductApproval());
@@ -91,7 +104,7 @@ export default function ProductForm({
         }
       : {
           condition: "new",
-          stock: 0,
+          stock: storefront ? 1 : 0,
           publicationStatus: approvalRequired ? "unpublished" : "published",
         },
   });
@@ -139,6 +152,7 @@ export default function ProductForm({
     setImageError(false);
   }
   const submit = handleSubmit(async (values) => {
+    if (submitUnavailable) return;
     if (!retained.length && !uploads.length) return setImageError(true);
     await onSave({
       id: product?.id,
@@ -160,6 +174,10 @@ export default function ProductForm({
         <Component
           {...props}
           {...register(name, { valueAsNumber: numeric.includes(name) })}
+          {...(storefront && {
+            className: storefrontFieldClass,
+            placeholder: storefrontPlaceholders[name],
+          })}
           {...extra}
         />
       )}
@@ -175,87 +193,154 @@ export default function ProductForm({
       <DialogContent
         dir="rtl"
         closeLabel={t("close")}
-        className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl"
+        className={cn(
+          "max-h-[90dvh] sm:max-w-2xl",
+          storefront
+            ? "flex flex-col overflow-hidden rounded-3xl border-primary/20 bg-background text-foreground"
+            : "overflow-y-auto",
+        )}
       >
-        <DialogTitle>{t(product ? "edit" : "add")}</DialogTitle>
-        <DialogDescription className="sr-only">
+        <DialogTitle
+          className={
+            storefront
+              ? "flex shrink-0 items-center gap-2 pe-10 text-primary"
+              : undefined
+          }
+        >
+          {storefront && <Shirt aria-hidden="true" className="size-5" />}
+          {t(product ? "edit" : "add")}
+        </DialogTitle>
+        <DialogDescription
+          className={storefront ? "mb-4 mt-2 shrink-0" : "sr-only"}
+        >
           {t("description")}
         </DialogDescription>
-        <form noValidate onSubmit={submit} className="grid gap-4">
-          <fieldset disabled={isSubmitting} className="grid min-w-0 gap-4">
-            {field("name", Input)}
-            {field("description", Textarea, {}, "descriptionField")}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {field("condition", ProductSelect, {
-                options: ["new", "used"].map((key) => [key, t(key)]),
-              })}
-              {!requireApproval &&
-                field(
-                  "publicationStatus",
-                  ProductSelect,
-                  {
-                    disabled:
-                      product &&
-                      ["sold", "rented", "archived"].includes(product.status),
-                    options: [
-                      [
-                        "published",
-                        t("published"),
-                        requireApproval ||
-                          (product
-                            ? product.status !== "published" &&
-                              !transitions.publish[product.status]
-                            : approvalRequired),
-                      ],
-                      ["unpublished", t("unpublished")],
-                    ],
-                  },
-                  "status",
-                )}
-              {numeric
-                .filter((key) => !requireApproval || key !== "price")
-                .map((key) =>
-                  field(key, Input, { type: "number", step: "any" }),
-                )}
-            </div>
-            <ProductField
-              label={t("images")}
-              error={imageError && t("imageHint")}
-            >
-              {(props) => (
-                <Input
-                  {...props}
-                  type="file"
-                  multiple
-                  accept={imageTypes.join(",")}
-                  onChange={addFiles}
-                />
+        <form
+          noValidate
+          onSubmit={submit}
+          className={storefront ? "flex min-h-0 flex-col" : "grid gap-4"}
+        >
+          <div
+            className={
+              storefront
+                ? "min-h-0 overflow-y-scroll overscroll-contain px-2 py-1 [scrollbar-gutter:stable]"
+                : "contents"
+            }
+          >
+            <fieldset disabled={isSubmitting} className="grid min-w-0 gap-4">
+              {field("name", Input, storefront ? { icon: Shirt } : {})}
+              {field("description", Textarea, {}, "descriptionField")}
+              {storefront && (
+                <p className="flex items-center gap-2 rounded-xl bg-loopie-soft-blue px-3 py-2 text-sm font-bold text-primary">
+                  <Ruler aria-hidden="true" className="size-4" /> الحالة
+                  والمقاسات
+                </p>
               )}
-            </ProductField>
-            {!imageError && (
-              <p className="text-sm text-muted-foreground">{t("imageHint")}</p>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {field("condition", ProductSelect, {
+                  options: ["new", "used"].map((key) => [key, t(key)]),
+                })}
+                {!requireApproval &&
+                  field(
+                    "publicationStatus",
+                    ProductSelect,
+                    {
+                      disabled:
+                        product &&
+                        ["sold", "rented", "archived"].includes(product.status),
+                      options: [
+                        [
+                          "published",
+                          t("published"),
+                          requireApproval ||
+                            (product
+                              ? product.status !== "published" &&
+                                !transitions.publish[product.status]
+                              : approvalRequired),
+                        ],
+                        ["unpublished", t("unpublished")],
+                      ],
+                    },
+                    "status",
+                  )}
+                {numeric
+                  .filter((key) => !requireApproval || key !== "price")
+                  .map((key) =>
+                    field(key, Input, { type: "number", step: "any" }),
+                  )}
+              </div>
+              <ProductField
+                label={t("images")}
+                error={imageError && t("imageHint")}
+              >
+                {(props) =>
+                  storefront ? (
+                    <div className="relative flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-loopie-soft-blue px-3 text-sm text-primary focus-within:ring-2 focus-within:ring-primary">
+                      <ImagePlus
+                        aria-hidden="true"
+                        className="size-5 shrink-0"
+                      />
+                      اختار صور القطعة من جهازك
+                      <input
+                        {...props}
+                        type="file"
+                        multiple
+                        accept={imageTypes.join(",")}
+                        onChange={addFiles}
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      />
+                    </div>
+                  ) : (
+                    <Input
+                      {...props}
+                      type="file"
+                      multiple
+                      accept={imageTypes.join(",")}
+                      onChange={addFiles}
+                    />
+                  )
+                }
+              </ProductField>
+              {!imageError && (
+                <p className="text-sm text-muted-foreground">
+                  {t("imageHint")}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {[...retained, ...uploads.map((u) => u.url)].map(
+                  (url, index) => (
+                    <div key={index} className="grid gap-1">
+                      <img
+                        src={url}
+                        alt={t("images") + " " + (index + 1)}
+                        className="size-20 rounded-md object-cover"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => removeImage(index)}
+                      >
+                        {t("remove")}
+                      </Button>
+                    </div>
+                  ),
+                )}
+              </div>
+            </fieldset>
+          </div>
+          <DialogFooter
+            className={
+              storefront
+                ? "mt-2 shrink-0 border-t border-primary/15 bg-background pt-3"
+                : undefined
+            }
+          >
+            {submitUnavailable && (
+              <p className="self-center text-sm text-muted-foreground sm:me-auto">
+                إرسال العروض من الحسابات العادية بانتظار ربط خدمة البيع.
+              </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              {[...retained, ...uploads.map((u) => u.url)].map((url, index) => (
-                <div key={index} className="grid gap-1">
-                  <img
-                    src={url}
-                    alt={t("images") + " " + (index + 1)}
-                    className="size-20 rounded-md object-cover"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => removeImage(index)}
-                  >
-                    {t("remove")}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </fieldset>
-          <DialogFooter>
             <Button
               type="button"
               variant="outline"
@@ -264,7 +349,8 @@ export default function ProductForm({
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={isSubmitting}>
+            <Button type="submit" disabled={isSubmitting || submitUnavailable}>
+              {storefront && <Send aria-hidden="true" />}
               {t("save")}
             </Button>
           </DialogFooter>

@@ -1,27 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import ProductForm from "@/features/dashboard/features/products/ProductForm";
-import { productText } from "@/features/dashboard/features/products/product-copy";
+import { CustomerSaleForm } from "./CustomerSaleForm";
 import { Badge } from "@/features/dashboard/ui/badge";
 import { Button } from "@/features/dashboard/ui/button";
 import { Card, CardContent } from "@/features/dashboard/ui/card";
 import { Input } from "@/features/dashboard/ui/input";
 import { mockEnabled, useSession } from "@/features/dashboard/session";
 import {
-  createSaleListing,
   listMySaleRequests,
   saleDeliveryLabels,
   saleListingsStorageKey,
   saleStatusLabels,
   selectSaleDelivery,
 } from "../orders-api";
-
-const customerFormText = (key) =>
-  ({
-    add: "إرسال عرض للبيع",
-    unpublished: saleStatusLabels.pending_review,
-  })[key] ?? productText(key);
 
 function DeliveryForm({ onSave, pending }) {
   const [method, setMethod] = useState("pickup");
@@ -67,6 +60,14 @@ export function CustomerSaleRequests() {
   const enabled = mockEnabled && account?.role === "user";
   const [editing, setEditing] = useState(false);
   const client = useQueryClient();
+  const { hash, key } = useLocation();
+  const sectionRef = useRef(null);
+  useEffect(() => {
+    if (hash === "#my-sale-requests") {
+      sectionRef.current?.scrollIntoView();
+    }
+  }, [hash, key]);
+
   useEffect(() => {
     if (!enabled) return;
     const onStorage = (event) => {
@@ -91,15 +92,6 @@ export function CustomerSaleRequests() {
       client.invalidateQueries({ queryKey: ["admin", "notification-tasks"] }),
       client.invalidateQueries({ queryKey: ["admin", "notifications"] }),
     ]);
-  const submit = useMutation({
-    mutationFn: createSaleListing,
-    onSuccess: async () => {
-      await refresh();
-      setEditing(false);
-      toast.success("تم إرسال العرض للمراجعة.");
-    },
-    onError: (error) => toast.error(error.message),
-  });
   const delivery = useMutation({
     mutationFn: ({ id, input }) => selectSaleDelivery(id, input),
     onSuccess: refresh,
@@ -108,12 +100,14 @@ export function CustomerSaleRequests() {
   if (!enabled) return null;
   return (
     <section
+      ref={sectionRef}
       dir="rtl"
-      className="mx-auto grid w-full max-w-content gap-4 px-4 py-6"
-      aria-labelledby="my-sale-requests"
+      id="my-sale-requests"
+      className="grid scroll-mt-20 gap-4 rounded-2xl border border-primary/15 p-4 sm:p-6 lg:scroll-mt-28"
+      aria-labelledby="my-sale-requests-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="my-sale-requests" className="text-heading-lg">
+        <h2 id="my-sale-requests-title" className="text-lg font-bold">
           عروضي للبيع
         </h2>
         <Button onClick={() => setEditing(true)}>إرسال عرض للبيع</Button>
@@ -191,11 +185,9 @@ export function CustomerSaleRequests() {
         </>
       )}
       {editing && (
-        <ProductForm
-          requireApproval
-          t={customerFormText}
+        <CustomerSaleForm
+          accountId={account.id}
           onClose={() => setEditing(false)}
-          onSave={(input) => submit.mutateAsync(input).catch(() => {})}
         />
       )}
     </section>

@@ -1,11 +1,16 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { signIn } from "@/features/auth/authApi.js";
+import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
+import { mockEnabled, signInDemoAdmin } from "@/features/dashboard/session";
+import { saleRequestHash } from "@/features/home/sections/sale-request/saleRequestLocation";
+import { dashboardPath } from "@/features/dashboard/dashboard-sections";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -20,6 +25,7 @@ import {
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [formError, setFormError] = useState("");
@@ -40,23 +46,23 @@ export default function LoginPage() {
   async function submitLogin(values) {
     setFormError("");
     const identifierType = getIdentifierType(values.identifier);
+    const identifier = normalizeIdentifier(values.identifier, identifierType);
 
     try {
-      await signIn(
-        normalizeIdentifier(values.identifier, identifierType),
-        values.password,
-        identifierType,
-      );
+      if (signInDemoAdmin(identifier, values.password, queryClient)) {
+        setSessionError(null);
+        navigate(dashboardPath, { replace: true });
+        return;
+      }
+    } catch (error) {
+      setFormError(error.message);
+      return;
+    }
+
+    try {
+      await signIn(identifier, values.password, identifierType);
       setSessionError(null);
-      const intendedPath = location.state?.from?.pathname;
-      navigate(
-        intendedPath &&
-          intendedPath.startsWith("/") &&
-          !intendedPath.startsWith("//")
-          ? intendedPath
-          : "/account",
-        { replace: true },
-      );
+      navigate(getAuthReturnTo(location.state?.from), { replace: true });
     } catch (error) {
       setFormError(getAuthError(error, "login", identifierType));
     }
@@ -181,6 +187,13 @@ export default function LoginPage() {
         تسجيل الدخول الاجتماعي غير متاح حتى إعداد مزوّد المصادقة.
       </p>
 
+      {mockEnabled && location.state?.from?.hash === saleRequestHash && (
+        <p className="auth-switch-link">
+          <Link to="/login" state={{ returnTo: "/" + saleRequestHash }}>
+            الدخول بحساب مستخدم تجريبي
+          </Link>
+        </p>
+      )}
       <p className="auth-switch-link">
         ليس لديك حساب؟{" "}
         <Link to="/register" state={{ from: location.state?.from }}>

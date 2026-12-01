@@ -1,4 +1,5 @@
 import { occupiedRentalUnits } from "@/features/rental/rental-inventory";
+import { catalogMockEnabled } from "@/features/products/api/catalogConfig";
 import { productFixtureImages } from "./product-fixture-images";
 import {
   publishedSaleProducts,
@@ -90,7 +91,7 @@ function withAvailability(product, { sold, rented }) {
 }
 
 export function listPublishedCatalog() {
-  if (!mockEnabled) return [];
+  if (!mockEnabled && !catalogMockEnabled) return [];
   syncPublishedSales();
   const usage = inventoryUsage();
   return [...products.values()]

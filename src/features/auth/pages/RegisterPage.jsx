@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { registerAccount } from "@/features/auth/authApi.js";
+import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -60,17 +61,7 @@ export default function RegisterPage() {
         return;
       }
 
-      const intendedPath = location.state?.from?.pathname;
-      navigate(
-        intendedPath &&
-          intendedPath.startsWith("/") &&
-          !intendedPath.startsWith("//")
-          ? intendedPath
-          : "/account",
-        {
-          replace: true,
-        },
-      );
+      navigate(getAuthReturnTo(location.state?.from), { replace: true });
     } catch (error) {
       setFormError(getAuthError(error, "register", identifierType));
     }
@@ -97,7 +88,11 @@ export default function RegisterPage() {
         <div className="auth-field">
           <label htmlFor="fullName">الاسم الكامل</label>
           <div className="auth-input-with-icon">
-            <UserRound className="auth-input-icon" aria-hidden="true" size={19} />
+            <UserRound
+              className="auth-input-icon"
+              aria-hidden="true"
+              size={19}
+            />
             <input
               id="fullName"
               type="text"

@@ -3,6 +3,14 @@
 @import "./styles/theme.css";
 @import "./features/dashboard/dashboard.css";
 
+@utility section-container {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
+}
+
+@utility home-section-spacing {
+  @apply py-6 sm:py-8;
+}
+
 @layer base {
   body {
     @apply bg-background font-sans text-body text-foreground;
