@@ -36,15 +36,13 @@ export function BoxOfferCard({ offer }) {
       <div className="mx-auto grid w-full max-w-89 gap-5">
         <CountdownTimer endsAt={offer.endsAt} />
         <BoxPrice price={offer.price} oldPrice={offer.oldPrice} />
-        {offer.detailsPath ? (
-          <Link to={offer.detailsPath} className={actionClass}>
-            {boxOfferText.discover}
-          </Link>
-        ) : (
-          <button type="button" disabled className={actionClass}>
-            {boxOfferText.discover}
-          </button>
-        )}
+        <Link
+          to="/boxes/featured"
+          state={{ from: "/" }}
+          className={actionClass}
+        >
+          {boxOfferText.discover}
+        </Link>
       </div>
     </article>
   );

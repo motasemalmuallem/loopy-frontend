@@ -6,7 +6,7 @@ import { getBoxOffer } from "../api/box-offer.api.js";
 
 export const boxOfferQueryKey = storefrontQueryKeys.featuredBox;
 
-export function useBoxOffer() {
+export function useBoxOfferQuery() {
   const query = useQuery({
     queryKey: boxOfferQueryKey,
     queryFn: getBoxOffer,
@@ -17,5 +17,10 @@ export function useBoxOffer() {
       toast.error(query.error.message, { id: "home-box-offer-query-error" });
     }
   }, [query.error, query.isError]);
+  return query;
+}
+
+export function useBoxOffer() {
+  const query = useBoxOfferQuery();
   return query.isError ? null : query.data;
 }

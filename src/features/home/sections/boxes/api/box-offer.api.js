@@ -32,12 +32,29 @@ export function getBox(id, signal) {
   );
 }
 
-export async function getBoxOffer() {
-  const box = await getFeaturedBox();
+export async function getBoxOffer({ signal } = {}) {
+  const box = await getFeaturedBox(signal);
   if (!box) return null;
   const endsAt =
     typeof box.endsAt === "number" ? box.endsAt : Date.parse(box.endsAt);
   if (!Number.isFinite(endsAt))
     throw new Error("تاريخ انتهاء عرض الصندوق غير صالح.");
-  return { ...box, endsAt };
+  const { description = "", items = [], terms = [] } = box;
+  if (
+    typeof description !== "string" ||
+    !Array.isArray(items) ||
+    (box.items != null && items.length !== box.itemsCount) ||
+    !items.every(
+      (item) =>
+        item &&
+        [item.id, item.name, item.type, item.size, item.condition].every(
+          (value) => typeof value === "string",
+        ),
+    ) ||
+    !Array.isArray(terms) ||
+    !terms.every((term) => typeof term === "string")
+  ) {
+    throw new Error("استجابة تفاصيل عرض الصندوق غير صالحة.");
+  }
+  return { ...box, endsAt, description, items, terms };
 }

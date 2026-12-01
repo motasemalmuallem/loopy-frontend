@@ -14,6 +14,7 @@ import TermsPage from "@/features/auth/pages/TermsPage.jsx";
 import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
+import BoxOfferPage from "@/features/home/sections/boxes/pages/BoxOfferPage.jsx";
 import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
 import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
 import CartPage from "@/features/cart/pages/CartPage.jsx";
@@ -120,6 +121,7 @@ export default function AppRoutes() {
     <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/boxes/featured" element={<BoxOfferPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/favorites" element={<FavoritesPage />} />
         <Route path="/cart" element={<CartPage />} />
