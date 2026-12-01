@@ -176,7 +176,13 @@ export default function RegisterPage() {
                 onChange: () => clearFormError("acceptedTerms"),
               })}
             />
-            <span>أوافق على الشروط والأحكام وسياسة الخصوصية.</span>
+            <span>
+              أوافق على{" "}
+              <Link className="auth-inline-link" to="/terms">
+                الشروط والأحكام وسياسة الخصوصية
+              </Link>
+              .
+            </span>
           </label>
           {errors.acceptedTerms && (
             <p className="auth-field-error" id="acceptedTerms-error">
