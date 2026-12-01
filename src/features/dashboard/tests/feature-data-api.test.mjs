@@ -136,6 +136,13 @@ test("box offer mock matches the fields consumed by the existing section", async
   assert.equal(offer.title, "أول خزانة صغيرة");
   assert.equal(offer.itemsCount, 3);
   assert.ok(Number.isFinite(offer.endsAt));
+  assert.equal(offer.items.length, offer.itemsCount);
+  assert.ok(
+    offer.items.every(({ name, type, size, condition }) =>
+      [name, type, size, condition].every((field) => typeof field === "string"),
+    ),
+  );
+  assert.ok(offer.terms.length);
 });
 
 test("real mode requires explicitly configured paths for unconfirmed contracts", async () => {

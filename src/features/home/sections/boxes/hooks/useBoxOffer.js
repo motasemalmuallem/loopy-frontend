@@ -7,7 +7,7 @@ import { loadMockBoxOffer } from "../mocks/box-offer.mock.js";
 
 export const boxOfferQueryKey = ["storefront", "boxes", "offer"];
 
-export function useBoxOffer() {
+export function useBoxOfferQuery() {
   const query = useQuery({
     queryKey: boxOfferQueryKey,
     queryFn: getBoxOffer,
@@ -20,5 +20,10 @@ export function useBoxOffer() {
       toast.error(query.error.message, { id: "home-box-offer-query-error" });
     }
   }, [query.error, query.isError]);
+  return query;
+}
+
+export function useBoxOffer() {
+  const query = useBoxOfferQuery();
   return query.isError ? null : query.data;
 }
