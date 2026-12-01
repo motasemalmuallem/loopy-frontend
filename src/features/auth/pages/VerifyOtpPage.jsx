@@ -160,8 +160,8 @@ export default function VerifyOtpPage() {
       </div>
       <p className="auth-switch-link">
         <Link className="auth-back-link" to="/sign-in">
-          <ArrowLeft aria-hidden="true" size={15} />
           العودة إلى تسجيل الدخول
+          <ArrowLeft aria-hidden="true" size={15} />
         </Link>
       </p>
     </AuthFrame>

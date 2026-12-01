@@ -3,6 +3,7 @@ import loginAsideImage from "../auth-img/Gemini_Generated_Image_k775kok775kok775
 import registerAsideImage from "../auth-img/Gemini_Generated_Image_ayrlfdayrlfdayrl 1 (1).png";
 import otpAsideImage from "../auth-img/Gemini_Generated_Image_dmwtlfdmwtlfdmwt 1.png";
 import recoveryAsideImage from "../auth-img/سيسيي 1.png";
+import yellowMarkIcon from "../auth-img/Gemini_Generated_Image_ljmqosljmqosljmq-removebg-preview 1.png";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
 
@@ -73,6 +74,12 @@ export default function AuthFrame({ title, intro, children }) {
               aria-label="الصفحة الرئيسية — لوبي"
             >
               <span className="auth-wordmark-label">Loopie</span>
+              <img
+                src={yellowMarkIcon}
+                alt=""
+                aria-hidden="true"
+                className="auth-wordmark-icon"
+              />
             </Link>
 
             {isRegister && (
