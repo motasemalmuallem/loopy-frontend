@@ -9,15 +9,16 @@ import {
   Play,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuthStore } from "@/features/auth/authStore";
-import { useSession } from "@/features/dashboard/session";
-import { ContentPanel } from "../../../ui/content-panel";
-import { PageFrame } from "../../../ui/page-frame";
-import { PageHeader } from "../../../ui/page-header";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
-import { EmptyState } from "../../../ui/empty-state";
+import { useAuthStore } from "@/features/auth/store/authStore";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { useSession } from "@/features/auth/store/demoSession";
+import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { PageFrame } from "../../../../../shared/components/ui/page-frame";
+import { PageHeader } from "../../../../../shared/components/ui/page-header";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { Badge } from "../../../../../shared/components/ui/badge";
+import { Button } from "../../../../../shared/components/ui/button";
+import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { Filter } from "../../../ui/select-filter";
 import {
   RecordListPanel,
@@ -32,15 +33,15 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../../ui/table";
-import { ProductDetails } from "../../products/ProductDialogs";
-import { productText } from "../../products/product-copy";
+} from "../../../../../shared/components/ui/table";
+import { ProductDetails } from "../../products/components/ProductDialogs";
+import { productText } from "../../products/constants/product-copy";
 import {
   confirmSaleReceipt,
   listDeliveryTasks,
   saleDeliveryLabels,
   startDeliveryTask,
-} from "@/features/dashboard/features/orders/orders-api";
+} from "@/features/dashboard/features/orders/api/orders-api";
 import {
   SaleReviewDialog,
   SaleWorkflowDetails,
@@ -57,12 +58,13 @@ const format = new Intl.NumberFormat("ar-SY");
 import {
   listAssignedRentalDeliveries,
   rentalQueryKey,
-} from "@/features/rental/rental-api";
+} from "@/features/rental/api/rental-api";
 
 export default function DeliveryPage() {
-  const account = useSession((state) => state.account);
+  const legacyAccount = useSession((state) => state.account);
+  const account = useAuthStore((state) => state.user) ?? legacyAccount;
   const token = useAuthStore((state) => state.accessToken);
-  const available = !token && account?.role === "delivery_worker";
+  const available = (isMockMode || !token) && account?.role === "delivery_worker";
   const client = useQueryClient();
   const [status, setStatus] = useState("");
   const [method, setMethod] = useState("");

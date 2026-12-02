@@ -3,30 +3,37 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { signOut } from "@/features/auth/authApi.js";
+import { useSignOut } from "@/features/auth/hooks/useAuthMutations.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
-import { logout } from "@/features/dashboard/session";
+import { logout, useSession } from "@/features/auth/store/demoSession";
+import { paths } from "@/app/router/paths.js";
+import { clearLocalSession } from "@/features/auth/api/authApi.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 
 export default function SignOutButton({
   demo = false,
   className = "auth-signout-button",
+  onClick,
+  ...buttonProps
 }) {
+  const { mutateAsync: signOut } = useSignOut();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function handleSignOut() {
     if (isSigningOut) return;
+    useAuthStore.getState().setSigningOut(true);
+    if (demo || useSession.getState().account) logout(queryClient);
     if (demo) {
-      logout(queryClient);
-      navigate("/sign-in", { replace: true });
+      navigate(paths.signIn, { replace: true });
       toast.success("تم تسجيل خروجك بنجاح.");
       return;
     }
     setIsSigningOut(true);
     queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
-    const signOutRequest = signOut();
-    navigate("/sign-in", { replace: true });
+    const signOutRequest = signOut(clearLocalSession());
+    navigate(paths.signIn, { replace: true });
     try {
       const error = await signOutRequest;
       if (error) {
@@ -41,8 +48,12 @@ export default function SignOutButton({
 
   return (
     <button
+      {...buttonProps}
       className={className}
-      onClick={handleSignOut}
+      onClick={(event) => {
+        onClick?.(event);
+        void handleSignOut();
+      }}
       disabled={isSigningOut}
       type="button"
     >

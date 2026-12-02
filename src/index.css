@@ -1,7 +1,15 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/theme.css";
-@import "./features/dashboard/dashboard.css";
+@import "./features/dashboard/styles/dashboard.css";
+
+@custom-variant hover {
+  @media (hover: hover) {
+    &:hover {
+      @slot;
+    }
+  }
+}
 
 @utility section-container {
   @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
@@ -18,5 +26,13 @@
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+    }
   }
 }

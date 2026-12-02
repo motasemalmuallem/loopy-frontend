@@ -1,12 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { normalizeRole } from "@/features/auth/authRoles.js";
-import { useAuthStore } from "@/features/auth/authStore.js";
-import apiClient from "@/shared/api/apiClient.js";
+import { normalizeRole } from "@/features/auth/utils/authRoles.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { getCurrentUser } from "@/features/auth/api/authApi.js";
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"];
-
-const currentUserPath =
-  import.meta.env.VITE_AUTH_GET_MY_PATH?.trim() || "/auth/me";
 
 function normalizeUser(responseData) {
   const payload = responseData?.data ?? responseData ?? {};
@@ -30,14 +27,17 @@ function normalizeUser(responseData) {
     fullName: user.fullName ?? user.full_name ?? user.name ?? "",
     email: user.email ?? null,
     phone: user.phone ?? user.phoneNumber ?? user.phone_number ?? null,
+    sellerProfile: user.isSeller ?? user.sellerProfile ?? user.seller_profile,
     role: normalizeRole(role),
   };
 }
 
-async function fetchCurrentUser() {
-  const response = await apiClient.get(currentUserPath);
+async function fetchCurrentUser({ signal, queryKey }) {
+  const response = await getCurrentUser(signal);
   const user = normalizeUser(response.data);
-  useAuthStore.getState().setUser(user);
+  if (useAuthStore.getState().sessionVersion === queryKey.at(-1)) {
+    useAuthStore.getState().setUser(user);
+  }
   return user;
 }
 

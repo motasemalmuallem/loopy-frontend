@@ -1,7 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Mail } from "lucide-react";
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { saveContactMessage } from "../api/contact";
 import { contactSchema, contactSubjects } from "../schemas/contactSchema";
 
@@ -10,6 +12,7 @@ const fieldClass =
 
 export function ContactForm() {
   const [notice, setNotice] = useState(null);
+  const saveMessage = useMutation({ mutationFn: saveContactMessage });
   const {
     register,
     handleSubmit,
@@ -25,13 +28,21 @@ export function ContactForm() {
     },
   });
 
-  function submit(values) {
+  async function submit(values) {
+    if (saveMessage.isPending) return;
     try {
-      saveContactMessage(values);
+      await saveMessage.mutateAsync(values);
       reset();
-      setNotice({ message: "انحفظت رسالتك التجريبية بهالمتصفح." });
+      setNotice({
+        message: isMockMode
+          ? "انحفظت رسالتك التجريبية بهالمتصفح."
+          : "وصلت رسالتك بنجاح.",
+      });
     } catch {
-      setNotice({ message: "تعذّر حفظ الرسالة. جرّب مرة تانية.", error: true });
+      setNotice({
+        message: "تعذّر إرسال الرسالة. جرّب مرة تانية.",
+        error: true,
+      });
     }
   }
 
@@ -103,6 +114,7 @@ export function ContactForm() {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-primary/15 pt-3">
         <button
           type="submit"
+          disabled={saveMessage.isPending}
           className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-button text-primary-foreground hover:bg-primary/90"
         >
           احفظ الرسالة <Mail aria-hidden="true" className="size-4" />

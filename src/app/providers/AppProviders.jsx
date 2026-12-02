@@ -1,9 +1,8 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter } from "react-router";
 import { Toaster } from "sonner";
+import { queryClient } from "@/lib/query/queryClient.js";
 import AuthSessionManager from "./AuthSessionManager.jsx";
-
-const queryClient = new QueryClient();
 
 export default function AppProviders({ children }) {
   return (
@@ -13,7 +12,6 @@ export default function AppProviders({ children }) {
         {children}
         <Toaster position="top-left" richColors dir="rtl" />
       </BrowserRouter>
-
     </QueryClientProvider>
   );
 }

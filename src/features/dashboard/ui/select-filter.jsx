@@ -1,14 +1,15 @@
-import { getDashboardDirection } from "../dashboard-sections";
+import { getDashboardDirection } from "../constants/dashboard-sections";
 import {
   Select,
-  SelectTrigger,
   SelectContent,
-  SelectValue,
   SelectItem,
-} from "./select";
+  SelectTrigger,
+  SelectValue,
+} from "../../../shared/components/ui/select";
+
 export function Filter({ label, value, options, onChange, compact = false }) {
   return (
-    <label className="grid min-w-0 gap-1 text-label">
+    <label className="grid min-w-0 gap-1.5 text-label">
       {label}
       <Select
         dir={getDashboardDirection()}
@@ -18,7 +19,7 @@ export function Filter({ label, value, options, onChange, compact = false }) {
         <SelectTrigger
           className={
             compact
-              ? "w-full enabled:cursor-pointer enabled:hover:border-primary enabled:hover:bg-primary/10 focus:border-ring focus:ring-2 focus:ring-ring/35 data-[state=open]:border-ring data-[state=open]:ring-2 data-[state=open]:ring-ring/35"
+              ? "w-full enabled:cursor-pointer enabled:hover:border-primary enabled:hover:bg-primary/5 focus:border-ring focus:ring-2 focus:ring-ring/35 data-[state=open]:border-ring data-[state=open]:ring-2 data-[state=open]:ring-ring/35"
               : "w-full"
           }
         >
@@ -31,7 +32,7 @@ export function Filter({ label, value, options, onChange, compact = false }) {
               value={key}
               className={
                 compact
-                  ? "cursor-pointer data-[highlighted]:bg-primary/15 data-[highlighted]:text-foreground"
+                  ? "cursor-pointer data-[highlighted]:bg-muted data-[highlighted]:text-foreground"
                   : undefined
               }
             >

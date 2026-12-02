@@ -5,7 +5,7 @@ import {
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/features/dashboard/ui/tabs";
+} from "@/shared/components/ui/tabs";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { Footer } from "@/layouts/footer/Footer";
 import { SectionContainer } from "@/shared/components/SectionContainer";
@@ -21,7 +21,7 @@ export default function CartPage() {
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar />
       <main className="min-h-screen bg-background text-foreground">
         <SectionContainer as="div" className="space-y-5 py-6 sm:py-8">
           <h1 className="flex items-center gap-3 text-heading-lg text-primary">
@@ -32,7 +32,7 @@ export default function CartPage() {
             dir="rtl"
             defaultValue={
               search.get("tab") === "rental" ||
-              (rentals.length && !purchases.length)
+              (!search.has("tab") && rentals.length && !purchases.length)
                 ? "rental"
                 : "purchase"
             }

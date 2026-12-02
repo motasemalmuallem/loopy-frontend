@@ -1,4 +1,4 @@
-import { getDashboardDirection } from "../dashboard-sections";
+import { getDashboardDirection } from "../constants/dashboard-sections";
 import { useState } from "react";
 import { Bell, Boxes, ClipboardList, Eye, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
@@ -9,10 +9,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "../ui/button";
-import { Badge } from "../ui/badge";
-import { Card, CardContent } from "../ui/card";
-import { ContentPanel } from "../ui/content-panel";
+import { Button } from "../../../shared/components/ui/button";
+import { Badge } from "../../../shared/components/ui/badge";
+import { Card, CardContent } from "../../../shared/components/ui/card";
+import { ContentPanel } from "../../../shared/components/ui/content-panel";
 import {
   RecordListPanel,
   RecordListToolbar,
@@ -21,8 +21,8 @@ import {
   RecordListTable,
   RecordListFooter,
 } from "../ui/record-list";
-import { Input } from "../ui/input";
-import { Pagination } from "../ui/pagination";
+import { Input } from "../../../shared/components/ui/input";
+import { Pagination } from "../../../shared/components/ui/pagination";
 import { TablePagination } from "../ui/table-pagination";
 import {
   Table,
@@ -31,10 +31,10 @@ import {
   TableHead,
   TableBody,
   TableCell,
-} from "../ui/table";
-import { Skeleton } from "../ui/skeleton";
-import { EmptyState } from "../ui/empty-state";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../ui/tabs";
+} from "../../../shared/components/ui/table";
+import { Skeleton } from "../../../shared/components/ui/skeleton";
+import { EmptyState } from "../../../shared/components/ui/empty-state";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../../shared/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -42,12 +42,12 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTrigger,
-} from "../ui/dialog";
-import { ConfirmationDialog } from "../ui/confirmation-dialog";
+} from "../../../shared/components/ui/dialog";
+import { ConfirmationDialog } from "../../../shared/components/ui/confirmation-dialog";
 import { RowActionButton } from "../ui/row-action-button";
-import { UserActions } from "../features/users/UserActions";
-import { UserDetails } from "../features/users/UserDetails";
-import { UsersSummary } from "../features/users/UsersSummary";
+import { UserActions } from "../features/users/components/UserActions";
+import { UserDetails } from "../features/users/components/UserDetails";
+import { UsersSummary } from "../features/users/components/UsersSummary";
 import { Filter } from "../ui/select-filter";
 export { Filter };
 import {
@@ -57,6 +57,7 @@ import {
   perform,
   serviceTabs,
 } from "@/features/dashboard/api/admin-api";
+import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 const images = import.meta.glob("/src/assets/images/admin/*.webp", {
   eager: true,
   import: "default",
@@ -321,7 +322,7 @@ export function Records({ section }) {
     ? params.get("tab")
     : "boxes";
   const query = useQuery({
-    queryKey: ["admin", section, params.toString()],
+    queryKey: adminQueryKeys.records(section, params.toString()),
     queryFn: () => listRecords(section, params),
     placeholderData: isUsers
       ? keepPreviousData

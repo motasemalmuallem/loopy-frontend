@@ -1,11 +1,12 @@
+import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Eye, EyeOff, LoaderCircle, UserRound } from "lucide-react";
 import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
-import { registerAccount } from "@/features/auth/authApi.js";
-import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
+import { useRegisterAccount } from "@/features/auth/hooks/useAuthMutations.js";
+import { getAuthReturnTo } from "@/features/auth/utils/authReturnTo.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -16,9 +17,10 @@ import {
   getIdentifierType,
   normalizeIdentifier,
   registerSchema,
-} from "@/features/auth/authValidation.js";
+} from "@/features/auth/schemas/authValidation.js";
 
 export default function RegisterPage() {
+  const { mutateAsync: registerAccount } = useRegisterAccount();
   const navigate = useNavigate();
   const location = useLocation();
   const [formError, setFormError] = useState("");
@@ -52,6 +54,18 @@ export default function RegisterPage() {
         identifierType,
         password: values.password,
       });
+
+      if (result.verification) {
+        navigate(paths.verifyOtp, {
+          replace: true,
+          state: {
+            verification: result.verification,
+            identifier: normalizeIdentifier(values.identifier, identifierType),
+            from: location.state?.from,
+          },
+        });
+        return;
+      }
 
       if (!result.session) {
         navigate("/sign-in?registered=1", {
@@ -176,7 +190,13 @@ export default function RegisterPage() {
                 onChange: () => clearFormError("acceptedTerms"),
               })}
             />
-            <span>أوافق على الشروط والأحكام وسياسة الخصوصية.</span>
+            <span>
+              أوافق على{" "}
+              <Link className="auth-inline-link" to={paths.terms}>
+                الشروط والأحكام وسياسة الخصوصية
+              </Link>
+              .
+            </span>
           </label>
           {errors.acceptedTerms && (
             <p className="auth-field-error" id="acceptedTerms-error">
@@ -239,7 +259,7 @@ export default function RegisterPage() {
 
       <p className="auth-switch-link">
         لديك حساب بالفعل؟{" "}
-        <Link to="/sign-in" state={{ from: location.state?.from }}>
+        <Link to={paths.signIn} state={{ from: location.state?.from }}>
           تسجيل الدخول <ArrowLeft aria-hidden="true" size={14} />
         </Link>
       </p>

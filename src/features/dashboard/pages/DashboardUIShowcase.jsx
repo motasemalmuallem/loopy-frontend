@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Inbox, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
+import { Alert, AlertDescription, AlertTitle } from "../../../shared/components/ui/alert";
+import { Badge } from "../../../shared/components/ui/badge";
+import { Button } from "../../../shared/components/ui/button";
 import {
   Card,
   CardAction,
@@ -12,9 +12,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "../ui/card";
-import { Checkbox } from "../ui/checkbox";
-import { ConfirmationDialog } from "../ui/confirmation-dialog";
+} from "../../../shared/components/ui/card";
+import { Checkbox } from "../../../shared/components/ui/checkbox";
+import { ConfirmationDialog } from "../../../shared/components/ui/confirmation-dialog";
 import {
   Dialog,
   DialogClose,
@@ -24,28 +24,28 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../ui/dialog";
+} from "../../../shared/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "../ui/dropdown-menu";
-import { EmptyState } from "../ui/empty-state";
-import { Input } from "../ui/input";
-import { Label } from "../ui/label";
-import { Pagination } from "../ui/pagination";
-import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
+} from "../../../shared/components/ui/dropdown-menu";
+import { EmptyState } from "../../../shared/components/ui/empty-state";
+import { Input } from "../../../shared/components/ui/input";
+import { Label } from "../../../shared/components/ui/label";
+import { Pagination } from "../../../shared/components/ui/pagination";
+import { RadioGroup, RadioGroupItem } from "../../../shared/components/ui/radio-group";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../ui/select";
-import { Skeleton } from "../ui/skeleton";
-import { Spinner } from "../ui/spinner";
-import { Switch } from "../ui/switch";
+} from "../../../shared/components/ui/select";
+import { Skeleton } from "../../../shared/components/ui/skeleton";
+import { Spinner } from "../../../shared/components/ui/spinner";
+import { Switch } from "../../../shared/components/ui/switch";
 import {
   Table,
   TableBody,
@@ -54,15 +54,15 @@ import {
   TableHeader,
   TableRow,
   TableState,
-} from "../ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
-import { Textarea } from "../ui/textarea";
+} from "../../../shared/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/components/ui/tabs";
+import { Textarea } from "../../../shared/components/ui/textarea";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "../ui/tooltip";
+} from "../../../shared/components/ui/tooltip";
 
 const buttonVariants = [
   "default",

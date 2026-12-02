@@ -1,23 +1,21 @@
 import SignOutButton from "@/features/auth/components/SignOutButton";
-import { useAuthStore } from "@/features/auth/authStore";
-import { useNotifications } from "@/features/dashboard/features/notifications/hooks/use-notifications";
-import { getDashboardDirection } from "../dashboard-sections";
+import { useAuthStore } from "@/features/auth/store/authStore";
+import { useNotifications } from "@/features/dashboard/features/notifications/hooks/useNotifications";
+import { getDashboardDirection } from "../constants/dashboard-sections";
 import { Link } from "react-router";
 import { Bell, Moon, Sun, UserRound } from "lucide-react";
-import { useQueryClient } from "@tanstack/react-query";
-import { logout, useSession } from "@/features/dashboard/session";
+import { useSession } from "@/features/auth/store/demoSession";
 import { SidebarTrigger } from "../ui/sidebar";
-import { Badge } from "../ui/badge";
-import { Button } from "../ui/button";
+import { Badge } from "../../../shared/components/ui/badge";
+import { Button } from "../../../shared/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
-} from "../ui/dropdown-menu";
+} from "../../../shared/components/ui/dropdown-menu";
 export function SiteHeader({ title, dark, onTheme, worker = false }) {
-  const client = useQueryClient(),
-    { account } = useSession();
+  const { account } = useSession();
   const accessToken = useAuthStore((state) => state.accessToken);
   const unread =
     useNotifications(!worker).data?.filter((row) => !row.read).length ?? 0;
@@ -75,8 +73,11 @@ export function SiteHeader({ title, dark, onTheme, worker = false }) {
                 <Link to="/admin/settings?tab=security">حساب الإدارة</Link>
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem onSelect={() => logout(client)}>
-              تسجيل الخروج
+            <DropdownMenuItem
+              asChild
+              onSelect={(event) => event.preventDefault()}
+            >
+              <SignOutButton demo={!accessToken} className="w-full" />
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

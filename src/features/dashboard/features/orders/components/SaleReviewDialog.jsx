@@ -4,15 +4,15 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/features/dashboard/ui/select";
+} from "@/shared/components/ui/select";
 import { useState } from "react";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
-} from "@/features/dashboard/ui/alert";
-import { getDashboardDirection } from "@/features/dashboard/dashboard-sections";
-import { Button } from "@/features/dashboard/ui/button";
+} from "@/shared/components/ui/alert";
+import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -20,14 +20,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/features/dashboard/ui/dialog";
-import { Input } from "@/features/dashboard/ui/input";
-import { Textarea } from "@/features/dashboard/ui/textarea";
+} from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Textarea } from "@/shared/components/ui/textarea";
 import {
   productText,
   productValues,
-} from "@/features/dashboard/features/products/product-copy";
-import { saleDeliveryLabels } from "../orders-api";
+} from "@/features/dashboard/features/products/constants/product-copy";
+import { saleDeliveryLabels } from "../api/orders-api";
 
 export function SaleWorkflowDetails({ listing, showProduct = false }) {
   const product = productValues(listing);

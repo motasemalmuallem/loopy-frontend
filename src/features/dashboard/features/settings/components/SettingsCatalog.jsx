@@ -1,18 +1,18 @@
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
-import { Button } from "../../../ui/button";
+import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "../../../ui/dialog";
-import { EmptyState } from "../../../ui/empty-state";
-import { Input } from "../../../ui/input";
-import { Switch } from "../../../ui/switch";
-import { Checkbox } from "../../../ui/checkbox";
-import { Badge } from "../../../ui/badge";
+} from "../../../../../shared/components/ui/dialog";
+import { EmptyState } from "../../../../../shared/components/ui/empty-state";
+import { Input } from "../../../../../shared/components/ui/input";
+import { Switch } from "../../../../../shared/components/ui/switch";
+import { Checkbox } from "../../../../../shared/components/ui/checkbox";
+import { Badge } from "../../../../../shared/components/ui/badge";
 import {
   RecordListPanel,
   RecordListToolbar,
@@ -23,7 +23,7 @@ import {
 } from "../../../ui/record-list";
 import { Filter } from "../../../ui/select-filter";
 import { TablePagination } from "../../../ui/table-pagination";
-import { useLocalTablePage } from "../../../ui/use-local-table-page";
+import { useLocalTablePage } from "../../../hooks/useLocalTablePage";
 import { RowActionButton } from "../../../ui/row-action-button";
 import {
   TableBody,
@@ -31,10 +31,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../../ui/table";
+} from "../../../../../shared/components/ui/table";
 
-import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
-import { hasSettingsReferences } from "../api/settings";
+import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
+import { isSettingInUse } from "../api/settings.js";
 
 const number = new Intl.NumberFormat("ar-SY");
 const config = {
@@ -155,7 +155,7 @@ export function SettingsCatalog({
               <TableBody>
                 {data.rows.map((row) => {
                   const linked =
-                    removable && hasSettingsReferences(kind, row.id);
+                    removable && isSettingInUse(kind, row.id);
                   return (
                     <TableRow key={row.id}>
                       <TableCell>

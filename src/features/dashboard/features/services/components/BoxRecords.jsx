@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { Boxes, Eye, Package, Percent } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
-import { getDashboardDirection } from "../../../dashboard-sections";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
   Dialog,
   DialogContent,
@@ -9,40 +8,39 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../../../ui/dialog";
+} from "../../../../../shared/components/ui/dialog";
 import { RowActionButton } from "../../../ui/row-action-button";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
-import { TableCell, TableRow } from "../../../ui/table";
-import { boxAudiences, boxQueryKey, listBoxes } from "../api/boxes";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
+import { boxAudiences } from "../utils/box-rules.js";
+import { useBoxes } from "../hooks/useBoxes.js";
 import { BoxDialog } from "./BoxDialog";
 import { ServiceRecordList } from "./ServiceRecordList";
 
 export function BoxRecords() {
-  const query = useQuery({ queryKey: boxQueryKey, queryFn: listBoxes });
-  const boxes = query.data ?? [];
-  const ages = [...new Map(boxes.map((box) => [box.ageId, `${box.age} شهر`]))];
+  const query = useBoxes();
+  const stats = query.data?.stats;
+  const ages = (query.data?.ages ?? []).map(([id, age]) => [id, `${age} شهر`]);
   return (
     <div className="space-y-4">
-      {query.data && (
+      {stats && (
         <SummaryMetrics
           label="ملخّص الصناديق"
           items={[
             {
               label: "إجمالي الصناديق",
-              value: number(boxes.length),
+              value: number(stats.total),
               icon: Boxes,
               tone: "primary",
             },
             {
               label: "القطع ضمن الصناديق",
-              value: number(
-                boxes.reduce((total, box) => total + box.products.length, 0),
-              ),
+              value: number(stats.items),
               icon: Package,
             },
             {
               label: "صناديق عليها خصم",
-              value: number(boxes.filter((box) => box.discount > 0).length),
+              value: number(stats.discounted),
               icon: Percent,
               tone: "success",
             },
@@ -51,23 +49,19 @@ export function BoxRecords() {
       )}
       <ServiceRecordList
         query={query}
+        serverPaginated
         title="قائمة الصناديق"
         placeholder="اسم الصندوق أو القطعة"
-        search={(box) =>
-          [box.name, ...box.products.map(({ name }) => name)].join(" ")
-        }
         filters={[
           {
             key: "age",
             label: "الفئة العمرية",
             options: ages,
-            value: (box) => box.ageId,
           },
           {
             key: "audience",
             label: "مناسب لـ",
             options: Object.entries(boxAudiences),
-            value: (box) => box.audience,
           },
         ]}
         columns={[

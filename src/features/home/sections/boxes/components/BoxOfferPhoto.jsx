@@ -1,5 +1,5 @@
 import { useState } from "react";
-import photo from "../assets/boxes-photo.svg";
+import photo from "../assets/boxes-photo.webp";
 import { boxOfferText } from "../data/box-offer";
 import { DiscountBadge } from "./DiscountBadge";
 
@@ -14,6 +14,8 @@ export function BoxOfferPhoto({ discountPercent }) {
         alt={boxOfferText.photoAlt}
         width={667}
         height={606}
+        loading="lazy"
+        decoding="async"
         className="block h-auto w-full md:absolute md:inset-0 md:size-full md:object-cover"
         onError={() => setFailed(true)}
       />

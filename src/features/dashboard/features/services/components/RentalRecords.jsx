@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Clock, Pencil, Shirt } from "lucide-react";
+import { toast } from "sonner";
 import {
   listRentals,
   assignRentalWorker,
   rentalQueryKey,
   rentalStatus,
   updateRental,
-} from "@/features/rental/rental-api";
-import { demoAccounts } from "@/features/dashboard/session";
+} from "@/features/rental/api/rental-api";
+import { listDeliveryWorkers } from "@/features/dashboard/features/orders/api/orders-api.js";
+import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 import { date, number } from "@/features/dashboard/api/admin-api";
-import { getDashboardDirection } from "../../../dashboard-sections";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
+import { Badge } from "../../../../../shared/components/ui/badge";
+import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -21,10 +23,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../../../ui/dialog";
+} from "../../../../../shared/components/ui/dialog";
 import { RowActionButton } from "../../../ui/row-action-button";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
-import { TableCell, TableRow } from "../../../ui/table";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
 import { ServiceRecordList } from "./ServiceRecordList";
 
 const actions = {
@@ -147,6 +149,18 @@ function RentalAction({ rental }) {
       });
     },
   });
+  const workers = useQuery({
+    queryKey: adminQueryKeys.deliveryWorkers,
+    queryFn: listDeliveryWorkers,
+    enabled: open && rental.status === "active" && Boolean(rental.address),
+  });
+  useEffect(() => {
+    if (workers.isError) {
+      toast.error(workers.error.message, {
+        id: "admin-delivery-workers-query-error",
+      });
+    }
+  }, [workers.error, workers.isError]);
   const mutation = useMutation({
     mutationFn: updateRental,
     onSuccess: async () => {
@@ -222,13 +236,11 @@ function RentalAction({ rental }) {
                 className="min-h-10 rounded-lg border px-2"
               >
                 <option value="">اختار عامل توصيل</option>
-                {demoAccounts
-                  .filter((account) => account.role === "delivery_worker")
-                  .map((worker) => (
-                    <option key={worker.id} value={worker.id}>
-                      {worker.name}
-                    </option>
-                  ))}
+                {(workers.data ?? []).map((worker) => (
+                  <option key={worker.id} value={worker.id}>
+                    {worker.name}
+                  </option>
+                ))}
               </select>
             </label>
             <Button

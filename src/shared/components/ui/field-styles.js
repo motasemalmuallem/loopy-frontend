@@ -1,0 +1,2 @@
+export const fieldClassName =
+  "w-full min-w-0 rounded-xl border border-input bg-card px-3.5 text-base text-foreground shadow-2xs outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-out motion-reduce:transition-none hover:border-primary/70 focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 md:text-sm";

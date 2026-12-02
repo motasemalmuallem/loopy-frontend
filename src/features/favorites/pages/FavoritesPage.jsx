@@ -1,18 +1,19 @@
+import { paths } from "@/app/router/paths.js";
 import { Heart } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { Footer } from "@/layouts/footer/Footer";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { ProductCard } from "@/features/home/sections/products/components/ProductCard";
-import { products as homeProducts } from "@/features/home/sections/products/data/products";
-import "@/features/home/sections/products/styles/products.css";
+import { ProductCard } from "@/features/products/components/ProductCard";
+import { listLegacyProductPreviews } from "@/features/products/api/legacy-product-previews.js";
+import "@/features/products/styles/home-products.css";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@/features/dashboard/ui/dialog";
+} from "@/shared/components/ui/dialog";
 import { CatalogCard } from "@/features/products/components/CatalogCard";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
 import { useFavoriteIds, useToggleFavorite } from "../hooks/useFavorites";
@@ -22,13 +23,13 @@ export default function FavoritesPage() {
   const toggle = useToggleFavorite();
   const { data = [], isPending, isError, refetch } = useCatalog();
   const [details, setDetails] = useState(null);
-  const home = homeProducts.filter((product) => ids.includes(product.id));
+  const home = listLegacyProductPreviews().filter((product) => ids.includes(product.id));
   const catalog = data.filter((product) => ids.includes(product.id));
   const hasCatalogIds = ids.some((id) => typeof id === "string");
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar />
       <main className="min-h-screen bg-background text-foreground">
         <SectionContainer as="div" className="space-y-5 py-6 sm:py-8">
           <h1 className="flex items-center gap-3 text-heading-lg text-primary">
@@ -76,7 +77,7 @@ export default function FavoritesPage() {
                     : "ما في قطع بالمفضلة بعد."}
                 </p>
                 <Link
-                  to="/products"
+                  to={paths.products}
                   className="mt-3 inline-block font-bold text-primary underline"
                 >
                   تصفّح المنتجات

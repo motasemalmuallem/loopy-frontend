@@ -6,17 +6,17 @@ export const boxOfferText = {
   units: ["أيام", "ساعات", "دقائق", "ثواني"],
   points: "نقطة",
   discover: "اكتشف الباقة",
+  includedItems: "القطع المشمولة في الباقة",
+  sizeOrAge: "المقاس أو العمر",
+  priceAndTime: "سعر الباقة والوقت المتبقي",
+  currentPrice: "السعر الحالي",
+  previousPrice: "السعر السابق",
+  discountAmount: (percent) => `خصم ${percent}%`,
+  termsTitle: "ملاحظات وشروط الباقة",
+  requestPackage: "اطلب الباقة الآن",
+  packageRequestUnavailable:
+    "طلب الباقة غير متاح حالياً؛ لا تتوفر خدمة إرسالها إلى السلة بعد.",
+  back: "العودة",
+  loading: "جار تحميل تفاصيل الباقة...",
+  loadError: "تعذّر تحميل تفاصيل الباقة حالياً. حاول مرة أخرى لاحقاً.",
 };
-
-export function loadMockBoxOffer() {
-  const durationSeconds = 3 * 86400 + 4 * 3600 + 12 * 60 + 30;
-
-  return {
-    title: "أول خزانة صغيرة",
-    itemsCount: 3,
-    oldPrice: 1200,
-    price: 960,
-    discountPercent: 25,
-    endsAt: Date.now() + durationSeconds * 1000,
-  };
-}

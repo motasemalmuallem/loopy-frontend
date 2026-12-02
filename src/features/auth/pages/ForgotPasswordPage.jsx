@@ -1,14 +1,24 @@
+import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { Link } from "react-router";
-import { recoverySchema } from "@/features/auth/authValidation.js";
+import { useRequestPasswordReset } from "../hooks/useAuthMutations.js";
+import {
+  getAuthError,
+  getIdentifierType,
+  normalizeIdentifier,
+} from "../schemas/authValidation.js";
+import { Link, useLocation } from "react-router";
+import { recoverySchema } from "@/features/auth/schemas/authValidation.js";
 import { IdentifierField } from "@/features/auth/components/AuthFields.jsx";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 
 export default function ForgotPasswordPage() {
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(null);
+  const [error, setError] = useState("");
+  const location = useLocation();
+  const recovery = useRequestPasswordReset();
   const {
     register,
     handleSubmit,
@@ -21,8 +31,19 @@ export default function ForgotPasswordPage() {
     defaultValues: { identifier: "" },
   });
 
-  function submitRecovery() {
-    setNotice("خدمة استعادة كلمة المرور غير مهيأة بعد. يرجى التواصل مع الدعم.");
+  async function submitRecovery({ identifier }) {
+    setError("");
+    const identifierType = getIdentifierType(identifier);
+    try {
+      const result = await recovery.mutateAsync({
+        identifier: normalizeIdentifier(identifier, identifierType),
+        identifierType,
+      });
+      setNotice({ token: result?.demoResetToken });
+    } catch (error) {
+      setNotice(null);
+      setError(getAuthError(error, "recovery", identifierType));
+    }
   }
 
   return (
@@ -30,9 +51,25 @@ export default function ForgotPasswordPage() {
       title="نسيت كلمة المرور؟"
       intro="أدخل بريدك الإلكتروني أو رقم الجوال وسنرسل لك رابطاً لإعادة تعيين كلمة المرور."
     >
+      {error && (
+        <div className="auth-alert auth-alert-error" role="alert">
+          {error}
+        </div>
+      )}
       {notice && (
-        <div className="auth-alert auth-alert-warning" role="status">
-          {notice}
+        <div className="auth-alert auth-alert-success" role="status">
+          إذا كان الحساب موجوداً، ستصلك تعليمات إعادة تعيين كلمة المرور.
+          {notice.token && (
+            <p>
+              <Link
+                className="auth-inline-link"
+                to={paths.resetPassword}
+                state={{ token: notice.token, from: location.state?.from }}
+              >
+                فتح رابط إعادة التعيين التجريبي
+              </Link>
+            </p>
+          )}
         </div>
       )}
       <form
@@ -45,7 +82,8 @@ export default function ForgotPasswordPage() {
           register={register}
           error={errors.identifier}
           onChange={() => {
-            setNotice("");
+            setNotice(null);
+            setError("");
             clearErrors("identifier");
           }}
         />
@@ -67,9 +105,13 @@ export default function ForgotPasswordPage() {
         <span>أو</span>
       </div>
       <p className="auth-switch-link">
-        <Link className="auth-back-link" to="/sign-in">
-          <ArrowLeft aria-hidden="true" size={15} />
+        <Link
+          className="auth-back-link"
+          to={paths.signIn}
+          state={{ from: location.state?.from }}
+        >
           العودة إلى تسجيل الدخول
+          <ArrowLeft aria-hidden="true" size={15} />
         </Link>
       </p>
     </AuthFrame>

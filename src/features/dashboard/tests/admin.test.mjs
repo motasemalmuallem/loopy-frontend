@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { deliverBox } from "@/features/dashboard/features/subscriptions/fulfillment.js";
+import { deliverBox } from "../features/subscriptions/utils/fulfillment.js";
 
 let server, api, analytics, session;
 before(async () => {
@@ -18,14 +18,10 @@ before(async () => {
     server: { middlewareMode: true },
     appType: "custom",
   });
-  session = await server.ssrLoadModule(
-    "/src/features/dashboard/session.js",
-  );
-  api = await server.ssrLoadModule(
-    "/src/features/dashboard/api/admin-api.js",
-  );
+  session = await server.ssrLoadModule("/src/features/auth/store/demoSession.js");
+  api = await server.ssrLoadModule("/src/features/dashboard/api/admin-api.js");
   analytics = await server.ssrLoadModule(
-    "/src/features/dashboard/features/overview/analytics-service.js",
+    "/src/features/dashboard/features/overview/api/analytics-service.js",
   );
 });
 after(async () => {
@@ -101,7 +97,7 @@ test("adding a demo admin requires a valid, unique email", async () => {
 });
 test("a rental occupies one unit until return inspection is complete", async () => {
   const rentals = await server.ssrLoadModule(
-    "/src/features/rental/rental-api.js",
+    "/src/features/rental/api/rental-api.js",
   );
   const boxes = await server.ssrLoadModule(
     "/src/features/dashboard/features/services/api/boxes.js",
@@ -148,9 +144,12 @@ test("a rental occupies one unit until return inspection is complete", async () 
     }
   };
   try {
-    assert.equal((await boxes.listBoxes()).length, 2);
+    assert.equal((await boxes.listBoxes()).total, 2);
     const options = await boxes.listBoxOptions();
-    const products = boxes.matchingBoxProducts(
+    const { matchingBoxProducts } = await server.ssrLoadModule(
+      "/src/features/dashboard/features/services/utils/box-rules.js",
+    );
+    const products = matchingBoxProducts(
       options.products,
       options.ages.find(({ id }) => id === "24–36"),
       90,
@@ -168,14 +167,31 @@ test("a rental occupies one unit until return inspection is complete", async () 
       ageId: "24–36",
       audience: "unisex",
       productIds: products.map(({ id }) => id),
-      image: { type: "image/png", size: 1 },
+      image: new File([new Uint8Array([0])], "box.png", { type: "image/png" }),
     };
     await assert.rejects(boxes.createBox({ ...box, height: "60" }), /مقاس/);
-    await boxes.createBox(box);
-    const [saved] = await boxes.listBoxes();
+    const saved = await boxes.createBox(box);
+    const { rows, total } = await boxes.listBoxes({
+      q: box.name,
+      size: 5,
+      page: 1,
+    });
+    assert.ok(total >= 1);
+    assert.ok(rows.some(({ id }) => id === saved.id));
     assert.equal(saved.finalPrice, 4500);
     assert.equal(saved.products.length, 4);
     assert.equal(saved.image, "data:image/png;base64,AA==");
+    const edited = await boxes.updateBox(saved.id, {
+      ...box,
+      price: "6000",
+      image: undefined,
+    });
+    assert.equal(edited.finalPrice, 5400);
+    assert.equal(edited.image, saved.image);
+    await assert.rejects(
+      boxes.updateBox("missing", { ...box, image: undefined }),
+      { status: 404 },
+    );
   } finally {
     if (FileReader) globalThis.FileReader = FileReader;
     else delete globalThis.FileReader;
@@ -430,6 +446,9 @@ test("analytics distinguishes zero from unavailable dates and values", () => {
 });
 test("removed trade tab falls back to boxes and unit care applies once", async () => {
   session.enterDemo("admin-demo");
+  const inventoryApi = await server.ssrLoadModule(
+    "/src/features/dashboard/features/inventory/api/inventory.api.js",
+  );
   const result = await api.listRecords(
     "services",
     new URLSearchParams({ tab: "trades" }),
@@ -440,23 +459,18 @@ test("removed trade tab falls back to boxes and unit care applies once", async (
     api.perform({ tab: "trades", id: "trade-2", action: "accept" }),
     /قسم غير معروف/,
   );
-  const { useInventoryStore } = await server.ssrLoadModule(
-    "/src/shared/inventory/inventory-store.js",
-  );
   const care = { tab: "care", id: "unit-8", action: "care", value: "غسل وفحص" };
   await assert.rejects(api.perform({ ...care, value: " " }));
   await api.perform(care);
   await assert.rejects(api.perform(care));
   assert.equal(
-    useInventoryStore.getState().units.find((u) => u.id === "unit-8").status,
+    (await inventoryApi.listInventory()).units.find((u) => u.id === "unit-8")
+      .status,
     "available",
   );
-  assert.equal(
-    useInventoryStore
-      .getState()
-      .saveUnit({ id: "test-unit", name: "قميص", size: "24–36" }),
-    null,
-  );
+  await inventoryApi.saveInventoryUnit({
+    fields: { id: "test-unit", name: "قميص", size: "24–36" },
+  });
   const inventory = await api.listRecords(
     "services",
     new URLSearchParams({ tab: "care", q: "test-unit" }),

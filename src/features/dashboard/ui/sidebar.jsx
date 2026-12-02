@@ -1,27 +1,27 @@
 import { SidebarContext, useSidebar } from "../hooks/sidebar-context.js";
 import * as React from "react";
 import { cva } from "class-variance-authority";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { PanelRightIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import { useIsMobile } from "@/features/dashboard/hooks/use-mobile";
-import { Button } from "@/features/dashboard/ui/button";
-import { Input } from "@/features/dashboard/ui/input";
-import { Separator } from "@/features/dashboard/ui/separator";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Separator } from "@/shared/components/ui/separator";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "@/features/dashboard/ui/sheet";
-import { Skeleton } from "@/features/dashboard/ui/skeleton";
+} from "@/shared/components/ui/sheet";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from "@/features/dashboard/ui/tooltip";
+} from "@/shared/components/ui/tooltip";
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";

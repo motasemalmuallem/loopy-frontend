@@ -1,16 +1,14 @@
+import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { signIn } from "@/features/auth/authApi.js";
-import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
-import { useAuthStore } from "@/features/auth/authStore.js";
-import { mockEnabled, signInDemoAdmin } from "@/features/dashboard/session";
-import { saleRequestHash } from "@/features/home/sections/sale-request/saleRequestLocation";
-import { dashboardPath } from "@/features/dashboard/dashboard-sections";
+import { useSignIn } from "@/features/auth/hooks/useAuthMutations.js";
+import { getAuthReturnTo } from "@/features/auth/utils/authReturnTo.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { useResendVerification } from "../hooks/useAuthMutations.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -21,11 +19,13 @@ import {
   getIdentifierType,
   loginSchema,
   normalizeIdentifier,
-} from "@/features/auth/authValidation.js";
+} from "@/features/auth/schemas/authValidation.js";
 
 export default function LoginPage() {
+  const { mutateAsync: signIn } = useSignIn();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const resend = useResendVerification();
+  const [unverified, setUnverified] = useState(null);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [formError, setFormError] = useState("");
@@ -49,28 +49,45 @@ export default function LoginPage() {
     const identifier = normalizeIdentifier(values.identifier, identifierType);
 
     try {
-      if (signInDemoAdmin(identifier, values.password, queryClient)) {
-        setSessionError(null);
-        navigate(dashboardPath, { replace: true });
-        return;
-      }
-    } catch (error) {
-      setFormError(error.message);
-      return;
-    }
-
-    try {
-      await signIn(identifier, values.password, identifierType);
+      const session = await signIn({
+        identifier,
+        password: values.password,
+        identifierType,
+      });
       setSessionError(null);
-      navigate(getAuthReturnTo(location.state?.from), { replace: true });
+      navigate(
+        getAuthReturnTo(
+          location.state?.from ?? location.state?.returnTo,
+          session.user?.role,
+        ),
+        { replace: true },
+      );
     } catch (error) {
+      if (error.code === "ACCOUNT_UNVERIFIED")
+        setUnverified({ identifier, identifierType });
       setFormError(getAuthError(error, "login", identifierType));
     }
   }
 
   function clearFormError(field) {
     setFormError("");
+    setUnverified(null);
     clearErrors(field);
+  }
+
+  async function sendVerification() {
+    try {
+      const verification = await resend.mutateAsync(unverified);
+      navigate(paths.verifyOtp, {
+        state: {
+          verification,
+          identifier: unverified.identifier,
+          from: location.state?.from,
+        },
+      });
+    } catch (error) {
+      setFormError(getAuthError(error, "verify"));
+    }
   }
 
   return (
@@ -90,9 +107,27 @@ export default function LoginPage() {
           تم إنشاء حسابك بنجاح. سجّل الدخول للمتابعة.
         </div>
       )}
+      {(searchParams.get("reset") === "1" ||
+        searchParams.get("verified") === "1") && (
+        <p className="auth-alert auth-alert-success" role="status">
+          {searchParams.get("reset") === "1"
+            ? "تم تحديث كلمة المرور. سجّل الدخول للمتابعة."
+            : "تم تأكيد حسابك. سجّل الدخول للمتابعة."}
+        </p>
+      )}
       {formError && (
         <div className="auth-alert auth-alert-error" role="alert">
           {formError}
+          {unverified && (
+            <button
+              className="auth-inline-link"
+              type="button"
+              disabled={resend.isPending}
+              onClick={sendVerification}
+            >
+              {resend.isPending ? "جارٍ الإرسال…" : "إرسال رمز التحقق"}
+            </button>
+          )}
         </div>
       )}
 
@@ -127,14 +162,22 @@ export default function LoginPage() {
             />
             <span>تذكرني</span>
           </label>
-          <Link className="auth-inline-link" to="/forgot-password">
+          <Link
+            className="auth-inline-link"
+            to={paths.forgotPassword}
+            state={{ from: location.state?.from }}
+          >
             نسيت كلمة المرور؟
           </Link>
         </div>
         <p className="auth-feature-note" id="remember-me-note">
           يعتمد حفظ الجلسة على دعم خدمة المصادقة.
         </p>
-        <button className="auth-submit" type="submit" disabled={isSubmitting}>
+        <button
+          className="auth-submit"
+          type="submit"
+          disabled={isSubmitting || resend.isPending}
+        >
           {isSubmitting ? (
             <>
               <LoaderCircle aria-hidden="true" className="auth-spinner" />
@@ -187,16 +230,9 @@ export default function LoginPage() {
         تسجيل الدخول الاجتماعي غير متاح حتى إعداد مزوّد المصادقة.
       </p>
 
-      {mockEnabled && location.state?.from?.hash === saleRequestHash && (
-        <p className="auth-switch-link">
-          <Link to="/login" state={{ returnTo: "/" + saleRequestHash }}>
-            الدخول بحساب مستخدم تجريبي
-          </Link>
-        </p>
-      )}
       <p className="auth-switch-link">
         ليس لديك حساب؟{" "}
-        <Link to="/register" state={{ from: location.state?.from }}>
+        <Link to={paths.register} state={{ from: location.state?.from }}>
           إنشاء حساب جديد <ArrowLeft aria-hidden="true" size={14} />
         </Link>
       </p>

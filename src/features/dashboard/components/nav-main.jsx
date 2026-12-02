@@ -1,6 +1,6 @@
 import { NavLink } from "react-router";
 import { useSidebar } from "../hooks/sidebar-context";
-import { getDashboardSectionUrl } from "../dashboard-sections";
+import { getDashboardSectionUrl } from "../constants/dashboard-sections";
 import {
   SidebarGroup,
   SidebarGroupLabel,

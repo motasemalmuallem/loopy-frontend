@@ -1,8 +1,10 @@
+import { paths } from "@/app/router/paths.js";
 import { Link, useLocation } from "react-router";
-import loginAsideImage from "../auth-img/Gemini_Generated_Image_k775kok775kok775 1.png";
-import registerAsideImage from "../auth-img/Gemini_Generated_Image_ayrlfdayrlfdayrl 1 (1).png";
-import otpAsideImage from "../auth-img/Gemini_Generated_Image_dmwtlfdmwtlfdmwt 1.png";
-import recoveryAsideImage from "../auth-img/سيسيي 1.png";
+import loginAsideImage from "../assets/sign-in.webp";
+import registerAsideImage from "../assets/register.webp";
+import otpAsideImage from "../assets/verification.webp";
+import recoveryAsideImage from "../assets/password-recovery.webp";
+import yellowMarkIcon from "../assets/wordmark-mascot.webp";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
 
@@ -39,7 +41,7 @@ export default function AuthFrame({ title, intro, children }) {
       <Link
         className={!isRegister ? "is-active" : ""}
         aria-current={!isRegister ? "page" : undefined}
-        to="/sign-in"
+        to={paths.signIn}
         state={{ from: location.state?.from }}
       >
         تسجيل الدخول
@@ -47,7 +49,7 @@ export default function AuthFrame({ title, intro, children }) {
       <Link
         className={isRegister ? "is-active" : ""}
         aria-current={isRegister ? "page" : undefined}
-        to="/register"
+        to={paths.register}
         state={{ from: location.state?.from }}
       >
         إنشاء حساب جديد
@@ -62,15 +64,24 @@ export default function AuthFrame({ title, intro, children }) {
     >
       <section className="auth-panel" aria-labelledby="auth-title">
         <div
-          className={`auth-form-shell${isRegister ? " auth-register-card" : ""}${isSignIn ? " auth-login-card" : ""}`}
+          className={`auth-form-shell auth-pop-card${
+            isRegister ? " auth-register-card" : ""
+          }${isSignIn ? " auth-login-card" : ""}`}
         >
           <div className="auth-form-side">
             <Link
               className="auth-wordmark"
-              to="/"
+              to={paths.home}
               aria-label="الصفحة الرئيسية — لوبي"
             >
               <span className="auth-wordmark-label">Loopie</span>
+              <img
+                src={yellowMarkIcon}
+                decoding="async"
+                alt=""
+                aria-hidden="true"
+                className="auth-wordmark-icon"
+              />
             </Link>
 
             {isRegister && (
@@ -105,19 +116,26 @@ export default function AuthFrame({ title, intro, children }) {
           <div className="auth-art" aria-hidden="true">
             <span className="auth-art-cloud auth-art-cloud-one" />
             <span className="auth-art-cloud auth-art-cloud-two" />
-            <img
-  className="auth-combined-aside-image"
-  src={
-    isOtp
-      ? otpAsideImage
-      : isRecovery
-        ? recoveryAsideImage
-        : isRegister
-          ? registerAsideImage
-          : loginAsideImage
-  }
-  alt=""
-/>
+            <picture>
+              <source
+                media="(width > 760px)"
+                type="image/webp"
+                srcSet={
+                  isOtp
+                    ? otpAsideImage
+                    : isRecovery
+                      ? recoveryAsideImage
+                      : isRegister
+                        ? registerAsideImage
+                        : loginAsideImage
+                }
+              />
+              <img
+                className="auth-combined-aside-image"
+                alt=""
+                decoding="async"
+              />
+            </picture>
           </div>
           <div className="auth-aside-copy">
             <h2>{asideTitle}</h2>

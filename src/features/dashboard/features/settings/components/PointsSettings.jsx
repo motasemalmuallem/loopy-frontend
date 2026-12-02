@@ -1,14 +1,18 @@
 import { useId } from "react";
-import { Input } from "../../../ui/input";
+import { Input } from "../../../../../shared/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../../ui/select";
-import { pointsCurrencies, pointsSchema } from "../points";
+} from "../../../../../shared/components/ui/select";
+import { pointsSchema } from "../schemas/points.schema.js";
 
+const pointsCurrencies = {
+  SYP: "ليرة سورية",
+  USD: "دولار أمريكي",
+};
 const format = new Intl.NumberFormat("ar-SY", { maximumFractionDigits: 6 });
 
 export function PointsSettings({ value, onChange, dir, disabled }) {

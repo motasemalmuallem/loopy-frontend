@@ -1,24 +1,25 @@
+import { paths } from "@/app/router/paths.js";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { useAuthStore } from "@/features/auth/authStore";
-import { mockEnabled, useSession } from "@/features/dashboard/session";
-import { Button } from "@/features/dashboard/ui/button";
+import { useAuthStore } from "@/features/auth/store/authStore";
+import { mockEnabled, useSession } from "@/features/auth/store/demoSession";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@/features/dashboard/ui/dialog";
-import { FormField } from "@/features/dashboard/ui/form";
-import { Input } from "@/features/dashboard/ui/input";
+} from "@/shared/components/ui/dialog";
+import { FormField } from "@/shared/components/ui/form";
+import { Input } from "@/shared/components/ui/input";
 import {
   rentalQueryKey,
   submitRentalCheckout,
-} from "@/features/rental/rental-api";
+} from "@/features/rental/api/rental-api";
 import { useCart } from "../store/cart";
 
 const format = new Intl.NumberFormat("ar-SY");
@@ -27,7 +28,9 @@ export function RentalCheckout({ lines, total }) {
   const [open, setOpen] = useState(false);
   const token = useAuthStore((state) => state.accessToken);
   const restoring = useAuthStore((state) => state.isRestoring);
-  const account = useSession((state) => state.account);
+  const legacyAccount = useSession((state) => state.account);
+  const user = useAuthStore((state) => state.user);
+  const account = token ? user : legacyAccount;
   const remove = useCart((state) => state.remove);
   const client = useQueryClient();
   const mutation = useMutation({
@@ -42,18 +45,16 @@ export function RentalCheckout({ lines, total }) {
     },
   });
 
-  if (
-    !mockEnabled ||
-    restoring ||
-    token ||
-    (account && account.role !== "user")
-  )
+  if (!mockEnabled || restoring || (account && account.role !== "user"))
     return null;
   if (!account) {
     return (
       <Button asChild className="mt-4 w-full rounded-full">
-        <Link to="/login" state={{ returnTo: "/cart?tab=rental" }}>
-          دخول تجريبي لمتابعة الإيجار
+        <Link
+          to={paths.signIn + "?reason=login-required"}
+          state={{ from: { pathname: paths.cart, search: "?tab=rental" } }}
+        >
+          سجّل الدخول لمتابعة الإيجار
         </Link>
       </Button>
     );
