@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react";
-import { toast } from "sonner";
+import { useAddCartItem } from "@/features/cart/hooks/useCart.js";
 import { Link, useLocation } from "react-router";
 import { Footer } from "@/layouts/footer/Footer";
 import { Navbar } from "@/layouts/navbar/Navbar";
@@ -10,11 +10,12 @@ import { useBoxOfferQuery } from "../hooks/useBoxOffer";
 
 export default function BoxOfferPage() {
   const location = useLocation();
+  const { add, disabled } = useAddCartItem();
   const { data: offer, isError, isPending } = useBoxOfferQuery();
   const backPath = location.state?.from || "/";
 
   function requestPackage() {
-    toast.info(boxOfferText.packageRequestUnavailable);
+    add({ itemType: "box", itemId: offer.id });
   }
 
   return (
@@ -57,6 +58,7 @@ export default function BoxOfferPage() {
               <BoxOfferDetails
                 offer={offer}
                 onRequestPackage={requestPackage}
+                requestDisabled={disabled}
               />
             </article>
           )}

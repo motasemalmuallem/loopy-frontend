@@ -1,65 +1,49 @@
-import { listMySaleRequests } from "@/features/dashboard/features/orders/api/orders-api.js";
-import { adminData } from "@/shared/mocks/admin-data.js";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { mockEnabled, useSession } from "@/features/auth/store/demoSession.js";
-import { readRentals } from "@/features/rental/mocks/rental-inventory.js";
+import {
+  getWallet,
+  listWalletTransactions,
+} from "@/features/account/api/account.js";
+import { listOrders, listRentals } from "@/features/cart/api/commerce.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import {
+  listLegacyMockOrders,
+  listLegacyMockRentals,
+} from "../mocks/profile.mock.js";
 
-function currentProfileAccount() {
-  const auth = useAuthStore.getState();
-  return auth.accessToken ? auth.user : useSession.getState().account;
-}
-
-export async function listMyOrders() {
-  if (!mockEnabled) {
-    throw new Error(
-      "لا يوجد مسار موثق لعرض مشتريات المستخدم؛ لم يتم إرسال طلب إلى مسار الإدارة.",
-    );
+export async function listMyOrders(signal) {
+  const legacyOrders = isMockMode ? listLegacyMockOrders() : [];
+  const first = await listOrders({ page: 1 }, signal);
+  const orders = [...first.data];
+  for (let page = 2; page <= first.meta?.totalPages; page++) {
+    const result = await listOrders({ page }, signal);
+    orders.push(...result.data);
   }
-  const account = currentProfileAccount();
-  if (!account?.id) return [];
-
-  return mockRequest(() => {
-    const orders = Array.isArray(adminData.orders) ? adminData.orders : [];
-    return orders.filter((order) => {
-      const hasOwner =
-        order.userId != null ||
-        order.customerId != null ||
-        order.customer?.id != null ||
-        order.customer?.email != null;
-      const belongsToAccount =
-        order.userId === account.id ||
-        order.customerId === account.id ||
-        order.customer?.id === account.id ||
-        (account.email && order.customer?.email === account.email);
-
-      return (
-        belongsToAccount || (!hasOwner && account.id === adminData.profile.id)
-      );
-    });
-  });
+  const orderIds = new Set(orders.map(({ id }) => id));
+  orders.push(...legacyOrders.filter(({ id }) => !orderIds.has(id)));
+  return orders.map((order) => ({
+    ...order,
+    pointsSpent: order.total ?? order.pointsSpent,
+    items: order.items?.map((item) => ({
+      ...item,
+      name: item.product?.name ?? item.title ?? item.name,
+      quantity: item.quantity ?? 1,
+    })),
+  }));
 }
 
-export async function listMyRentals() {
-  if (!mockEnabled) {
-    throw new Error("لا يوجد مسار موثق لعرض إيجارات المستخدم.");
-  }
-  const account = currentProfileAccount();
-  if (!account?.id) return [];
-  const name = account.fullName ?? account.name;
-
-  return mockRequest(() =>
-    readRentals().filter(
-      (rental) =>
-        rental.customerId === account.id ||
-        rental.userId === account.id ||
-        rental.customer === name ||
-        rental.customer?.id === account.id,
-    ),
-  );
+export async function listMyRentals(signal) {
+  const legacyRentals = isMockMode ? listLegacyMockRentals() : [];
+  const rentals = await listRentals(signal);
+  const rentalIds = new Set(rentals.map(({ id }) => id));
+  return [
+    ...rentals,
+    ...legacyRentals.filter(({ id }) => !rentalIds.has(id)),
+  ].map((rental) => ({
+    ...rental,
+    productName: rental.product?.name ?? rental.productName,
+  }));
 }
 
-const transactionTypes = {
+const transactionLabels = {
   sell_reward: "مكافأة بيع",
   sale_receipt: "مكافأة بيع",
   trade_in: "مكافأة بيع",
@@ -70,9 +54,17 @@ const transactionTypes = {
   top_up: "شحن نقاط",
 };
 
-function normalizeTransactions(transactions = []) {
-  return transactions
-    .filter((entry) => entry.type !== "refund" && transactionTypes[entry.type])
+export async function getMyWallet(signal) {
+  const [{ balance }, { data }] = await Promise.all([
+    getWallet(signal),
+    listWalletTransactions(undefined, signal).catch((error) => {
+      if (error.status === 404 || error.status === 501) return { data: [] };
+      throw error;
+    }),
+  ]);
+
+  const transactions = data
+    .filter(({ type }) => Object.hasOwn(transactionLabels, type))
     .map((entry) => ({
       ...entry,
       type:
@@ -81,35 +73,11 @@ function normalizeTransactions(transactions = []) {
           : entry.type === "market_order"
             ? "purchase"
             : entry.type,
-      label: transactionTypes[entry.type],
-    }))
-    .sort((left, right) =>
-      String(right.createdAt ?? "").localeCompare(String(left.createdAt ?? "")),
-    );
-}
+      label: transactionLabels[entry.type],
+      direction: entry.direction ?? (entry.amount > 0 ? "credit" : "debit"),
+      amount: Math.abs(entry.amount),
+      referenceId: entry.referenceId ?? entry.reference,
+    }));
 
-export async function getMyWallet() {
-  const response = await listMySaleRequests();
-  const account = currentProfileAccount();
-  const mockEntries =
-    mockEnabled && account?.id === adminData.profile.id
-      ? adminData.wallet.entries
-      : [];
-  const transactions = normalizeTransactions([
-    ...(response?.transactions ?? []),
-    ...mockEntries,
-  ]);
-  const uniqueTransactions = [
-    ...new Map(transactions.map((entry) => [entry.id, entry])).values(),
-  ];
-
-  return {
-    balance:
-      response?.balance ??
-      response?.availablePoints ??
-      (mockEnabled && account?.id === adminData.profile.id
-        ? adminData.wallet.availablePoints
-        : null),
-    transactions: uniqueTransactions,
-  };
+  return { balance, transactions };
 }

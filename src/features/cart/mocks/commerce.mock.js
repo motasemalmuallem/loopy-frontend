@@ -12,6 +12,7 @@ import {
   recordPoints,
 } from "@/shared/mocks/storefrontState.js";
 import { requireAdmin } from "@/features/auth/store/demoSession.js";
+import { mockAccountWithWallet } from "@/features/account/mocks/wallet.mock.js";
 
 function unavailable(line) {
   if (line.endsAt && Date.parse(line.endsAt) <= Date.now())
@@ -69,6 +70,7 @@ export async function addMockCartItem({ itemType, itemId, rentalDays }) {
 }
 
 export function readMockCart(account = mockAccount()) {
+  mockAccountWithWallet(account);
   const items = account.cart.map((line) => ({
     ...line,
     unavailableCode: unavailable(line),
@@ -158,7 +160,7 @@ export function mockCheckout(key) {
 }
 
 export function mockConvertRental(id, key) {
-  const account = mockAccount();
+  const account = mockAccountWithWallet();
   const cacheKey = `conversion:${id}:${key}`;
   if (account.idempotency.has(cacheKey))
     return account.idempotency.get(cacheKey);

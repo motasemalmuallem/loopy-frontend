@@ -20,7 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate } from "react-router";
+import { Link, Navigate, useSearchParams } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import {
@@ -76,6 +76,7 @@ function formatPoints(value) {
 }
 
 function getExpectedReturn(rental) {
+  if (rental.dueDate) return formatDate(rental.dueDate);
   const items = rental.items?.length ? rental.items : [rental];
   const dates = items
     .filter(
@@ -91,6 +92,15 @@ function getExpectedReturn(rental) {
 
   return dates.length ? formatDate(Math.max(...dates)) : null;
 }
+
+const deliveryStatusLabels = {
+  pending_delivery: "بانتظار التوصيل",
+  out_for_delivery: "قيد التوصيل",
+  delivered: "تم التوصيل",
+  with_customer: "لدى العميل",
+  return_in_progress: "قيد الإرجاع",
+  returned: "تم الإرجاع",
+};
 
 function EmptyState({ icon: Icon, title, description, action }) {
   return (
@@ -324,10 +334,11 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
                       طلب <bdi>{order.id}</bdi>
                     </strong>
                     <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                      {order.status === "completed" ||
-                      order.status === "confirmed"
-                        ? "مكتمل"
-                        : "قيد المعالجة"}
+                      {deliveryStatusLabels[order.status] ??
+                        (order.status === "completed" ||
+                        order.status === "confirmed"
+                          ? "مكتمل"
+                          : "قيد المعالجة")}
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -378,11 +389,12 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
                         "إيجار"}
                     </strong>
                     <span className="rounded-full bg-muted px-3 py-1 text-xs font-bold">
-                      {rental.status === "active"
-                        ? "قيد الإيجار"
-                        : rental.status === "pending"
-                          ? "بانتظار التأكيد"
-                          : rental.status}
+                      {deliveryStatusLabels[rental.status] ??
+                        (rental.status === "active"
+                          ? "قيد الإيجار"
+                          : rental.status === "pending"
+                            ? "بانتظار التأكيد"
+                            : rental.status)}
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-muted-foreground">
@@ -589,7 +601,14 @@ function ProfileContent({ demoAccount }) {
   const data = useProfileData(accountId);
   const [active, setActive] = useState("orders");
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [topUpOpen, setTopUpOpen] = useState(false);
+  const [search, setSearch] = useSearchParams();
+  const topUpOpen = search.has("topUp");
+  function setTopUpOpen(open) {
+    const next = new URLSearchParams(search);
+    if (open) next.set("topUp", "1");
+    else next.delete("topUp");
+    setSearch(next, { replace: true });
+  }
   const balance = data.wallet.data?.balance;
   const shamCashQr = import.meta.env.VITE_SHAM_CASH_QR_URL?.trim();
   const shamCashAccount = import.meta.env.VITE_SHAM_CASH_ACCOUNT?.trim();
@@ -850,7 +869,8 @@ export default function ProfilePage() {
   const isRestoring = useAuthStore((state) => state.isRestoring);
 
   const role = useAuthStore((state) => state.user?.role);
-  if (!isRestoring && accessToken && role === "delivery_worker") return <Navigate replace to={paths.delivery} />;
+  if (!isRestoring && accessToken && role === "delivery_worker")
+    return <Navigate replace to={paths.delivery} />;
 
   if (!isRestoring && !accessToken && account) {
     if (account.role === "delivery_worker") {

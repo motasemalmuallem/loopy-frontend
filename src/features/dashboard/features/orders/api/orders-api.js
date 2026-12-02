@@ -1,7 +1,4 @@
-import {
-  getStorage,
-  productCatalog,
-} from "../mocks/purchaseState.js";
+import { getStorage, productCatalog } from "../mocks/purchaseState.js";
 import { saleRequestProductSchema } from "@/features/dashboard/features/products/schemas/product.schema.js";
 import { saleRequestFixtures } from "../mocks/sale-requests.mock";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
@@ -19,9 +16,7 @@ import {
   requireDeliveryWorker,
   useSession,
 } from "@/features/auth/store/demoSession.js";
-import {
-  persistedSaleListingsSchema,
-} from "../schemas/order.schema.js";
+import { persistedSaleListingsSchema } from "../schemas/order.schema.js";
 export const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
 export const saleStatusLabels = {
   pending_review: "بانتظار المراجعة",
@@ -287,13 +282,23 @@ function requireCustomer() {
   return account;
 }
 
+function readMockCustomerSales(id) {
+  return readSaleListings().filter(
+    (listing) => listing.sellerId === id && listing.id.startsWith("listing-"),
+  );
+}
+
+export function readMockSaleTransactions(id) {
+  return readMockCustomerSales(id).flatMap((listing) =>
+    listing.walletTransaction ? [listing.walletTransaction] : [],
+  );
+}
+
 export async function listMySaleRequests() {
   if (!mockEnabled) return configuredRequest("VITE_MY_SALE_REQUESTS_PATH");
   const { id } = requireCustomer();
   await mockRequest(() => undefined);
-  const requests = readSaleListings().filter(
-    (listing) => listing.sellerId === id && listing.id.startsWith("listing-"),
-  );
+  const requests = readMockCustomerSales(id);
   const transactions = requests.flatMap((listing) =>
     listing.walletTransaction ? [listing.walletTransaction] : [],
   );

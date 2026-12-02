@@ -123,7 +123,14 @@ export default function AppRoutes() {
         <Route path={paths.terms} element={<TermsPage />} />
         <Route element={<StorefrontAccess />}>
           <Route path={paths.favorites} element={<FavoritesPage />} />
-          <Route path={paths.cart} element={<CartPage />} />
+          <Route
+            path={paths.cart}
+            element={
+              <AuthGuard roles={["user"]}>
+                <CartPage />
+              </AuthGuard>
+            }
+          />
           <Route path={paths.profile} element={<ProfilePage />} />
           <Route path={paths.account} element={<ProfilePage />} />
         </Route>

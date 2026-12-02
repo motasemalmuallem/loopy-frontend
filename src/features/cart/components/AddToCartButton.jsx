@@ -1,24 +1,18 @@
 import { ShoppingCart } from "lucide-react";
-import { toast } from "sonner";
-import { useCart } from "../store/cart";
+import { useAddCartItem } from "../hooks/useCart.js";
 
 export function AddToCartButton({
   product,
   label = "إضافة للشراء",
   disabled = false,
 }) {
-  const addPurchase = useCart((state) => state.addPurchase);
-
-  function add() {
-    if (addPurchase(product)) toast.success("انضافت القطعة للسلة.");
-    else toast.error("وصلت للكمية المتوفّرة من هالقطعة.");
-  }
+  const { add, disabled: adding } = useAddCartItem();
 
   return (
     <button
       type="button"
-      onClick={add}
-      disabled={disabled}
+      onClick={() => add({ itemType: "buy", itemId: product.id })}
+      disabled={disabled || adding}
       aria-label={`${label}: ${product.name}`}
       className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-primary px-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
     >

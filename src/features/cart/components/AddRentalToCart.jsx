@@ -1,6 +1,5 @@
 import { CalendarDays, ShoppingCart } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -11,26 +10,23 @@ import {
 } from "@/shared/components/ui/dialog";
 import { FormField } from "@/shared/components/ui/form";
 import { Input } from "@/shared/components/ui/input";
-import { useCart } from "../store/cart";
+import { useAddCartItem } from "../hooks/useCart.js";
 
 export function AddRentalToCart({ product, disabled = false }) {
   const [open, setOpen] = useState(false);
-  const addRental = useCart((state) => state.addRental);
-  const monthlyPoints = product.rentalMonthlyPoints ?? product.price;
-  const today = new Date();
-  const minDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+  const { add, disabled: adding } = useAddCartItem();
 
   function submit(event) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    addRental(
-      product,
-      data.get("startDate"),
-      Number(data.get("months")),
-      monthlyPoints,
+    add(
+      {
+        itemType: "rent",
+        itemId: product.id,
+        rentalDays: Number(data.get("rentalDays")),
+      },
+      () => setOpen(false),
     );
-    toast.success("انضاف الإيجار للسلة.");
-    setOpen(false);
   }
 
   return (
@@ -41,7 +37,7 @@ export function AddRentalToCart({ product, disabled = false }) {
           variant="outline"
           className="min-h-10 rounded-full border-primary/25 text-primary"
           aria-label={`استأجر القطعة: ${product.name}`}
-          disabled={disabled}
+          disabled={disabled || adding}
         >
           <CalendarDays aria-hidden="true" /> استأجر القطعة
         </Button>
@@ -53,37 +49,26 @@ export function AddRentalToCart({ product, disabled = false }) {
         <DialogTitle className="flex items-center gap-2 pe-10 text-primary">
           <CalendarDays aria-hidden="true" className="size-5" /> تحديد الإيجار
         </DialogTitle>
-        <DialogDescription className="mt-2">
-          {product.name} · {monthlyPoints} نقطة / شهر (تجريبي)
-        </DialogDescription>
+        <DialogDescription className="mt-2">{product.name}</DialogDescription>
         <form onSubmit={submit} className="mt-4 grid gap-4">
-          <FormField label="تاريخ بداية الإيجار">
-            {(id) => (
-              <Input
-                id={id}
-                type="date"
-                name="startDate"
-                min={minDate}
-                required
-                className="rounded-xl border-primary/25 bg-loopie-soft-blue"
-              />
-            )}
-          </FormField>
-          <FormField label="المدة بالأشهر">
+          <FormField label="مدة الإيجار بالأيام">
             {(id) => (
               <Input
                 id={id}
                 type="number"
-                name="months"
+                name="rentalDays"
                 min={1}
                 step={1}
-                defaultValue={1}
                 required
                 className="rounded-xl border-primary/25 bg-loopie-soft-blue"
               />
             )}
           </FormField>
-          <Button type="submit" className="justify-self-start rounded-full">
+          <Button
+            type="submit"
+            className="justify-self-start rounded-full"
+            disabled={adding}
+          >
             <ShoppingCart aria-hidden="true" /> إضافة لسلة الإيجار
           </Button>
         </form>
