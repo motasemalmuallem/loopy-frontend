@@ -1,6 +1,6 @@
 import { soldProductUnits } from "../../orders/mocks/purchaseState.js";
 import { productSchema } from "../schemas/product.schema.js";
-import { occupiedRentalUnits } from "@/features/rental/utils/rental-inventory";
+import { occupiedRentalUnits } from "@/features/rental/mocks/rental-inventory";
 import { catalogMockEnabled } from "@/features/products/api/catalogConfig";
 import { productFixtureImages } from "./product-fixture-images";
 import {

@@ -5,7 +5,6 @@ import { Footer } from "@/layouts/footer/Footer";
 import HomeProductsSection from "../sections/products/HomeProductsSection";
 import { ProductWelcome } from "../sections/products/components/ProductWelcome";
 import { HeroSection } from "../sections/hero/HeroSection";
-import { HeroBenefits } from "../sections/hero/HeroBenefits";
 import { BoxOfferSection } from "../sections/boxes/BoxOfferSection";
 import { EnvironmentSection } from "../sections/environment/EnvironmentSection";
 import { RentalRequestBanner } from "../sections/rental-catalog/RentalRequestBanner";
@@ -13,6 +12,7 @@ import { SaleRequestsSection } from "../sections/sale-request/SaleRequestsSectio
 import { WhyLoopySection } from "../sections/why-loopie/WhyLoopySection";
 import { TestimonialsSection } from "../sections/testimonials/TestimonialsSection";
 import { HomeReveal } from "../components/HomeReveal";
+import { HomeScrollReveal } from "../components/HomeScrollReveal";
 import "@/shared/styles/home.css";
 
 export default function HomePage() {
@@ -25,33 +25,30 @@ export default function HomePage() {
   return (
     <div className="home-palette">
       <Navbar />
-      <main className="home-motion min-h-screen bg-background text-foreground">
+      <main className="home-motion min-h-screen overflow-x-clip bg-background text-foreground">
         <HeroSection />
-        <HomeReveal>
-          <HeroBenefits />
-        </HomeReveal>
         <HomeReveal>
           <HomeProductsSection />
         </HomeReveal>
         <ProductWelcome />
-        <HomeReveal>
+        <HomeScrollReveal entrance="left">
           <RentalRequestBanner />
-        </HomeReveal>
-        <HomeReveal>
+        </HomeScrollReveal>
+        <HomeScrollReveal entrance="rise">
           <WhyLoopySection />
-        </HomeReveal>
-        <HomeReveal>
+        </HomeScrollReveal>
+        <HomeScrollReveal entrance="zoom">
           <TestimonialsSection />
-        </HomeReveal>
-        <HomeReveal>
+        </HomeScrollReveal>
+        <HomeScrollReveal entrance="right">
           <BoxOfferSection />
-        </HomeReveal>
-        <HomeReveal>
+        </HomeScrollReveal>
+        <HomeScrollReveal entrance="left">
           <SaleRequestsSection />
-        </HomeReveal>
-        <HomeReveal>
+        </HomeScrollReveal>
+        <HomeScrollReveal entrance="lift">
           <EnvironmentSection />
-        </HomeReveal>
+        </HomeScrollReveal>
       </main>
       <Footer />
     </div>

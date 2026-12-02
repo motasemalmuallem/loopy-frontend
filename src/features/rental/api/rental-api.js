@@ -1,24 +1,20 @@
-import { useAuthStore } from "@/features/auth/store/authStore";
+import { saveRentals } from "../mocks/rentalState.js";
 import {
   mockEnabled,
   demoAccounts,
   getMockAccount,
   requireAdmin,
-  useSession,
 } from "@/features/auth/store/demoSession";
-import { listPublishedCatalog } from "@/features/dashboard/features/products/mocks/productsState";
 import { listCatalog } from "@/features/products/api/catalog";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import {
   readRentals,
   rentalProductIds,
-  rentalStorageKey,
   occupiedRentalUnits,
-} from "../utils/rental-inventory";
+} from "../mocks/rental-inventory";
 
-const dailyRate = 500;
-export const rentalQueryKey = ["product-rentals"];
+export { rentalQueryKey } from "./rentals.keys.js";
 export const rentalStatus = {
   pending: "بانتظار مراجعة الحوالة",
   active: "مستأجر",
@@ -26,10 +22,6 @@ export const rentalStatus = {
   inspection: "بانتظار فحص الإرجاع",
   returned: "مُعاد",
 };
-
-function saveRentals(rentals) {
-  sessionStorage.setItem(rentalStorageKey, JSON.stringify(rentals));
-}
 
 export async function submitRentalCheckout({
   lines,
@@ -171,97 +163,4 @@ export async function listAssignedRentalDeliveries() {
       phone,
       items,
     }));
-}
-
-export function availableCatalog() {
-  if (!mockEnabled) return [];
-  const rentals = readRentals();
-  const pending = new Set(
-    rentals.filter((row) => row.status === "pending").flatMap(rentalProductIds),
-  );
-  return listPublishedCatalog().map((product) => ({
-    ...product,
-    dailyRate,
-    pending: pending.has(product.id),
-  }));
-}
-
-export async function listRentalCatalog() {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_RENTALS_CATALOG_PATH");
-  }
-  return mockRequest(availableCatalog);
-}
-
-export async function requestRental({ productId, reference }) {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_RENTALS_REQUEST_PATH", {
-      method: "post",
-      data: { productId, reference },
-    });
-  }
-  if (!mockEnabled) throw new Error("الإيجار التجريبي غير مفعّل.");
-  await mockRequest(() => undefined);
-  const auth = useAuthStore.getState();
-  const account = auth.accessToken ? auth.user : useSession.getState().account;
-  if (!account?.id) throw new Error("سجّل الدخول لإرسال طلب إيجار.");
-  const paymentReference = reference.trim();
-  if (!paymentReference) throw new Error("أدخل مرجع حوالة شام كاش.");
-  const rentals = readRentals();
-  const product = availableCatalog().find((item) => item.id === productId);
-  if (!product || product.pending)
-    throw new Error("المنتج غير متاح للإيجار حالياً.");
-  if (rentals.some((row) => row.reference === paymentReference))
-    throw new Error("مرجع الحوالة مستخدم سابقاً.");
-  saveRentals([
-    {
-      id: crypto.randomUUID(),
-      productId,
-      productName: product.name,
-      customer: account.fullName || account.name || account.email || account.id,
-      amount: product.dailyRate,
-      reference: paymentReference,
-      status: "pending",
-      createdAt: new Date().toISOString(),
-    },
-    ...rentals,
-  ]);
-}
-
-export async function listRentals() {
-  if (!mockEnabled) return configuredRequest("VITE_RENTALS_LIST_PATH");
-  requireAdmin();
-  await mockRequest(() => undefined);
-  return readRentals();
-}
-
-export async function updateRental({ id, status }) {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_RENTALS_UPDATE_PATH", {
-      method: "patch",
-      data: { id, status },
-    });
-  }
-  requireAdmin();
-  await mockRequest(() => undefined);
-  const rentals = readRentals();
-  const rental = rentals.find((row) => row.id === id);
-  const next = {
-    pending: ["active", "rejected"],
-    active: ["inspection"],
-    inspection: ["returned"],
-  };
-  if (!rental || !next[rental.status]?.includes(status))
-    throw new Error("تغيّرت حالة الطلب. حدّث القائمة وحاول مجدداً.");
-  if (
-    status === "active" &&
-    !rentalProductIds(rental).every(
-      (id) =>
-        (id.startsWith("home-") && !occupiedRentalUnits().get(id)) ||
-        availableCatalog().some((product) => product.id === id),
-    )
-  )
-    throw new Error("المنتج غير متاح حالياً.");
-  rental.status = status;
-  saveRentals(rentals);
 }

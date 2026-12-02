@@ -1,13 +1,15 @@
+import { rentalKeys } from "@/features/rental/api/rentals.keys.js";
+import {
+  useAdminRentals,
+  useUpdateRental,
+} from "@/features/rental/hooks/useAdminRentals.js";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ClipboardList, Clock, Pencil, Shirt } from "lucide-react";
 import { toast } from "sonner";
 import {
-  listRentals,
   assignRentalWorker,
-  rentalQueryKey,
   rentalStatus,
-  updateRental,
 } from "@/features/rental/api/rental-api";
 import { listDeliveryWorkers } from "@/features/dashboard/features/orders/api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
@@ -39,36 +41,29 @@ const actions = {
 };
 
 export function RentalRecords() {
-  const query = useQuery({
-    queryKey: ["admin", ...rentalQueryKey],
-    queryFn: listRentals,
-  });
-  const rentals = query.data ?? [];
-  const customers = [...new Set(rentals.map(({ customer }) => customer))];
+  const query = useAdminRentals();
+  const stats = query.data?.stats;
+  const customers = query.data?.customers ?? [];
   return (
     <div className="space-y-4">
-      {query.data && (
+      {stats && (
         <SummaryMetrics
           label="ملخّص الإيجار"
           items={[
             {
               label: "إجمالي الطلبات",
-              value: number(rentals.length),
+              value: number(stats.total),
               icon: ClipboardList,
               tone: "primary",
             },
             {
               label: "بانتظار المراجعة",
-              value: number(
-                rentals.filter((row) => row.status === "pending").length,
-              ),
+              value: number(stats.pending),
               icon: Clock,
             },
             {
               label: "مستأجرة حالياً",
-              value: number(
-                rentals.filter((row) => row.status === "active").length,
-              ),
+              value: number(stats.active),
               icon: Shirt,
               tone: "success",
             },
@@ -77,23 +72,19 @@ export function RentalRecords() {
       )}
       <ServiceRecordList
         query={query}
+        serverPaginated
         title="طلبات الإيجار"
         placeholder="منتج أو مستأجر أو مرجع حوالة"
-        search={(row) =>
-          [row.productName, row.customer, row.reference].join(" ")
-        }
         filters={[
           {
             key: "status",
             label: "الحالة",
             options: Object.entries(rentalStatus),
-            value: (row) => row.status,
           },
           {
             key: "customer",
             label: "المستأجر",
             options: customers.map((customer) => [customer, customer]),
-            value: (row) => row.customer,
           },
         ]}
         columns={[
@@ -143,9 +134,9 @@ function RentalAction({ rental }) {
     mutationFn: assignRentalWorker,
     onSuccess: () => {
       setWorkerId("");
-      void client.invalidateQueries({ queryKey: ["admin", ...rentalQueryKey] });
+      void client.invalidateQueries({ queryKey: rentalKeys.admin });
       void client.invalidateQueries({
-        queryKey: [...rentalQueryKey, "deliveries"],
+        queryKey: rentalKeys.deliveries,
       });
     },
   });
@@ -161,18 +152,7 @@ function RentalAction({ rental }) {
       });
     }
   }, [workers.error, workers.isError]);
-  const mutation = useMutation({
-    mutationFn: updateRental,
-    onSuccess: async () => {
-      setOpen(false);
-      await Promise.all([
-        client.invalidateQueries({ queryKey: ["admin", ...rentalQueryKey] }),
-        client.invalidateQueries({ queryKey: rentalQueryKey }),
-        client.invalidateQueries({ queryKey: ["admin", "products"] }),
-        client.invalidateQueries({ queryKey: ["admin", "orders"] }),
-      ]);
-    },
-  });
+  const mutation = useUpdateRental(() => setOpen(false));
   return (
     <Dialog
       open={open}

@@ -3,7 +3,7 @@ import { adminData } from "@/shared/mocks/admin-data.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { mockEnabled, useSession } from "@/features/auth/store/demoSession.js";
-import { readRentals } from "@/features/rental/utils/rental-inventory.js";
+import { readRentals } from "@/features/rental/mocks/rental-inventory.js";
 
 function currentProfileAccount() {
   const auth = useAuthStore.getState();

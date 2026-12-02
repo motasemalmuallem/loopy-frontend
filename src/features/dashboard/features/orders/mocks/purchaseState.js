@@ -1,7 +1,12 @@
 import { adminData } from "@/shared/mocks/admin-data.js";
 import { demoAccounts } from "@/features/auth/store/demoSession.js";
 import { productFixtureImages } from "../../products/mocks/product-fixture-images.js";
-import { createOrderSchema, orderStatus, orderStatusUpdateSchema, persistedOrdersSchema } from "../schemas/order.schema.js";
+import {
+  createOrderSchema,
+  orderStatus,
+  orderStatusUpdateSchema,
+  persistedOrdersSchema,
+} from "../schemas/order.schema.js";
 
 const storageKey = "loopy.admin.orders.v1";
 const initialMockOrders = structuredClone(adminData.orders);
@@ -60,11 +65,13 @@ function isMarketplacePurchase(order, catalog) {
 }
 
 function validateOrder(input, catalog) {
-  const total = Array.isArray(input.items) ? input.items.reduce((sum, item) => {
-    const product = catalog.find((entry) => entry.id === item?.productId);
-    const unitPoints = product?.price ?? 0;
-    return sum + Number(item?.quantity) * unitPoints;
-  }, 0) : undefined;
+  const total = Array.isArray(input.items)
+    ? input.items.reduce((sum, item) => {
+        const product = catalog.find((entry) => entry.id === item?.productId);
+        const unitPoints = product?.price ?? 0;
+        return sum + Number(item?.quantity) * unitPoints;
+      }, 0)
+    : undefined;
   const parsed = createOrderSchema(catalog).safeParse({
     ...input,
     pointsSpent: input.pointsSpent ?? total,
@@ -186,8 +193,13 @@ export async function createOrder(input, creationKey) {
   if (creationKey) {
     const existing = orders.find((order) => order.creationKey === creationKey);
     if (existing) {
-      if (existing.creationPayload && existing.creationPayload !== JSON.stringify(input))
-        throw Object.assign(Error("????? ??????? ?????? ???? ?????."), { status: 409 });
+      if (
+        existing.creationPayload &&
+        existing.creationPayload !== JSON.stringify(input)
+      )
+        throw Object.assign(Error("مفتاح الإنشاء مستخدم لطلب مختلف."), {
+          status: 409,
+        });
       return existing;
     }
   }
@@ -199,7 +211,9 @@ export async function createOrder(input, creationKey) {
   );
   const order = {
     id: `order-${crypto.randomUUID()}`,
-    ...(creationKey ? { creationKey, creationPayload: JSON.stringify(input) } : {}),
+    ...(creationKey
+      ? { creationKey, creationPayload: JSON.stringify(input) }
+      : {}),
     ...validated,
     inventoryTracked: true,
     createdAt: new Date().toISOString(),
@@ -215,9 +229,13 @@ export async function updateOrder(id, input) {
       : null;
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id);
-  if (index < 0) throw Object.assign(Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً."), { status: 404 });
+  if (index < 0)
+    throw Object.assign(
+      Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً."),
+      { status: 404 },
+    );
   const parsed = orderStatusUpdateSchema.safeParse(input);
-  if (!parsed.success) throw Error("أرسل حالة صالحة فقط لتحديث الطلب.");
+  if (!parsed.success) throw parsed.error;
   const original = orders[index];
   if (
     parsed.data.status === "completed" &&
@@ -233,7 +251,9 @@ export async function updateOrder(id, input) {
             0) < item.quantity,
       )
     ) {
-      throw Error("المخزون المتاح لا يكفي لإتمام الطلب.");
+      throw Object.assign(Error("المخزون المتاح لا يكفي لإتمام الطلب."), {
+        status: 409,
+      });
     }
   }
   const order = {
@@ -250,7 +270,11 @@ export async function updateOrder(id, input) {
 export async function deleteOrder(id) {
   const orders = readOrders();
   const index = orders.findIndex((order) => order.id === id);
-  if (index < 0) throw Object.assign(Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً."), { status: 404 });
+  if (index < 0)
+    throw Object.assign(
+      Error("لم يعد الطلب موجوداً. حدّث القائمة وحاول مجدداً."),
+      { status: 404 },
+    );
   orders.splice(index, 1);
   writeOrders(orders);
 }

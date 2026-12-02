@@ -3,6 +3,7 @@ import { settingsHandlers } from "@/features/dashboard/features/settings/mocks/s
 import { productHandlers } from "@/features/dashboard/features/products/mocks/productHandlers.js";
 import { boxHandlers } from "@/features/dashboard/features/services/mocks/boxHandlers.js";
 import { purchaseHandlers } from "@/features/dashboard/features/orders/mocks/purchaseHandlers.js";
+import { rentalHandlers } from "@/features/rental/mocks/rentalHandlers.js";
 
 export const mockRoutes = [
   ...authHandlers,
@@ -10,4 +11,5 @@ export const mockRoutes = [
   ...productHandlers,
   ...boxHandlers,
   ...purchaseHandlers,
+  ...rentalHandlers,
 ];

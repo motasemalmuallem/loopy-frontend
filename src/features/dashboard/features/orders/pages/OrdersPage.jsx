@@ -433,7 +433,7 @@ function OrderDetails({ order, products, query }) {
           رقم الطلب: <bdi>{order.id}</bdi>
         </DialogDescription>
       </DialogHeader>
-      {query.isPending && <p role="status">???? ????? ?????????</p>}
+      {query.isPending && <p role="status">جارٍ تحميل التفاصيل…</p>}
       {query.isError && <p role="alert">{query.error.message}</p>}
       <OrderSummary order={order} products={products} />
     </DialogContent>
@@ -542,22 +542,29 @@ export function OrdersPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
   const requestedStatus = params.get("status");
-  const statusFilter = Object.hasOwn(orderStatusLabels, requestedStatus) ? requestedStatus : "all";
+  const statusFilter = Object.hasOwn(orderStatusLabels, requestedStatus)
+    ? requestedStatus
+    : "all";
   const requestedDays = params.get("days");
-  const period = ["7", "30", "90"].includes(requestedDays) ? requestedDays : "30";
+  const period = ["7", "30", "90"].includes(requestedDays)
+    ? requestedDays
+    : "30";
   const page = Math.max(1, Number.parseInt(params.get("page"), 10) || 1);
   const pageSize = getTablePageSize(params.get("size") ?? 5);
 
   function updateFilters(values) {
-    setParams((previous) => {
-      const next = new URLSearchParams(previous);
-      if (!Object.hasOwn(values, "page")) next.delete("page");
-      for (const [key, value] of Object.entries(values)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      return next;
-    }, { replace: Object.hasOwn(values, "q") });
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (!Object.hasOwn(values, "page")) next.delete("page");
+        for (const [key, value] of Object.entries(values)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
+        return next;
+      },
+      { replace: Object.hasOwn(values, "q") },
+    );
   }
   const setPage = (next) => updateFilters({ page: next === 1 ? null : next });
   const [listingSearch, setListingSearch] = useState("");
@@ -700,7 +707,7 @@ export function OrdersPage() {
           activeTab !== "sale" && (
             <Button
               icon={Plus}
-              disabled={!options.data}
+              disabled={!purchases.data}
               onClick={() => {
                 setDialog({ order: null });
               }}
@@ -718,9 +725,8 @@ export function OrdersPage() {
               {
                 label: "العروض المنشورة",
                 value: formatNumber(
-                  sales.data.filter(
-                    ({ status }) => status === "published",
-                  ).length,
+                  sales.data.filter(({ status }) => status === "published")
+                    .length,
                 ),
                 icon: ShoppingBag,
                 tone: "primary",
@@ -728,24 +734,19 @@ export function OrdersPage() {
               {
                 label: "عروض بانتظار المراجعة",
                 value: formatNumber(
-                  sales.data.filter(
-                    ({ status }) => status === "pending_review",
-                  ).length,
+                  sales.data.filter(({ status }) => status === "pending_review")
+                    .length,
                 ),
                 icon: Clock3,
               },
               {
                 label: "طلبات قيد الانتظار",
-                value: formatNumber(
-                  purchaseStats.pending,
-                ),
+                value: formatNumber(purchaseStats.pending),
                 icon: Clock3,
               },
               {
                 label: "إجمالي النقاط",
-                value: formatNumber(
-                  purchaseStats.pointsSpent,
-                ),
+                value: formatNumber(purchaseStats.pointsSpent),
                 icon: CircleDollarSign,
                 tone: "success",
               },
@@ -1021,7 +1022,9 @@ export function OrdersPage() {
                       layout="two-filters"
                       value={search}
                       placeholder="رقم الطلب أو العميل أو المنتج"
-                      onChange={(event) => updateFilters({ q: event.target.value })}
+                      onChange={(event) =>
+                        updateFilters({ q: event.target.value })
+                      }
                     />
                     <Filter
                       label="الحالة"
@@ -1031,7 +1034,11 @@ export function OrdersPage() {
                         ["all", "جميع الحالات"],
                         ...Object.entries(orderStatusLabels),
                       ]}
-                      onChange={(value) => updateFilters({ status: value === "all" ? null : value })}
+                      onChange={(value) =>
+                        updateFilters({
+                          status: value === "all" ? null : value,
+                        })
+                      }
                     />
                     <Filter
                       label="الفترة"
@@ -1042,14 +1049,18 @@ export function OrdersPage() {
                         ["30", "آخر شهر"],
                         ["90", "آخر ثلاثة أشهر"],
                       ]}
-                      onChange={(value) => updateFilters({ days: value === "30" ? null : value })}
+                      onChange={(value) =>
+                        updateFilters({ days: value === "30" ? null : value })
+                      }
                     />
                     <RecordClearFilters
                       layout="two-filters"
                       disabled={
                         !search && statusFilter === "all" && period === "30"
                       }
-                      onClick={() => updateFilters({ q: null, status: null, days: null })}
+                      onClick={() =>
+                        updateFilters({ q: null, status: null, days: null })
+                      }
                     />
                   </RecordListToolbar>
                   <RecordListTable
@@ -1278,7 +1289,7 @@ export function OrdersPage() {
             if (!saveMutation.isPending && !open) setDialog(null);
           }}
         >
-          {dialog && (dialog.order || options.data) && (
+          {dialog && (
             <DialogContent
               dir={getDashboardDirection()}
               className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
@@ -1293,13 +1304,34 @@ export function OrdersPage() {
                     saveMutation.mutate({ id: dialog.order.id, input })
                   }
                 />
-              ) : (
+              ) : options.data ? (
                 <OrderForm
                   products={options.data}
                   busy={saveMutation.isPending}
                   onCancel={() => setDialog(null)}
-                  onSave={(input, creationKey, callbacks) => saveMutation.mutate({ input, creationKey }, callbacks)}
+                  onSave={(input, creationKey, callbacks) =>
+                    saveMutation.mutate({ input, creationKey }, callbacks)
+                  }
                 />
+              ) : (
+                <>
+                  <DialogHeader>
+                    <DialogTitle>إضافة طلب</DialogTitle>
+                  </DialogHeader>
+                  {options.isError ? (
+                    <EmptyState
+                      role="alert"
+                      title="تعذّر تحميل المنتجات المتاحة"
+                      action={
+                        <Button onClick={() => options.refetch()}>
+                          إعادة المحاولة
+                        </Button>
+                      }
+                    />
+                  ) : (
+                    <p role="status">جارٍ تحميل المنتجات المتاحة…</p>
+                  )}
+                </>
               )}
             </DialogContent>
           )}
@@ -1309,7 +1341,11 @@ export function OrdersPage() {
           onOpenChange={(open) => !open && setDetailsOrder(null)}
         >
           {detailsOrder && (
-            <OrderDetails order={orderDetail.data ?? detailsOrder} products={options.data ?? []} query={orderDetail} />
+            <OrderDetails
+              order={orderDetail.data ?? detailsOrder}
+              products={options.data ?? []}
+              query={orderDetail}
+            />
           )}
         </Dialog>
       </ContentPanel>

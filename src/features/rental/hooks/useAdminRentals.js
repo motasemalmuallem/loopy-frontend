@@ -1,0 +1,56 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { getTablePageSize } from "@/features/dashboard/constants/table-page-size.js";
+import { productKeys } from "@/features/dashboard/features/products/api/products.keys.js";
+import { purchaseOrderKeys } from "@/features/dashboard/features/orders/api/purchaseOrders.keys.js";
+import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
+import { listRentals, updateRental } from "../api/rentals.js";
+import { rentalKeys, rentalQueryKey } from "../api/rentals.keys.js";
+
+export function useAdminRentals() {
+  const [params] = useSearchParams();
+  const userId = useAuthStore((state) => state.user?.id);
+  const demoId = useSession((state) => state.account?.id);
+  const accountId = userId ?? demoId;
+  const filters = {
+    q: params.get("q")?.trim() || undefined,
+    status: params.get("status") || undefined,
+    customer: params.get("customer") || undefined,
+    page: Math.max(1, Number.parseInt(params.get("page"), 10) || 1),
+    size: getTablePageSize(params.get("size")),
+  };
+  return useQuery({
+    queryKey: rentalKeys.list(accountId, filters),
+    queryFn: ({ signal }) => listRentals(filters, signal),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[2] === accountId
+        ? keepPreviousData(previous)
+        : undefined,
+  });
+}
+
+export function useUpdateRental(onSaved) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: updateRental,
+    onSuccess: async () => {
+      onSaved();
+      await Promise.all(
+        [
+          rentalKeys.admin,
+          rentalQueryKey,
+          productKeys.all,
+          storefrontQueryKeys.products,
+          purchaseOrderKeys.options,
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
+      );
+    },
+  });
+}

@@ -5,7 +5,12 @@ const config = { mockContract: true };
 const pathFor = (id) => root + "/" + encodeURIComponent(id);
 
 export async function listOrders(filters, signal) {
-  const { data } = await apiClient.get(root, { ...config, params: filters, signal });
+  const { data } = await apiClient.request({
+    ...config,
+    url: root,
+    params: filters,
+    signal,
+  });
   return data;
 }
 
@@ -15,7 +20,10 @@ export async function getOrder(id, signal) {
 }
 
 export async function listPurchasableProducts(signal) {
-  const { data } = await apiClient.get(root + "/product-options", { ...config, signal });
+  const { data } = await apiClient.get(root + "/product-options", {
+    ...config,
+    signal,
+  });
   return data;
 }
 

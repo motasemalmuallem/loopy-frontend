@@ -1,4 +1,4 @@
-import { demoRentals } from "../mocks/rentals.mock.js";
+import { demoRentals } from "./rentals.mock.js";
 
 export const rentalStorageKey = "loopie.demo.product-rentals";
 

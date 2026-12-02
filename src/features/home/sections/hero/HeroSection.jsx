@@ -1,4 +1,5 @@
-import { Heart, Shirt } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { CircleHelp, Heart, Shirt } from "lucide-react";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { HomeReveal } from "../../components/HomeReveal";
 import { HeroJourney } from "./HeroJourney";
@@ -36,22 +37,18 @@ export function HeroSection() {
               مع لوبي، كل قطعة بتلاقي فرحة جديدة.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <a
-                href="#products"
-                className="group inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 py-3 font-bold text-primary-foreground hover:bg-primary/90 lg:px-7"
-              >
-                اكتشف قطع لوبي
-                <Shirt
-                  className="size-5 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-rotate-12 motion-safe:group-focus-visible:-rotate-12"
-                  aria-hidden="true"
-                />
-              </a>
-              <a
-                href="#piece-journey"
-                className="inline-flex min-h-12 items-center rounded-xl border border-loopie-gold-300 bg-loopie-gold-100/35 px-5 py-3 font-bold hover:bg-loopie-gold-100/65 lg:px-7"
-              >
-                كيف بتشتغل؟
-              </a>
+              <Button asChild variant="storefront" size="lg">
+                <a href="#products">
+                  <Shirt aria-hidden="true" />
+                  اكتشف قطع لوبي
+                </a>
+              </Button>
+              <Button asChild variant="storefrontSecondary" size="lg">
+                <a href="#piece-journey">
+                  <CircleHelp aria-hidden="true" />
+                  كيف بتشتغل؟
+                </a>
+              </Button>
             </div>
             <p className="mt-5 flex items-center gap-2 text-sm text-muted-foreground">
               <Heart

@@ -36,7 +36,7 @@ before(async () => {
     "/src/features/dashboard/api/admin-api.js",
   );
   ordersApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/orders/api/orders-api.js",
+    "/src/features/dashboard/features/orders/api/purchaseOrders.js",
   );
   productsApi = await server.ssrLoadModule(
     "/src/features/dashboard/features/products/api/products-service.js",
@@ -71,8 +71,14 @@ test("admin query services use configured shared Axios paths", async () => {
   assert.equal(requestConfig.url, "/admin/records");
   assert.deepEqual(requestConfig.params, { section: "orders", q: "demo" });
 
-  assert.deepEqual(await ordersApi.listOrders(), [{ id: "server-record" }]);
+  await ordersApi.listOrders({ q: "demo", days: 7, page: 2, size: 5 });
   assert.equal(requestConfig.url, "/admin/orders");
+  assert.deepEqual(requestConfig.params, {
+    q: "demo",
+    days: 7,
+    page: 2,
+    size: 5,
+  });
 });
 
 test("admin products use the contract path without endpoint configuration", async () => {

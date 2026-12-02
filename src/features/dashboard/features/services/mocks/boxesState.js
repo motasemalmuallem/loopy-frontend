@@ -1,4 +1,4 @@
-import { availableCatalog } from "@/features/rental/api/rental-api.js";
+import { availableCatalog } from "@/features/rental/mocks/rentalState.js";
 import { readSettings } from "../../settings/mocks/settingsState.js";
 import { readProductImage, validImage } from "../../products/utils/product-rules.js";
 import { matchingBoxProducts } from "../utils/box-rules.js";

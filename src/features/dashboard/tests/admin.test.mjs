@@ -18,7 +18,9 @@ before(async () => {
     server: { middlewareMode: true },
     appType: "custom",
   });
-  session = await server.ssrLoadModule("/src/features/auth/store/demoSession.js");
+  session = await server.ssrLoadModule(
+    "/src/features/auth/store/demoSession.js",
+  );
   api = await server.ssrLoadModule("/src/features/dashboard/api/admin-api.js");
   analytics = await server.ssrLoadModule(
     "/src/features/dashboard/features/overview/api/analytics-service.js",
@@ -96,9 +98,12 @@ test("adding a demo admin requires a valid, unique email", async () => {
   assert.notEqual(rows[0].fields["تاريخ الإنشاء"], "—");
 });
 test("a rental occupies one unit until return inspection is complete", async () => {
-  const rentals = await server.ssrLoadModule(
-    "/src/features/rental/api/rental-api.js",
-  );
+  const rentals = {
+    ...(await server.ssrLoadModule("/src/features/rental/api/rentals.js")),
+    ...(await server.ssrLoadModule(
+      "/src/features/rental/mocks/rentalState.js",
+    )),
+  };
   const boxes = await server.ssrLoadModule(
     "/src/features/dashboard/features/services/api/boxes.js",
   );
@@ -106,14 +111,14 @@ test("a rental occupies one unit until return inspection is complete", async () 
   const request = { productId: "knit", reference: "DEMO-123" };
   await rentals.requestRental(request);
   await assert.rejects(rentals.requestRental(request), /غير متاح/);
-  await assert.rejects(rentals.listRentals(), /صلاحية/);
+  await assert.rejects(rentals.listRentals(), { status: 403 });
   assert.equal(
     rentals.availableCatalog().find(({ id }) => id === "knit").pending,
     true,
   );
 
   session.enterDemo("admin-demo");
-  const records = await rentals.listRentals();
+  const { rows: records } = await rentals.listRentals();
   const rental = records.find(
     ({ reference }) => reference === request.reference,
   );
