@@ -349,9 +349,15 @@ export default function ProductForm({
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={isSubmitting || submitUnavailable}>
-              {storefront && <Send aria-hidden="true" />}
-              {t("save")}
+            <Button
+              type="submit"
+              disabled={isSubmitting || submitUnavailable}
+              loading={isSubmitting}
+            >
+              {storefront && !isSubmitting && <Send aria-hidden="true" />}
+              {storefront && isSubmitting
+                ? "جارٍ الإرسال للمراجعة..."
+                : t("save")}
             </Button>
           </DialogFooter>
         </form>
