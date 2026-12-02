@@ -10,6 +10,7 @@ export const paths = {
   signIn: "/sign-in",
   register: "/register",
   forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
   verifyOtp: "/verify-otp",
   terms: "/terms",
   profile: "/profile",

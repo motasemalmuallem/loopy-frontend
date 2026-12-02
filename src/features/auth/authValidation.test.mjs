@@ -4,7 +4,7 @@ import {
   getAuthError,
   recoverySchema,
   registerSchema,
-} from "./authValidation.js";
+} from "./schemas/authValidation.js";
 
 const registration = {
   fullName: "اسم تجريبي",
@@ -41,10 +41,10 @@ test("password recovery uses the shared email or phone validation", () => {
   );
 });
 
-test("missing authentication endpoints show configuration guidance", () => {
+test("missing authentication endpoints show a localized service message", () => {
   assert.match(
     getAuthError({ response: { status: 404 } }, "register", "email"),
-    /VITE_API_BASE_URL/,
+    /خدمة المصادقة غير متاحة/,
   );
   assert.match(
     getAuthError(new Error("Missing VITE_API_BASE_URL"), "login", "email"),

@@ -1,45 +1,18 @@
 import { ArrowRight } from "lucide-react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import clothesIcon from "@/assets/icons/clothes.svg";
-import { useAuthStore } from "@/features/auth/authStore.js";
 import { CustomerSaleForm } from "@/features/dashboard/features/orders/components/CustomerSaleForm.jsx";
-import { useSession } from "@/features/dashboard/session.js";
 import { Footer } from "@/layouts/footer/Footer.jsx";
 import { Navbar } from "@/layouts/navbar/Navbar.jsx";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 
 export default function SellPiecePage() {
-  const location = useLocation();
   const navigate = useNavigate();
-  const accessToken = useAuthStore((state) => state.accessToken);
-  const user = useAuthStore((state) => state.user);
-  const isRestoring = useAuthStore((state) => state.isRestoring);
-  const demoAccount = useSession((state) => state.account);
-  const signedIn = Boolean(accessToken || demoAccount);
-  const role = accessToken ? user?.role : demoAccount?.role;
-
-  let content = <CustomerSaleForm standalone onClose={() => navigate("/")} />;
-  if (isRestoring) {
-    content = (
-      <p className="py-12 text-center text-muted-foreground" role="status">
-        جارٍ التحقق من الحساب...
-      </p>
-    );
-  } else if (!signedIn) {
-    return (
-      <Navigate
-        replace
-        to="/sign-in?reason=login-required"
-        state={{ from: location }}
-      />
-    );
-  } else if (role && role !== "user") {
-    return <Navigate replace to={role === "admin" ? "/admin" : "/delivery"} />;
-  }
+  const content = <CustomerSaleForm standalone onClose={() => navigate("/")} />;
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main
         dir="rtl"
         className="min-h-screen overflow-x-clip bg-background font-sans text-foreground"

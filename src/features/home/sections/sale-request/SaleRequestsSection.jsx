@@ -1,6 +1,7 @@
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { Plus, Shirt } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { Button } from "@/features/dashboard/ui/button";
 import { SectionContainer } from "@/shared/components/SectionContainer";
@@ -12,9 +13,9 @@ function SaleRequestBanner({ children }) {
       aria-labelledby="sale-request-title"
       className="home-section-spacing"
     >
-      <div className="flex flex-col items-start gap-5 rounded-3xl bg-loopie-pink-100/35 p-6 md:flex-row md:items-center md:justify-between md:px-12 md:py-8">
+      <div className="flex flex-col items-start gap-5 rounded-3xl bg-loopie-pink-100/45 p-6 md:flex-row md:items-center md:justify-between md:px-12 md:py-8">
         <div className="flex items-start gap-3 md:items-center md:gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-background text-secondary md:size-16 md:rounded-2xl">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-background text-primary md:size-16 md:rounded-2xl">
             <Shirt aria-hidden="true" className="size-6 md:size-8" />
           </span>
           <div>
@@ -37,10 +38,13 @@ function SaleRequestBanner({ children }) {
 
 export function SaleRequestsSection() {
   const navigate = useNavigate();
+  const canUseStorefront = useCanUseStorefront();
   const accessToken = useAuthStore((state) => state.accessToken);
   const isRestoring = useAuthStore((state) => state.isRestoring);
   const account = useSession((state) => state.account);
   const signedIn = Boolean(accessToken || account);
+
+  if (!canUseStorefront) return null;
 
   function openForm() {
     if (signedIn) {

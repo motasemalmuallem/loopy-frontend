@@ -1,3 +1,5 @@
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { useSession } from "@/features/dashboard/session.js";
 import { paths } from "@/routes/paths.js";
 import { Minus, Plus, Shirt, Trash2 } from "lucide-react";
 import { Link } from "react-router";
@@ -10,6 +12,9 @@ const quantityButton =
 const rentalAmountFormat = new Intl.NumberFormat("ar-SY");
 
 export function CartItems({ lines, kind }) {
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const restoring = useAuthStore((state) => state.isRestoring);
+  const legacyAccount = useSession((state) => state.account);
   const changeQuantity = useCart((state) => state.changeQuantity);
   const isPurchase = kind === "purchase";
   const remove = useCart((state) => state.remove);
@@ -179,6 +184,15 @@ export function CartItems({ lines, kind }) {
             ? "إتمام الطلب والتحقّق من الرصيد والتوفّر بانتظار ربط خدمة الطلبات."
             : "أجرة الإيجار تقديرية. الدفع الفعلي بانتظار ربط خدمة الإيجار."}
         </p>
+        {isPurchase && !restoring && !accessToken && !legacyAccount && (
+          <Link
+            className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-4 font-bold text-primary-foreground"
+            to={paths.signIn + "?reason=login-required"}
+            state={{ from: { pathname: paths.cart, search: "?tab=purchase" } }}
+          >
+            سجّل الدخول لمتابعة الشراء
+          </Link>
+        )}
         {!isPurchase && <RentalCheckout lines={lines} total={total} />}
       </section>
     </div>

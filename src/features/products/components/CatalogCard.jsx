@@ -1,5 +1,6 @@
-import { Heart, Shirt } from "lucide-react";
-import { useNavigate } from "react-router";
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
+import { ChevronLeft, Heart, Shirt } from "lucide-react";
+import { Link, useNavigate } from "react-router";
 import {
   useFavoriteIds,
   useToggleFavorite,
@@ -9,6 +10,7 @@ import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
 
 export function CatalogCard({ product }) {
   const navigate = useNavigate();
+  const canUseStorefront = useCanUseStorefront();
   const saved = useFavoriteIds().includes(product.id);
   const toggle = useToggleFavorite();
   const condition = product.condition === "new" ? "جديد" : "مستعمل";
@@ -50,18 +52,17 @@ export function CatalogCard({ product }) {
         <span className="absolute start-3 top-3 rounded-full bg-background px-3 py-1 text-label text-muted-foreground">
           {condition}
         </span>
-        <button
-          type="button"
-          className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-background text-muted-foreground motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary"
-          aria-pressed={saved}
-          aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            toggle(product.id);
-          }}
-        >
-          <Heart aria-hidden="true" className="size-5" />
-        </button>
+        {canUseStorefront && (
+          <button
+            type="button"
+            className="absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-background text-muted-foreground motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary"
+            aria-pressed={saved}
+            aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
+            onClick={() => toggle(product.id)}
+          >
+            <Heart aria-hidden="true" className="size-5" />
+          </button>
+        )}
       </div>
       <div className="flex flex-1 flex-col p-3">
         <h2 className="text-heading-sm">{product.name}</h2>
@@ -79,14 +80,19 @@ export function CatalogCard({ product }) {
           <strong className="text-primary">
             <bdi>{product.price}</bdi> نقطة
           </strong>
+          <Link
+            to={detailsPath}
+            className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-button text-primary hover:bg-muted"
+          >
+            شوف القطعة <ChevronLeft aria-hidden="true" className="size-4" />
+          </Link>
         </div>
-        <div
-          className="mt-3 flex flex-wrap gap-2"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <AddToCartButton product={product} />
-          <AddRentalToCart product={product} />
-        </div>
+        {canUseStorefront && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            <AddToCartButton product={product} />
+            <AddRentalToCart product={product} />
+          </div>
+        )}
       </div>
     </article>
   );

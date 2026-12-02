@@ -9,7 +9,8 @@ import {
   Play,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuthStore } from "@/features/auth/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useSession } from "@/features/dashboard/session";
 import { ContentPanel } from "../../../ui/content-panel";
 import { PageFrame } from "../../../ui/page-frame";
@@ -60,9 +61,10 @@ import {
 } from "@/features/rental/api/rental-api";
 
 export default function DeliveryPage() {
-  const account = useSession((state) => state.account);
+  const legacyAccount = useSession((state) => state.account);
+  const account = useAuthStore((state) => state.user) ?? legacyAccount;
   const token = useAuthStore((state) => state.accessToken);
-  const available = !token && account?.role === "delivery_worker";
+  const available = (isMockMode || !token) && account?.role === "delivery_worker";
   const client = useQueryClient();
   const [status, setStatus] = useState("");
   const [method, setMethod] = useState("");

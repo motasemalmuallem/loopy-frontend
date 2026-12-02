@@ -2,7 +2,7 @@ import { paths } from "@/routes/paths.js";
 import "@/shared/styles/wordmark.css";
 import { ShieldCheck } from "lucide-react";
 import { Link } from "react-router";
-import { getRoleLabel } from "@/features/auth/authRoles.js";
+import { getRoleLabel } from "@/features/auth/utils/authRoles.js";
 import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
 import "./AuthExperience.css";

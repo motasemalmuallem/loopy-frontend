@@ -1,3 +1,4 @@
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -44,6 +45,7 @@ function ProductFact({ icon: Icon, label, value }) {
 }
 
 export default function ProductDetailPage() {
+  const canUseStorefront = useCanUseStorefront();
   const { productId } = useParams();
   const query = useQuery({
     queryKey: catalogQueryKeys.detail(productId),
@@ -84,7 +86,7 @@ export default function ProductDetailPage() {
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main
         dir="rtl"
         className="min-h-screen bg-background font-sans text-foreground"
@@ -136,15 +138,17 @@ export default function ProductDetailPage() {
                     {available ? "متوفر" : "غير متوفر"}
                   </Badge>
                 </div>
-                <button
-                  type="button"
-                  className="absolute end-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-background text-muted-foreground shadow-sm motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary"
-                  aria-pressed={saved}
-                  aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
-                  onClick={() => toggleFavorite(product.id)}
-                >
-                  <Heart aria-hidden="true" className="size-5" />
-                </button>
+                {canUseStorefront && (
+                  <button
+                    type="button"
+                    className="absolute end-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-background text-muted-foreground shadow-sm motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary"
+                    aria-pressed={saved}
+                    aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
+                    onClick={() => toggleFavorite(product.id)}
+                  >
+                    <Heart aria-hidden="true" className="size-5" />
+                  </button>
+                )}
                 <div className="grid aspect-[4/3] min-h-64 place-items-center sm:min-h-80 lg:min-h-[30rem]">
                   {product.image ? (
                     <img
@@ -278,14 +282,16 @@ export default function ProductDetailPage() {
                   </ul>
                 </section>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <AddToCartButton
-                    product={product}
-                    label="اطلب القطعة بالنقاط"
-                    disabled={!available}
-                  />
-                  <AddRentalToCart product={product} disabled={!available} />
-                </div>
+                {canUseStorefront && (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <AddToCartButton
+                      product={product}
+                      label="اطلب القطعة بالنقاط"
+                      disabled={!available}
+                    />
+                    <AddRentalToCart product={product} disabled={!available} />
+                  </div>
+                )}
                 {!available && (
                   <p className="text-sm text-muted-foreground" role="status">
                     هذه القطعة غير متوفرة حالياً للشراء أو الإيجار.

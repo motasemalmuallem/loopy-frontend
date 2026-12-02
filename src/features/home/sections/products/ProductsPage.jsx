@@ -1,9 +1,7 @@
 import { paths } from "@/routes/paths.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { toast } from "sonner";
 import {
   useFavoriteIds,
@@ -11,34 +9,18 @@ import {
 } from "@/features/favorites/hooks/useFavorites";
 import { Link } from "react-router";
 import { ProductCard } from "./components/ProductCard";
-import { categories } from "./data/products";
 import { useHomeProducts } from "./hooks/useHomeProducts.js";
 import "./styles/products.css";
 
 export default function ProductsPage() {
   const productsQuery = useHomeProducts();
   const products = productsQuery.data ?? [];
-  const [category, setCategory] = useState("الكل");
-  const [paused, setPaused] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
   const favorites = useFavoriteIds();
   const favorite = useToggleFavorite();
-  const autoplay = useMemo(
-    () =>
-      Autoplay({
-        delay: 5000,
-        playOnInit: false,
-        stopOnInteraction: true,
-        stopOnMouseEnter: true,
-        stopOnFocusIn: true,
-      }),
-    [],
-  );
-  const [viewport, api] = useEmblaCarousel(
-    { direction: "rtl", align: "start", loop: false },
-    [autoplay],
-  );
+  const [viewport] = useEmblaCarousel({
+    direction: "rtl",
+    align: "start",
+  });
 
   useEffect(() => {
     if (productsQuery.isError) {
@@ -47,33 +29,6 @@ export default function ProductsPage() {
       });
     }
   }, [productsQuery.error, productsQuery.isError]);
-
-  useEffect(() => {
-    if (!api) return;
-    if (paused) autoplay.stop();
-    else autoplay.play();
-    const visibility = () => {
-      if (document.hidden) autoplay.stop();
-      else if (!paused) autoplay.play();
-    };
-    document.addEventListener("visibilitychange", visibility);
-    return () => document.removeEventListener("visibilitychange", visibility);
-  }, [api, autoplay, paused, category]);
-
-  const rows = products.filter(
-    (product) => category === "الكل" || product.category === category,
-  );
-
-  function slide(next) {
-    setPaused(true);
-    if (next) {
-      if (api?.canScrollNext()) api.scrollNext();
-      else api?.scrollTo(0);
-    } else {
-      if (api?.canScrollPrev()) api.scrollPrev();
-      else api?.scrollTo(api.scrollSnapList().length - 1);
-    }
-  }
 
   return (
     <div className="home-products font-sans" dir="rtl">
@@ -87,61 +42,18 @@ export default function ProductsPage() {
             <h2>قطع حلوة… ناطرة صغيرك</h2>
             <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
           </div>
-          <Link className="text-link" to={paths.products}>
-            كل المنتجات
+        </div>
+        <div className="mb-5 flex">
+          <Link
+            to={paths.products}
+            className="home-products-more inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-2 text-button text-primary-foreground hover:bg-loopie-blue-600"
+          >
+            عرض المزيد
           </Link>
         </div>
-        <div className="products-toolbar">
-          <div className="filters">
-            {categories.map((value) => (
-              <button
-                key={value}
-                className={
-                  "filter border border-border/50" +
-                  (value === category ? " active" : "")
-                }
-                aria-pressed={value === category}
-                onClick={() => {
-                  setCategory(value);
-                  api?.scrollTo(0);
-                }}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <button
-              className="icon-btn border border-border/50"
-              aria-label="القطع السابقة"
-              onClick={() => slide(false)}
-            >
-              <ChevronRight />
-            </button>
-            <button
-              className="icon-btn border border-border/50"
-              aria-label="القطع التالية"
-              onClick={() => slide(true)}
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="icon-btn border border-border/50"
-              aria-label={(paused ? "تشغيل" : "إيقاف") + " حركة المنتجات"}
-              onClick={() => setPaused(!paused)}
-            >
-              {paused ? <Play /> : <Pause />}
-            </button>
-          </div>
-        </div>
-        <div
-          className="carousel-viewport"
-          ref={viewport}
-          onTouchStart={() => setPaused(true)}
-          aria-label="قطع لوبي"
-        >
+        <div className="carousel-viewport" ref={viewport} aria-label="قطع لوبي">
           <div className="carousel">
-            {rows.map((product) => (
+            {products.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
@@ -151,12 +63,6 @@ export default function ProductsPage() {
             ))}
           </div>
         </div>
-        <div className="carousel-footer" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <p className="demo-note center">تشكيلة وأسعار توضيحية لتجربة الموقع.</p>
       </SectionContainer>
     </div>
   );

@@ -6,7 +6,7 @@ export function WhyLoopyHeading({ title }) {
     <div className="relative isolate flex min-h-28 items-start justify-start lg:min-h-36">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 start-0 -z-10 w-3/4 bg-loopie-pink-100/35 mask-top-right mask-size-[100%_100%] mask-no-repeat lg:w-3/5"
+        className="pointer-events-none absolute inset-y-0 start-0 -z-10 w-3/4 bg-loopie-pink-100/50 mask-top-right mask-size-[100%_100%] mask-no-repeat lg:w-3/5"
         style={{ maskImage: `url("${backdrop}")` }}
       />
       <img

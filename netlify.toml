@@ -1,7 +1,12 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
 [build.environment]
   VITE_CATALOG_MOCK = "true"
+  VITE_USE_MOCK = "true"
 
 [[redirects]]
-  from = "/products"
+  from = "/*"
   to = "/index.html"
   status = 200

@@ -45,8 +45,8 @@ export function AppSidebar({ side = "right", worker = false, ...props }) {
             className="flex min-h-10 items-center gap-2 text-label text-primary"
             to={paths.home}
           >
-            <Store size={18} />
-            العودة إلى المتجر
+            <Store size={18} aria-hidden="true" />
+            عرض الموقع
           </Link>
         </SidebarFooter>
       )}

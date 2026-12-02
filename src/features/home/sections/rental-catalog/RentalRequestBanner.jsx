@@ -1,17 +1,21 @@
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "@/features/auth/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session";
 import { Button } from "@/features/dashboard/ui/button";
 import teddy from "./teddy.svg";
 
 export function RentalRequestBanner() {
   const navigate = useNavigate();
+  const canUseStorefront = useCanUseStorefront();
   const accessToken = useAuthStore((state) => state.accessToken);
   const isRestoring = useAuthStore((state) => state.isRestoring);
   const demoAccount = useSession((state) => state.account);
   const signedIn = !isRestoring && Boolean(accessToken || demoAccount);
+
+  if (!canUseStorefront) return null;
 
   function openRequest() {
     if (signedIn) {
@@ -30,7 +34,7 @@ export function RentalRequestBanner() {
       dir="rtl"
       className="home-section-spacing scroll-mt-20 font-sans lg:scroll-mt-28"
     >
-      <div className="grid grid-cols-[90px_1fr] items-center gap-4 rounded-3xl bg-loopie-soft-blue px-5 py-6 text-foreground md:grid-cols-[150px_1fr] md:gap-6 md:p-7 lg:grid-cols-[220px_1fr_auto] lg:gap-10 lg:px-16 lg:py-8">
+      <div className="grid grid-cols-[90px_1fr] items-center gap-4 rounded-3xl bg-loopie-gold-100/40 px-5 py-6 text-foreground md:grid-cols-[150px_1fr] md:gap-6 md:p-7 lg:grid-cols-[220px_1fr_auto] lg:gap-10 lg:px-16 lg:py-8">
         <img
           src={teddy}
           alt="لوبي يحتضن دبدوب"

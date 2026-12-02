@@ -1,7 +1,14 @@
 import { paths } from "@/routes/paths.js";
 import { ArrowLeft, Clock, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { getAuthError, verificationSchema } from "../schemas/authValidation.js";
+import {
+  useVerifyAccount,
+  useResendVerification,
+} from "../hooks/useAuthMutations.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 
 const OTP_LENGTH = 6;
@@ -19,7 +26,28 @@ function formatCountdown(seconds) {
 }
 
 export default function VerifyOtpPage() {
-  const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(""));
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [verification, setVerification] = useState(
+    location.state?.verification,
+  );
+  const verify = useVerifyAccount();
+  const resend = useResendVerification();
+  const {
+    handleSubmit,
+    setValue,
+    control,
+    formState: { isSubmitting },
+  } = useForm({
+    resolver: zodResolver(verificationSchema),
+    defaultValues: { code: "" },
+  });
+  const code = useWatch({ control, name: "code" });
+  const digits = Array.from(
+    { length: OTP_LENGTH },
+    (_, index) => code[index]?.trim() ?? "",
+  );
+  const busy = isSubmitting || resend.isPending;
   const [secondsLeft, setSecondsLeft] = useState(59);
   const [notice, setNotice] = useState("");
   const inputs = useRef([]);
@@ -37,22 +65,38 @@ export default function VerifyOtpPage() {
     const numeric = normalizeDigits(value)
       .replace(/\D/g, "")
       .slice(0, OTP_LENGTH - startAt);
-    setDigits((current) => {
-      const next = [...current];
-      for (let index = 0; index < numeric.length; index += 1) {
-        next[startAt + index] = numeric[index];
-      }
-      return next;
-    });
+    const next = [...digits];
+    next.splice(startAt, numeric.length, ...numeric);
+    setValue("code", next.map((digit) => digit || " ").join(""));
     const focusIndex = Math.min(startAt + numeric.length, OTP_LENGTH - 1);
     inputs.current[focusIndex]?.focus();
     setNotice("");
   }
 
-  function submitCode(event) {
-    event.preventDefault();
-    if (digits.join("").length !== OTP_LENGTH) return;
-    setNotice("خدمة التحقق من الرمز غير مهيأة بعد. يرجى التواصل مع الدعم.");
+  async function submitCode({ code }) {
+    setNotice("");
+    try {
+      await verify.mutateAsync({ challengeId: verification.id, code });
+      navigate(paths.signIn + "?verified=1", {
+        replace: true,
+        state: { from: location.state?.from },
+      });
+    } catch (error) {
+      setNotice(getAuthError(error, "verify"));
+    }
+  }
+
+  async function resendCode() {
+    setNotice("");
+    try {
+      setVerification(
+        await resend.mutateAsync({ challengeId: verification.id }),
+      );
+      setValue("code", "");
+      setSecondsLeft(59);
+    } catch (error) {
+      setNotice(getAuthError(error, "verify"));
+    }
   }
 
   function handleKeyDown(event, index) {
@@ -67,21 +111,39 @@ export default function VerifyOtpPage() {
     }
   }
 
+  if (!verification?.id) {
+    return (
+      <AuthFrame
+        title="تأكيد الحساب"
+        intro="ابدأ من صفحة تسجيل الدخول لإرسال رمز التحقق."
+      >
+        <Link className="auth-inline-link" to={paths.signIn}>
+          تسجيل الدخول
+        </Link>
+      </AuthFrame>
+    );
+  }
+
   return (
     <AuthFrame
       title="أدخل رمز التحقق"
-      intro="أرسلنا رمز التحقق إلى بريدك الإلكتروني"
+      intro="أرسلنا رمز التحقق إلى عنوان التواصل المسجّل"
     >
       {notice && (
-        <div className="auth-alert auth-alert-warning" role="status">
+        <div className="auth-alert auth-alert-warning" role="alert">
           {notice}
         </div>
       )}
       <p className="auth-otp-recipient" dir="ltr">
         <Mail aria-hidden="true" size={17} />
-        <span>motaz@example.com</span>
+        <span>{location.state?.identifier}</span>
       </p>
-      <form className="auth-form" onSubmit={submitCode}>
+      {verification.demoCode && (
+        <p className="auth-alert auth-alert-success" role="status">
+          رمز المحاكاة <bdi>{verification.demoCode}</bdi>
+        </p>
+      )}
+      <form className="auth-form" onSubmit={handleSubmit(submitCode)}>
         <div
           className="auth-otp-fields"
           dir="ltr"
@@ -97,6 +159,7 @@ export default function VerifyOtpPage() {
               aria-label={`الخانة ${index + 1} من ${OTP_LENGTH}`}
               autoComplete={index === 0 ? "one-time-code" : "off"}
               inputMode="numeric"
+              disabled={busy}
               maxLength={OTP_LENGTH}
               onChange={(event) => {
                 const entered = normalizeDigits(event.target.value).replace(
@@ -107,11 +170,9 @@ export default function VerifyOtpPage() {
                   setDigitsFrom(entered, index);
                   return;
                 }
-                setDigits((current) =>
-                  current.map((value, position) =>
-                    position === index ? entered : value,
-                  ),
-                );
+                const next = [...digits];
+                next[index] = entered;
+                setValue("code", next.map((digit) => digit || " ").join(""));
                 if (entered && index < OTP_LENGTH - 1) {
                   inputs.current[index + 1]?.focus();
                 }
@@ -136,12 +197,8 @@ export default function VerifyOtpPage() {
             </span>
           </p>
           <button
-            disabled={secondsLeft > 0}
-            onClick={() =>
-              setNotice(
-                "خدمة إعادة إرسال الرمز غير مهيأة بعد. يرجى التواصل مع الدعم.",
-              )
-            }
+            disabled={secondsLeft > 0 || busy}
+            onClick={resendCode}
             type="button"
           >
             إعادة الإرسال
@@ -149,10 +206,10 @@ export default function VerifyOtpPage() {
         </div>
         <button
           className="auth-submit"
-          disabled={digits.join("").length !== OTP_LENGTH}
+          disabled={!/^[0-9]{6}$/.test(code) || busy}
           type="submit"
         >
-          تحقق من الرمز
+          {isSubmitting ? "جارٍ التحقق…" : "تحقق من الرمز"}
           <ArrowLeft aria-hidden="true" size={18} />
         </button>
       </form>

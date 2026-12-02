@@ -1,11 +1,4 @@
-import {
-  PackageCheck,
-  Pause,
-  Play,
-  RefreshCw,
-  ShieldCheck,
-  Shirt,
-} from "lucide-react";
+import { PackageCheck, RefreshCw, ShieldCheck, Shirt } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useId, useState } from "react";
 import clothes from "@/assets/icons/clothes.svg";
@@ -46,36 +39,39 @@ const steps = [
 ];
 
 const path = "M 875 30 C 780 30 750 0 625 50 S 480 130 375 90 S 220 15 125 45";
-const transitionDuration = 1;
+const transitionDuration = 0.65;
+const stepDelay = 1300;
 
 export function HeroJourney({ children }) {
   const pathMask = useId();
   const [activeStep, setActiveStep] = useState(0);
   const reduceMotion = useReducedMotion();
-  const [playback, setPlayback] = useState(null);
-  const playing = playback ?? !reduceMotion;
 
   useEffect(() => {
-    if (!playing) return;
+    if (reduceMotion) return;
 
     const timer = window.setInterval(() => {
       if (!document.hidden) setActiveStep((step) => (step + 1) % steps.length);
-    }, 3000);
+    }, stepDelay);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [reduceMotion]);
 
   return (
-    <section dir="rtl" aria-labelledby="hero-title">
+    <section
+      dir="rtl"
+      aria-labelledby="hero-title"
+      className="home-first-screen flex flex-col"
+    >
       {children}
       <div
         id="piece-journey"
-        className="relative isolate scroll-mt-20 lg:scroll-mt-28"
+        className="relative isolate flex flex-1 items-center scroll-mt-20 lg:scroll-mt-28"
       >
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 -z-10 overflow-hidden rounded-b-[50%_0.3125rem] lg:-top-16"
         >
-          <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-loopie-soft-blue lg:top-8" />
+          <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-linear-to-l from-loopie-pink-100/40 via-loopie-gold-100/25 to-loopie-blue-100/50 lg:top-8" />
         </div>
         <SectionContainer as="div" className="py-6">
           <ol className="relative grid grid-cols-2 gap-y-5 text-center lg:grid-cols-4 lg:pb-14">
@@ -83,7 +79,7 @@ export function HeroJourney({ children }) {
               viewBox="0 0 1000 125"
               preserveAspectRatio="none"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-[70px] hidden h-[125px] w-full text-primary lg:block"
+              className="pointer-events-none absolute inset-x-0 top-[70px] hidden h-[125px] w-full text-loopie-blue-600 lg:block"
             >
               <mask
                 id={pathMask}
@@ -104,7 +100,7 @@ export function HeroJourney({ children }) {
                 mask={`url(#${pathMask})`}
                 fill="none"
                 stroke="currentColor"
-                strokeOpacity=".3"
+                strokeOpacity=".4"
                 strokeWidth="2"
                 strokeDasharray="7 8"
               />
@@ -141,39 +137,30 @@ export function HeroJourney({ children }) {
                       >
                         <span
                           aria-hidden="true"
-                          className="pointer-events-none absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-primary/20 blur-[3px]"
+                          className="pointer-events-none absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-loopie-pink-300/50 blur-[3px]"
                         />
                         <motion.img
                           src={image}
                           alt=""
                           className="relative size-full object-contain"
-                          animate={{
-                            y: playing && !reduceMotion ? [0, -7, 0] : 0,
-                          }}
-                          transition={
-                            playing && !reduceMotion
-                              ? {
-                                  duration: 2,
-                                  repeat: Infinity,
-                                  ease: "easeInOut",
-                                }
-                              : { duration: 0 }
-                          }
+                          initial={false}
+                          animate={{ y: reduceMotion ? 0 : [0, -6, 0] }}
+                          transition={{ duration: reduceMotion ? 0 : 0.65 }}
                         />
                       </motion.div>
                     ) : (
                       <Icon
                         aria-hidden="true"
                         strokeWidth={1.5}
-                        className="size-8 text-primary/55 lg:size-10"
+                        className="size-8 text-foreground lg:size-10"
                       />
                     )}
                   </div>
                   <span
                     className={
                       active
-                        ? "grid size-8 place-items-center rounded-full bg-primary text-sm font-bold text-primary-foreground ring-4 ring-primary/10"
-                        : "grid size-8 place-items-center rounded-full border border-primary/25 bg-background text-sm font-bold text-primary"
+                        ? "grid size-8 place-items-center rounded-full bg-loopie-gold-400 text-sm font-bold text-foreground ring-4 ring-loopie-gold-300/40"
+                        : "grid size-8 place-items-center rounded-full border border-loopie-pink-300 bg-background text-sm font-bold text-foreground"
                     }
                   >
                     {number}
@@ -195,33 +182,6 @@ export function HeroJourney({ children }) {
               );
             })}
           </ol>
-          <div className="mx-auto mt-5 flex w-fit items-center gap-4 rounded-full border border-primary/15 bg-background/70 px-5 py-2 text-sm font-bold">
-            رحلة القطعة مع لوبي
-            <span className="flex items-center gap-1.5" aria-hidden="true">
-              {steps.map(({ number }, index) => (
-                <span
-                  key={number}
-                  className={
-                    index === activeStep
-                      ? "h-1.5 w-5 rounded-full bg-primary"
-                      : "size-1.5 rounded-full bg-primary/25"
-                  }
-                />
-              ))}
-            </span>
-            <button
-              type="button"
-              aria-label={playing ? "إيقاف حركة لوبي" : "تشغيل حركة لوبي"}
-              onClick={() => setPlayback(!playing)}
-              className="grid size-9 place-items-center rounded-full border border-primary/20 text-primary hover:bg-primary/10"
-            >
-              {playing ? (
-                <Pause aria-hidden="true" className="size-4" />
-              ) : (
-                <Play aria-hidden="true" className="size-4" />
-              )}
-            </button>
-          </div>
         </SectionContainer>
       </div>
     </section>

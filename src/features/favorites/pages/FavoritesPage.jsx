@@ -29,7 +29,7 @@ export default function FavoritesPage() {
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main className="min-h-screen bg-background text-foreground">
         <SectionContainer as="div" className="space-y-5 py-6 sm:py-8">
           <h1 className="flex items-center gap-3 text-heading-lg text-primary">

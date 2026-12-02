@@ -1,50 +1,18 @@
 import { ArrowRight } from "lucide-react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import jumpIcon from "@/assets/icons/jump.svg";
-import { useAuthStore } from "@/features/auth/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
 import { Footer } from "@/layouts/footer/Footer.jsx";
 import { Navbar } from "@/layouts/navbar/Navbar.jsx";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 import PieceRequestForm from "../components/PieceRequestForm.jsx";
 
 export default function RequestPiecePage() {
-  const location = useLocation();
   const navigate = useNavigate();
-  const accessToken = useAuthStore((state) => state.accessToken);
-  const user = useAuthStore((state) => state.user);
-  const isRestoring = useAuthStore((state) => state.isRestoring);
-  const demoAccount = useSession((state) => state.account);
-  const signedIn = Boolean(accessToken || demoAccount);
-  const role = accessToken ? user?.role : demoAccount?.role;
-
-  let content = (
-    <PieceRequestForm
-      onCancel={() => navigate("/")}
-      onSubmitted={() => navigate("/")}
-    />
-  );
-  if (isRestoring) {
-    content = (
-      <p className="py-12 text-center text-muted-foreground" role="status">
-        جارٍ التحقق من الحساب...
-      </p>
-    );
-  } else if (!signedIn) {
-    return (
-      <Navigate
-        replace
-        to="/sign-in?reason=login-required"
-        state={{ from: location }}
-      />
-    );
-  } else if (role && role !== "user") {
-    return <Navigate replace to={role === "admin" ? "/admin" : "/delivery"} />;
-  }
+  const content = <PieceRequestForm onCancel={() => navigate("/")} onSubmitted={() => navigate("/")} />;
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main
         dir="rtl"
         className="min-h-screen overflow-x-clip bg-background font-sans text-foreground"

@@ -1,3 +1,4 @@
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { paths } from "@/routes/paths.js";
 import { Camera, Mail } from "lucide-react";
 import { Link } from "react-router";
@@ -11,6 +12,7 @@ const socialIcons =
   "grid size-11 place-items-center rounded-full border border-primary/15 text-primary";
 
 export function Footer() {
+  const canUseStorefront = useCanUseStorefront();
   return (
     <footer
       dir="rtl"
@@ -64,16 +66,20 @@ export function Footer() {
                   قصّتنا
                 </Link>
               </li>
-              <li>
-                <Link to="/request-piece" className="hover:text-primary">
-                  اطلب قطعة
-                </Link>
-              </li>
-              <li>
-                <Link to="/sell-piece" className="hover:text-primary">
-                  اعرض قطعتك
-                </Link>
-              </li>
+              {canUseStorefront && (
+                <>
+                  <li>
+                    <Link to="/request-piece" className="hover:text-primary">
+                      اطلب قطعة
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/sell-piece" className="hover:text-primary">
+                      اعرض قطعتك
+                    </Link>
+                  </li>
+                </>
+              )}
             </ul>
           </nav>
 

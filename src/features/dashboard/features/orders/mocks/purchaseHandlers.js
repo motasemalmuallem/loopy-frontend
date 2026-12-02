@@ -1,5 +1,5 @@
 import { z, ZodError } from "zod";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { getTablePageSize } from "../../../ui/table-page-size.js";
 import { createOrder, deleteOrder, listMockOrders, listPurchasableProducts, updateOrder } from "./purchaseState.js";

@@ -20,9 +20,15 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import { useAuthStore } from "@/features/auth/authStore.js";
-import { getRoleLabel } from "@/features/auth/authRoles.js";
+import { Link, Navigate } from "react-router";
+import { paths } from "@/routes/paths.js";
+import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
+import {
+  useSession,
+  withDemoContactDetails,
+} from "@/features/dashboard/session";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { getRoleLabel } from "@/features/auth/utils/authRoles.js";
 import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
 import { ProductCard } from "@/features/home/sections/products/components/ProductCard";
@@ -564,7 +570,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
   );
 }
 
-export default function ProfilePage({ demoAccount }) {
+function ProfileContent({ demoAccount }) {
   const accessToken = useAuthStore((state) => state.accessToken);
   const isRestoring = useAuthStore((state) => state.isRestoring);
   const storedUser = useAuthStore((state) => state.user);
@@ -600,7 +606,7 @@ export default function ProfilePage({ demoAccount }) {
   if (isRestoring || (accessToken && isLoading)) {
     return (
       <>
-        <Navbar sellHref="/sell-piece" />
+        <Navbar />
         <main
           className="flex items-center justify-center gap-3 p-8 text-muted-foreground"
           role="status"
@@ -626,7 +632,7 @@ export default function ProfilePage({ demoAccount }) {
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main className="min-h-screen bg-background text-foreground" dir="rtl">
         <SectionContainer as="div" className="py-5 sm:py-8">
           <div className="mb-5 sm:mb-7">
@@ -835,5 +841,27 @@ export default function ProfilePage({ demoAccount }) {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+export default function ProfilePage() {
+  const account = useSession((state) => state.account);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const isRestoring = useAuthStore((state) => state.isRestoring);
+
+  const role = useAuthStore((state) => state.user?.role);
+  if (!isRestoring && accessToken && role === "delivery_worker") return <Navigate replace to={paths.delivery} />;
+
+  if (!isRestoring && !accessToken && account) {
+    if (account.role === "delivery_worker") {
+      return <Navigate replace to={paths.delivery} />;
+    }
+    return <ProfileContent demoAccount={withDemoContactDetails(account)} />;
+  }
+
+  return (
+    <AuthGuard>
+      <ProfileContent />
+    </AuthGuard>
   );
 }

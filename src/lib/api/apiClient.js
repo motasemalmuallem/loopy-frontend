@@ -1,6 +1,6 @@
 import axios from "axios";
-import { refreshSession } from "@/features/auth/api/authApi.js";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { expireSession, refreshSession } from "@/features/auth/api/authApi.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { API_BASE_URL, isMockMode } from "./apiConfig.js";
 import { toApiError } from "./ApiError.js";
 import { createMockAdapter } from "./mock/createMockAdapter.js";
@@ -31,6 +31,14 @@ apiClient.interceptors.response.use(
   async (error) => {
     const request = error.config;
     if (
+      error.response?.status === 401 &&
+      request?._authRetry &&
+      request.headers.get("Authorization") ===
+        `Bearer ${useAuthStore.getState().accessToken}`
+    )
+      expireSession();
+
+    if (
       error.response?.status !== 401 ||
       !request ||
       request._authRetry ||
@@ -39,10 +47,12 @@ apiClient.interceptors.response.use(
       throw await toApiError(error);
     }
 
+    const sentToken = request.headers.get("Authorization");
+    if (!sentToken || !useAuthStore.getState().accessToken)
+      throw await toApiError(error);
     request._authRetry = true;
 
     try {
-      const sentToken = request.headers.get("Authorization");
       const currentToken = useAuthStore.getState().accessToken;
       const token =
         currentToken && sentToken && sentToken !== `Bearer ${currentToken}`
@@ -51,12 +61,6 @@ apiClient.interceptors.response.use(
       request.headers.set("Authorization", `Bearer ${token}`);
       return apiClient(request);
     } catch (refreshError) {
-      const currentState = useAuthStore.getState();
-      if (!currentState.accessToken) {
-        currentState.setSessionError(
-          "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.",
-        );
-      }
       throw await toApiError(refreshError);
     }
   },
