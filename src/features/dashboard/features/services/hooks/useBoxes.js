@@ -1,0 +1,60 @@
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { useSearchParams } from "react-router";
+import { useAuthStore } from "@/features/auth/authStore.js";
+import { useSession } from "@/features/dashboard/session.js";
+import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
+import { getTablePageSize } from "../../../ui/table-page-size.js";
+import {
+  createBox,
+  listBoxes,
+  listBoxOptions,
+  updateBox,
+} from "../api/boxes.js";
+import { boxKeys } from "../api/boxes.keys.js";
+
+export function useBoxes() {
+  const [params] = useSearchParams();
+  const userId = useAuthStore((state) => state.user?.id);
+  const demoId = useSession((state) => state.account?.id);
+  const accountId = userId ?? demoId;
+  const filters = {
+    q: params.get("q")?.trim() || undefined,
+    ageId: params.get("age") || undefined,
+    audience: params.get("audience") || undefined,
+    page: Math.max(1, Number.parseInt(params.get("page"), 10) || 1),
+    size: getTablePageSize(params.get("size")),
+  };
+  return useQuery({
+    queryKey: boxKeys.list(accountId, filters),
+    queryFn: ({ signal }) => listBoxes(filters, signal),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[3] === accountId
+        ? keepPreviousData(previous)
+        : undefined,
+  });
+}
+
+export function useBoxOptions() {
+  return useQuery({
+    queryKey: boxKeys.options,
+    queryFn: ({ signal }) => listBoxOptions(signal),
+  });
+}
+
+export function useSaveBox(id) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (values) => (id ? updateBox(id, values) : createBox(values)),
+    onSuccess: () =>
+      Promise.all(
+        [boxKeys.lists, storefrontQueryKeys.boxes].map((queryKey) =>
+          client.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+}

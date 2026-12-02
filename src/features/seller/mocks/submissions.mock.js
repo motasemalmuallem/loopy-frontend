@@ -29,6 +29,7 @@ export function createMockSubmission(data) {
   const account = mockAccount();
   const images = data.getAll("images");
   const name = data.get("name")?.trim();
+  const description = data.get("description")?.trim() ?? "";
   const condition = data.get("condition");
   const hasDamage = data.get("hasDamage");
   const ageMonths = Number(data.get("ageMonths"));
@@ -55,6 +56,7 @@ export function createMockSubmission(data) {
   const submission = {
     id: crypto.randomUUID(),
     name,
+    description,
     condition,
     hasDamage: hasDamage === "true",
     ageMonths,

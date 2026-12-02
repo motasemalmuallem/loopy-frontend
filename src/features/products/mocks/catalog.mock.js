@@ -1,4 +1,4 @@
-import { listPublishedCatalog } from "@/features/dashboard/features/products/products-service";
+import { listPublishedCatalog } from "@/features/dashboard/features/products/mocks/productsState";
 import { products as homeProducts } from "@/features/home/sections/products/data/products";
 import { homeCatalogIds } from "../api/catalogFixtureIds";
 import play from "@/assets/images/admin/play.webp";

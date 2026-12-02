@@ -19,6 +19,7 @@ export function submitSale({
   images,
   hasDamage,
   name,
+  description,
   condition,
   ageMonths,
   heightCm,
@@ -28,6 +29,7 @@ export function submitSale({
   for (const [field, value] of Object.entries({
     hasDamage,
     name,
+    description,
     condition,
     ageMonths,
     heightCm,

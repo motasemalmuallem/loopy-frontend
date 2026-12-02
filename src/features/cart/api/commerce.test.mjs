@@ -9,6 +9,7 @@ let boxes;
 let session;
 let seller;
 let sellerMock;
+let priceReview;
 const previousMockSetting = process.env.VITE_USE_MOCKS;
 
 before(async () => {
@@ -30,7 +31,8 @@ before(async () => {
   boxes = await load("home/sections/boxes/api/box-offer.api.js");
   seller = await load("seller/api/submissions.js");
   sellerMock = await load("seller/mocks/submissions.mock.js");
-  const { signIn } = await load("auth/authApi.js");
+  priceReview = await load("seller/api/price-review.js");
+  const { signIn } = await load("auth/api/authApi.js");
   await signIn("reem@example.com", "LoopieDemo2026!", "email");
 });
 
@@ -97,9 +99,37 @@ test("rentals require a duration and can be converted without a duplicate charge
   );
 });
 
+test("price review validates submissions and records accept or reject decisions", async () => {
+  const input = {
+    values: {
+      name: "قطعة تجريبية",
+      description: "وصف القطعة",
+      condition: "used",
+      minAge: 18,
+      minHeight: 80,
+    },
+    files: [new File(["image"], "demo.png", { type: "image/png" })],
+  };
+  await assert.rejects(
+    priceReview.submitSaleForPriceReview({ ...input, files: [] }),
+    /بيانات القطعة/,
+  );
+
+  const acceptedReview = await priceReview.submitSaleForPriceReview(input);
+  assert.equal(acceptedReview.itemPrice, 500);
+  assert.equal(acceptedReview.pickupTime, "12:00 ظهراً");
+  assert.match(acceptedReview.pickupLocation, /دمشق/);
+  const accepted = await priceReview.acceptSalePriceReview(acceptedReview);
+  assert.equal(accepted.status, "price_accepted");
+
+  const rejectedReview = await priceReview.submitSaleForPriceReview(input);
+  const rejected = await priceReview.rejectSalePriceReview(rejectedReview);
+  assert.equal(rejected.status, "price_rejected");
+});
+
 test("seller credit is awarded once by the assigned worker and publishing activates seller status", async () => {
   const { signOut, signIn } = await server.ssrLoadModule(
-    "/src/features/auth/authApi.js",
+    "/src/features/auth/api/authApi.js",
   );
   const submission = await seller.submitSale({
     images: [new File(["image"], "demo.png", { type: "image/png" })],

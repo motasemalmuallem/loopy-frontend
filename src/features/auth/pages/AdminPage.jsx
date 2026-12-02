@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import "@/shared/styles/wordmark.css";
 import { ShieldCheck } from "lucide-react";
 import { Link } from "react-router";
@@ -13,11 +14,11 @@ export default function AdminPage() {
   return (
     <main className="profile-page">
       <header className="profile-header">
-        <Link className="home-wordmark" to="/">
+        <Link className="home-wordmark" to={paths.home}>
           loopy.
         </Link>
         <nav className="home-auth-actions" aria-label="التنقل في الحساب">
-          <Link className="home-auth-link" to="/account">
+          <Link className="home-auth-link" to={paths.account}>
             حسابي
           </Link>
           <SignOutButton />

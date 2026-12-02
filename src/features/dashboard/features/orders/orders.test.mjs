@@ -5,6 +5,8 @@ import { createServer } from "vite";
 let server;
 let session;
 let api;
+let profileApi;
+let authStore;
 let storage;
 
 before(async () => {
@@ -29,10 +31,14 @@ before(async () => {
     server: { middlewareMode: true },
     appType: "custom",
   });
-  session = await server.ssrLoadModule(
-    "/src/features/dashboard/session.js",
+  session = await server.ssrLoadModule("/src/features/dashboard/session.js");
+  api = await server.ssrLoadModule(
+    "/src/features/dashboard/features/orders/api/orders-api.js",
   );
-  api = await server.ssrLoadModule("/src/features/dashboard/features/orders/orders-api.js");
+  profileApi = await server.ssrLoadModule(
+    "/src/features/profile/api/profile.api.js",
+  );
+  authStore = await server.ssrLoadModule("/src/features/auth/authStore.js");
 });
 
 after(async () => {
@@ -111,7 +117,7 @@ test("sale requests are validated and publish exactly once with the original sel
   session.enterDemo("admin-demo");
 
   const productApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/products/products-service.js",
+    "/src/features/dashboard/features/products/api/products-service.js",
   );
   session.enterDemo("user-1");
   const seller = session.useSession.getState().account;
@@ -237,7 +243,7 @@ test("sale requests are validated and publish exactly once with the original sel
   assert.equal(catalog.rows[0].price, 150);
 
   const rentals = await server.ssrLoadModule(
-    "/src/features/rental/rental-api.js",
+    "/src/features/rental/api/rental-api.js",
   );
   await rentals.requestRental({
     productId: draft.id,
@@ -308,6 +314,29 @@ test("malformed persisted listings fail explicitly and are not overwritten", asy
   await assert.rejects(api.listOrderProducts(), /تعذّرت قراءة العروض المحفوظة/);
   assert.equal(storage.get("loopy.admin.sale-listings.v1"), malformed);
   storage.delete("loopy.admin.sale-listings.v1");
+});
+
+test("authenticated mock users can read their wallet without demo-session auth", async () => {
+  session.useSession.setState({ account: null });
+  authStore.useAuthStore.getState().setSession({
+    accessToken: "mock-access-user-1",
+    refreshToken: null,
+    user: {
+      id: "user-1",
+      fullName: "ريم حسن",
+      email: "reem@example.com",
+      role: "user",
+    },
+  });
+
+  const wallet = await profileApi.getMyWallet();
+  assert(wallet.balance >= 1630);
+  assert(wallet.transactions.some(({ type }) => type === "purchase"));
+  assert(wallet.transactions.some(({ type }) => type === "sell_reward"));
+  assert(wallet.transactions.every(({ type }) => type !== "refund"));
+
+  authStore.useAuthStore.getState().clearSession();
+  session.enterDemo("admin-demo");
 });
 
 test("zod order schema reports invalid customer and item fields in Arabic", async () => {

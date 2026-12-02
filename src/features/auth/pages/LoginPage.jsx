@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
@@ -5,7 +6,7 @@ import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { signIn } from "@/features/auth/authApi.js";
+import { useSignIn } from "@/features/auth/hooks/useAuthMutations.js";
 import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import { mockEnabled, signInDemoAdmin } from "@/features/dashboard/session";
@@ -24,6 +25,7 @@ import {
 } from "@/features/auth/authValidation.js";
 
 export default function LoginPage() {
+  const { mutateAsync: signIn } = useSignIn();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -60,7 +62,7 @@ export default function LoginPage() {
     }
 
     try {
-      await signIn(identifier, values.password, identifierType);
+      await signIn({ identifier, password: values.password, identifierType });
       setSessionError(null);
       navigate(getAuthReturnTo(location.state?.from), { replace: true });
     } catch (error) {
@@ -127,7 +129,7 @@ export default function LoginPage() {
             />
             <span>تذكرني</span>
           </label>
-          <Link className="auth-inline-link" to="/forgot-password">
+          <Link className="auth-inline-link" to={paths.forgotPassword}>
             نسيت كلمة المرور؟
           </Link>
         </div>
@@ -189,14 +191,14 @@ export default function LoginPage() {
 
       {mockEnabled && location.state?.from?.hash === saleRequestHash && (
         <p className="auth-switch-link">
-          <Link to="/login" state={{ returnTo: "/" + saleRequestHash }}>
+          <Link to={paths.login} state={{ returnTo: "/" + saleRequestHash }}>
             الدخول بحساب مستخدم تجريبي
           </Link>
         </p>
       )}
       <p className="auth-switch-link">
         ليس لديك حساب؟{" "}
-        <Link to="/register" state={{ from: location.state?.from }}>
+        <Link to={paths.register} state={{ from: location.state?.from }}>
           إنشاء حساب جديد <ArrowLeft aria-hidden="true" size={14} />
         </Link>
       </p>

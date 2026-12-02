@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Settings, Save } from "lucide-react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageFrame } from "../../../ui/page-frame";
@@ -20,7 +19,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
 import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
 import { QueryState } from "@/features/dashboard/components/Records";
 import { getDashboardDirection } from "../../../dashboard-sections";
-import { loadSettings, saveSettings, validSection } from "../api/settings";
+import { useSaveSettings, useSettings } from "../hooks/useSettings";
+import { validSection } from "../schemas/settings.schema";
 import { PointsSettings } from "../components/PointsSettings";
 import { SettingsCatalog } from "../components/SettingsCatalog";
 
@@ -31,7 +31,6 @@ const sections = {
   delivery: "التوصيل",
   points: "النقاط",
 };
-const queryKey = ["admin", "system-settings"];
 
 function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
   if (section === "points") {
@@ -124,8 +123,7 @@ export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
   const [draft, setDraft] = useState(null);
   const [nextTab, setNextTab] = useState(null);
-  const client = useQueryClient();
-  const query = useQuery({ queryKey, queryFn: loadSettings });
+  const query = useSettings();
   const tab = params.get("tab");
   const section = Object.hasOwn(sections, tab) ? tab : "general";
   const saved = query.data?.[section];
@@ -133,15 +131,7 @@ export default function SettingsPage() {
   const dirty = JSON.stringify(value) !== JSON.stringify(saved);
   const valid = Boolean(value && validSection(section, value));
   const dir = getDashboardDirection();
-  const mutation = useMutation({
-    mutationFn: saveSettings,
-    onSuccess: (data) => {
-      client.setQueryData(queryKey, data);
-      setDraft(null);
-      toast.success("تم حفظ التغييرات");
-    },
-    onError: () => toast.error("تعذّر حفظ التغييرات"),
-  });
+  const mutation = useSaveSettings();
 
   useEffect(() => {
     if (!dirty) return;
@@ -213,7 +203,17 @@ export default function SettingsPage() {
                   icon={Save}
                   loading={mutation.isPending}
                   disabled={!dirty || !valid}
-                  onClick={() => mutation.mutate({ section, value })}
+                  onClick={() =>
+                    mutation.mutate(
+                      { section, value },
+                      {
+                        onSuccess: () => {
+                          setDraft(null);
+                          toast.success("تم حفظ التغييرات");
+                        },
+                      },
+                    )
+                  }
                 >
                   حفظ التغييرات
                 </Button>

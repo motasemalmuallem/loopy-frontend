@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Navigate } from "react-router";
 import { LoaderCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { useEffect } from "react";
@@ -66,7 +67,7 @@ export default function AuthGuard({ children, roles = ["user", "admin"] }) {
   if (!user) return null;
 
   if (user.role === "delivery_worker" && !roles.includes(user.role))
-    return <Navigate replace to="/delivery" />;
+    return <Navigate replace to={paths.delivery} />;
   if (!roles.includes(user.role)) {
     return (
       <main className="profile-page">

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 import { Label } from "./label";
 
 export function Form({ className, ...props }) {

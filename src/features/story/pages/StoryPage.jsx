@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Leaf, RefreshCw, ShieldCheck, Shirt } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
@@ -33,7 +34,7 @@ export default function StoryPage() {
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar sellHref="/sell-piece" />
       <main className="bg-background text-foreground">
         <SectionContainer
           as="div"
@@ -45,7 +46,7 @@ export default function StoryPage() {
           >
             <ol className="flex items-center gap-2">
               <li>
-                <Link to="/" className="text-primary hover:underline">
+                <Link to={paths.home} className="text-primary hover:underline">
                   الرئيسية
                 </Link>
               </li>
@@ -77,7 +78,7 @@ export default function StoryPage() {
                 والعناية فيها، وتجربة سهلة للعيلة.
               </p>
               <Link
-                to="/products"
+                to={paths.products}
                 className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-5 py-2 text-button text-primary-foreground hover:bg-primary/90"
               >
                 اكتشف عالم لوبي

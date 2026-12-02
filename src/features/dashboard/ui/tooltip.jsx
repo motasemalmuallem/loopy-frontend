@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 function TooltipProvider({ delayDuration = 0, ...props }) {
   return (

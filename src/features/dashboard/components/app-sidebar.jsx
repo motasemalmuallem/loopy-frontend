@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Link } from "react-router";
 import { PackageCheck, Store } from "lucide-react";
 import logo from "@/assets/images/admin/loopie-logo-blue.png";
@@ -27,7 +28,7 @@ export function AppSidebar({ side = "right", worker = false, ...props }) {
       <SidebarContent>
         {worker ? (
           <Link
-            to="/delivery"
+            to={paths.delivery}
             aria-current="page"
             className="flex items-center gap-2 p-4 text-label text-primary"
           >
@@ -42,7 +43,7 @@ export function AppSidebar({ side = "right", worker = false, ...props }) {
         <SidebarFooter className="border-t p-4">
           <Link
             className="flex min-h-10 items-center gap-2 text-label text-primary"
-            to="/"
+            to={paths.home}
           >
             <Store size={18} />
             العودة إلى المتجر

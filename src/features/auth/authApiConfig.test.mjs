@@ -24,8 +24,8 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
-  api = await server.ssrLoadModule("/src/features/auth/authApi.js");
-  client = await server.ssrLoadModule("/src/shared/api/apiClient.js");
+  api = await server.ssrLoadModule("/src/features/auth/api/authApi.js");
+  client = await server.ssrLoadModule("/src/lib/api/apiClient.js");
   networkCalls = 0;
   client.default.post = async () => {
     networkCalls += 1;

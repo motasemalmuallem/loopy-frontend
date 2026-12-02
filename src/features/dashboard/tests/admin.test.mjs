@@ -21,7 +21,7 @@ before(async () => {
   session = await server.ssrLoadModule("/src/features/dashboard/session.js");
   api = await server.ssrLoadModule("/src/features/dashboard/api/admin-api.js");
   analytics = await server.ssrLoadModule(
-    "/src/features/dashboard/features/overview/analytics-service.js",
+    "/src/features/dashboard/features/overview/api/analytics-service.js",
   );
 });
 after(async () => {
@@ -97,7 +97,7 @@ test("adding a demo admin requires a valid, unique email", async () => {
 });
 test("a rental occupies one unit until return inspection is complete", async () => {
   const rentals = await server.ssrLoadModule(
-    "/src/features/rental/rental-api.js",
+    "/src/features/rental/api/rental-api.js",
   );
   const boxes = await server.ssrLoadModule(
     "/src/features/dashboard/features/services/api/boxes.js",
@@ -144,9 +144,12 @@ test("a rental occupies one unit until return inspection is complete", async () 
     }
   };
   try {
-    assert.equal((await boxes.listBoxes()).length, 2);
+    assert.equal((await boxes.listBoxes()).total, 2);
     const options = await boxes.listBoxOptions();
-    const products = boxes.matchingBoxProducts(
+    const { matchingBoxProducts } = await server.ssrLoadModule(
+      "/src/features/dashboard/features/services/box-rules.js",
+    );
+    const products = matchingBoxProducts(
       options.products,
       options.ages.find(({ id }) => id === "24–36"),
       90,
@@ -164,14 +167,31 @@ test("a rental occupies one unit until return inspection is complete", async () 
       ageId: "24–36",
       audience: "unisex",
       productIds: products.map(({ id }) => id),
-      image: { type: "image/png", size: 1 },
+      image: new File([new Uint8Array([0])], "box.png", { type: "image/png" }),
     };
     await assert.rejects(boxes.createBox({ ...box, height: "60" }), /مقاس/);
-    await boxes.createBox(box);
-    const [saved] = await boxes.listBoxes();
+    const saved = await boxes.createBox(box);
+    const { rows, total } = await boxes.listBoxes({
+      q: box.name,
+      size: 5,
+      page: 1,
+    });
+    assert.ok(total >= 1);
+    assert.ok(rows.some(({ id }) => id === saved.id));
     assert.equal(saved.finalPrice, 4500);
     assert.equal(saved.products.length, 4);
     assert.equal(saved.image, "data:image/png;base64,AA==");
+    const edited = await boxes.updateBox(saved.id, {
+      ...box,
+      price: "6000",
+      image: undefined,
+    });
+    assert.equal(edited.finalPrice, 5400);
+    assert.equal(edited.image, saved.image);
+    await assert.rejects(
+      boxes.updateBox("missing", { ...box, image: undefined }),
+      { status: 404 },
+    );
   } finally {
     if (FileReader) globalThis.FileReader = FileReader;
     else delete globalThis.FileReader;

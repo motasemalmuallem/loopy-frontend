@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
-import { hasSessionMarker, refreshSession } from "@/features/auth/authApi.js";
+import { hasSessionMarker, refreshSession } from "@/features/auth/api/authApi.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
 

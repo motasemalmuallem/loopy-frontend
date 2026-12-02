@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Label as LabelPrimitive } from "radix-ui";
 function Label({ className, ...props }) {
   return (

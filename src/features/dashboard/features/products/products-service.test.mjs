@@ -23,23 +23,28 @@ test("individual moderation preserves order history and exports the filtered cat
     "/src/features/dashboard/session.js",
   );
   const api = await server.ssrLoadModule(
-    "/src/features/dashboard/features/products/products-service.js",
+    "/src/features/dashboard/features/products/api/products-service.js",
   );
   session.enterDemo("user-1");
-  assert.throws(() => api.exportProductsCsv(""));
+  await assert.rejects(api.exportProductsCsv(""), { status: 403 });
   await assert.rejects(api.changeProduct({ id: "knit", action: "archive" }));
   session.enterDemo("admin-demo");
   const query = "size=5&page=2&sort=price-asc";
   const catalog = await api.listProducts(query);
-  const csv = api.exportProductsCsv(query);
-  assert.equal(csv.charCodeAt(0), 0xfeff);
+  const { blob, filename } = await api.exportProductsCsv(query);
+  assert.equal(filename, "loopie-products.csv");
+  assert.deepEqual(
+    [...new Uint8Array(await blob.slice(0, 3).arrayBuffer())],
+    [0xef, 0xbb, 0xbf],
+  );
+  const csv = await blob.text();
   assert.equal(csv.split("\r\n").length, catalog.total + 1);
-  const filtered = api.exportProductsCsv(
+  const { blob: filteredBlob } = await api.exportProductsCsv(
     "status=unpublished&sort=price-desc&page=2",
   );
   const expected = await api.listProducts("status=unpublished&sort=price-desc");
   assert.deepEqual(
-    filtered
+    (await filteredBlob.text())
       .split("\r\n")
       .slice(1)
       .map((line) => line.split(",")[0]),
@@ -79,7 +84,7 @@ test("individual moderation preserves order history and exports the filtered cat
       retained: archived.images,
       files: [],
     }),
-    /transition/,
+    { status: 409, code: "CONFLICT" },
   );
   assert.equal(archived.orderHistory[0].unitPoints, 520);
   const actor = session.useSession.getState().account.name;
@@ -110,7 +115,6 @@ test("individual moderation preserves order history and exports the filtered cat
     ["stockEvent", "priceEvent", "updatedEvent"],
   );
   assert.equal(detail.activity.at(-1).actor, archived.activity.at(-1).actor);
-  assert.ok(
-    api.exportProductsCsv("q=knit").includes('"\'=TEST(""quoted"",1)"'),
-  );
+  const { blob: escaped } = await api.exportProductsCsv("q=knit");
+  assert.ok((await escaped.text()).includes('"\'=TEST(""quoted"",1)"'));
 });

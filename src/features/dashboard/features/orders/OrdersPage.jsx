@@ -90,12 +90,12 @@ import {
   orderStatusLabels,
   updateSaleListing,
   updateOrder,
-} from "./orders-api.js";
+} from "./api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 import { createOrderSchema } from "./orders-schema.js";
-import ProductForm from "@/features/dashboard/features/products/ProductForm";
-import ProductsTable from "@/features/dashboard/features/products/ProductsTable";
-import { ProductDetails } from "@/features/dashboard/features/products/ProductDialogs";
+import ProductForm from "@/features/dashboard/features/products/components/ProductForm";
+import ProductsTable from "@/features/dashboard/features/products/components/ProductsTable";
+import { ProductDetails } from "@/features/dashboard/features/products/components/ProductDialogs";
 import { productText } from "@/features/dashboard/features/products/product-copy";
 
 const listingFormText = (key) =>

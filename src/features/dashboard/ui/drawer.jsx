@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Drawer as DrawerPrimitive } from "vaul";
 function Drawer({ ...props }) {
   return <DrawerPrimitive.Root data-slot="drawer" {...props} />;

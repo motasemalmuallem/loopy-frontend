@@ -1,6 +1,6 @@
 import { Dialog as Primitive } from "radix-ui";
 import { X } from "lucide-react";
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 import { Button } from "./button";
 
 import { modalPanelClassName } from "./modal-styles";

@@ -17,7 +17,7 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
-  api = await server.ssrLoadModule("/src/features/auth/authApi.js");
+  api = await server.ssrLoadModule("/src/features/auth/api/authApi.js");
   authStore = await server.ssrLoadModule("/src/features/auth/authStore.js");
 });
 
@@ -36,7 +36,7 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
   assert.equal(sessionStorageData.has("loopy.authenticated"), false);
 
   const currentUser = await api.getCurrentUser();
-  assert.equal(currentUser.data.user.email, "reem@example.com");
+  assert.equal(currentUser.data.data.email, "reem@example.com");
   const refreshed = await api.refreshSession();
   assert.match(refreshed.accessToken, /-refreshed$/);
 

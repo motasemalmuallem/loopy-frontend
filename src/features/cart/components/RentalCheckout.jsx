@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ImagePlus } from "lucide-react";
@@ -18,7 +19,7 @@ import { Input } from "@/features/dashboard/ui/input";
 import {
   rentalQueryKey,
   submitRentalCheckout,
-} from "@/features/rental/rental-api";
+} from "@/features/rental/api/rental-api";
 import { useCart } from "../store/cart";
 
 const format = new Intl.NumberFormat("ar-SY");
@@ -52,7 +53,7 @@ export function RentalCheckout({ lines, total }) {
   if (!account) {
     return (
       <Button asChild className="mt-4 w-full rounded-full">
-        <Link to="/login" state={{ returnTo: "/cart?tab=rental" }}>
+        <Link to={paths.login} state={{ returnTo: "/cart?tab=rental" }}>
           دخول تجريبي لمتابعة الإيجار
         </Link>
       </Button>

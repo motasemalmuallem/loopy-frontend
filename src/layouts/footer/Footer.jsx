@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Camera, Mail } from "lucide-react";
 import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg";
@@ -23,14 +24,11 @@ export function Footer() {
           "--footer-cloud": `url("${footerCloud}")`,
         }}
       />
-      <SectionContainer
-        as="div"
-        className="w-4/5 px-0 py-16 sm:px-0 lg:py-20"
-      >
+      <SectionContainer as="div" className="w-4/5 px-0 py-16 sm:px-0 lg:py-20">
         <div className="grid gap-8 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link
-              to="/"
+              to={paths.home}
               aria-label="Loopie — الرئيسية"
               className="inline-flex items-center gap-2"
             >
@@ -46,7 +44,7 @@ export function Footer() {
               اختيارات حلوة لصغيرك، وألطف على بكرا.
             </p>
             <Link
-              to="/products"
+              to={paths.products}
               className="mt-4 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
             >
               بلّش الحكاية
@@ -57,22 +55,22 @@ export function Footer() {
             <h2 className="mb-5 font-bold">اكتشف لوبي</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li>
-                <Link to="/products" className="hover:text-primary">
+                <Link to={paths.products} className="hover:text-primary">
                   منتجاتنا
                 </Link>
               </li>
               <li>
-                <Link to="/story" className="hover:text-primary">
+                <Link to={paths.story} className="hover:text-primary">
                   قصّتنا
                 </Link>
               </li>
               <li>
-                <Link to="/#request-piece" className="hover:text-primary">
+                <Link to="/request-piece" className="hover:text-primary">
                   اطلب قطعة
                 </Link>
               </li>
               <li>
-                <Link to="/#sale-request-title" className="hover:text-primary">
+                <Link to="/sell-piece" className="hover:text-primary">
                   اعرض قطعتك
                 </Link>
               </li>
@@ -88,12 +86,12 @@ export function Footer() {
                 </span>
               </li>
               <li>
-                <Link to="/account" className="hover:text-primary">
+                <Link to={paths.account} className="hover:text-primary">
                   حسابي ونقاطي
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-primary">
+                <Link to={paths.contact} className="hover:text-primary">
                   تواصل معنا
                 </Link>
               </li>
@@ -113,7 +111,7 @@ export function Footer() {
               منحب نسمع منك.
             </p>
             <Link
-              to="/contact"
+              to={paths.contact}
               className="mt-3 inline-block text-sm font-bold text-primary underline underline-offset-4"
             >
               ابعتلنا رسالة

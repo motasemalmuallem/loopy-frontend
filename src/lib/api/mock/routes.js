@@ -1,0 +1,11 @@
+import { authHandlers } from "@/features/auth/mocks/authHandlers.js";
+import { settingsHandlers } from "@/features/dashboard/features/settings/mocks/settingsHandlers.js";
+import { productHandlers } from "@/features/dashboard/features/products/mocks/productHandlers.js";
+import { boxHandlers } from "@/features/dashboard/features/services/mocks/boxHandlers.js";
+
+export const mockRoutes = [
+  ...authHandlers,
+  ...settingsHandlers,
+  ...productHandlers,
+  ...boxHandlers,
+];

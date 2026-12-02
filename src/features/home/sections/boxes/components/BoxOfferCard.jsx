@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Link } from "react-router";
 import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
 import backdrop from "../assets/boxes-rect.svg";
@@ -37,7 +38,7 @@ export function BoxOfferCard({ offer }) {
         <CountdownTimer endsAt={offer.endsAt} />
         <BoxPrice price={offer.price} oldPrice={offer.oldPrice} />
         <Link
-          to="/boxes/featured"
+          to={paths.featuredBox}
           state={{ from: "/" }}
           className={actionClass}
         >

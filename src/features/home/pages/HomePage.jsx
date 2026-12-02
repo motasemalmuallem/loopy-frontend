@@ -24,7 +24,7 @@ export default function HomePage() {
 
   return (
     <div className="home-palette">
-      <Navbar sellHref="#sale-request-title" />
+      <Navbar sellHref="/sell-piece" />
       <main className="home-motion min-h-screen bg-background text-foreground">
         <HeroSection />
         <HomeReveal>

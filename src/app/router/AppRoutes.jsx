@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import {
   useSession,
   withDemoContactDetails,
@@ -6,7 +7,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 import AdminPage from "@/features/auth/pages/AdminPage.jsx";
-import ProfilePage from "@/features/auth/pages/ProfilePage.jsx";
+import ProfilePage from "@/features/profile/pages/ProfilePage.jsx";
 import RegisterPage from "@/features/auth/pages/RegisterPage.jsx";
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage.jsx";
 import VerifyOtpPage from "@/features/auth/pages/VerifyOtpPage.jsx";
@@ -20,6 +21,8 @@ import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
 import CartPage from "@/features/cart/pages/CartPage.jsx";
 import StoryPage from "@/features/story/pages/StoryPage.jsx";
 import ContactPage from "@/features/contact/pages/ContactPage.jsx";
+import SellPiecePage from "@/features/seller/pages/SellPiecePage.jsx";
+import RequestPiecePage from "@/features/home/sections/rental-catalog/pages/RequestPiecePage.jsx";
 import {
   dashboardPath,
   dashboardSections,
@@ -38,7 +41,7 @@ const Notifications = lazy(
     import("@/features/dashboard/features/notifications/pages/NotificationsPage"),
 );
 const Products = lazy(
-  () => import("@/features/dashboard/features/products/ProductsPage.jsx"),
+  () => import("@/features/dashboard/features/products/pages/ProductsPage.jsx"),
 );
 const Inventory = lazy(
   () => import("@/features/dashboard/features/inventory/InventoryPage.jsx"),
@@ -86,7 +89,7 @@ function DeliveryAccess() {
       </AuthGuard>
     );
   if (!account)
-    return <Navigate replace to="/login" state={{ returnTo: pathname }} />;
+    return <Navigate replace to={paths.login} state={{ returnTo: pathname }} />;
   if (account.role !== "delivery_worker")
     return <Navigate replace to={account.role === "admin" ? "/admin" : "/"} />;
   return <Outlet />;
@@ -104,7 +107,7 @@ function AccountAccess() {
 
   if (!isRestoring && !accessToken && account) {
     if (account.role === "delivery_worker") {
-      return <Navigate replace to="/delivery" />;
+      return <Navigate replace to={paths.delivery} />;
     }
     return <ProfilePage demoAccount={withDemoContactDetails(account)} />;
   }
@@ -120,22 +123,25 @@ export default function AppRoutes() {
   return (
     <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
       <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/boxes/featured" element={<BoxOfferPage />} />
-        <Route path="/products" element={<ProductsPage />} />
-        <Route path="/favorites" element={<FavoritesPage />} />
-        <Route path="/cart" element={<CartPage />} />
-        <Route path="/story" element={<StoryPage />} />
-        <Route path="/contact" element={<ContactPage />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/sign-in" element={<LoginPage />} />
-        <Route path="/register" element={<RegisterPage />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="/verify-otp" element={<VerifyOtpPage />} />
-        <Route path="/terms" element={<TermsPage />} />
-        <Route path="/account" element={<AccountAccess />} />
+        <Route path={paths.home} element={<HomePage />} />
+        <Route path={paths.featuredBox} element={<BoxOfferPage />} />
+        <Route path={paths.products} element={<ProductsPage />} />
+        <Route path={paths.favorites} element={<FavoritesPage />} />
+        <Route path={paths.cart} element={<CartPage />} />
+        <Route path={paths.story} element={<StoryPage />} />
+        <Route path={paths.contact} element={<ContactPage />} />
+        <Route path="/sell-piece" element={<SellPiecePage />} />
+        <Route path="/request-piece" element={<RequestPiecePage />} />
+        <Route path={paths.login} element={<Login />} />
+        <Route path={paths.signIn} element={<LoginPage />} />
+        <Route path={paths.register} element={<RegisterPage />} />
+        <Route path={paths.forgotPassword} element={<ForgotPasswordPage />} />
+        <Route path={paths.verifyOtp} element={<VerifyOtpPage />} />
+        <Route path={paths.terms} element={<TermsPage />} />
+        <Route path={paths.profile} element={<AccountAccess />} />
+        <Route path={paths.account} element={<AccountAccess />} />
         <Route
-          path="/account/admin"
+          path={paths.accountAdmin}
           element={
             <AuthGuard roles={["admin"]}>
               <AdminPage />
@@ -143,7 +149,7 @@ export default function AppRoutes() {
           }
         />
         <Route element={<DeliveryAccess />}>
-          <Route path="/delivery" element={<DashboardLayout worker />}>
+          <Route path={paths.delivery} element={<DashboardLayout worker />}>
             <Route index element={<DeliveryPage />} />
           </Route>
         </Route>
@@ -167,13 +173,13 @@ export default function AppRoutes() {
             ))}
             <Route path="*" element={<NotFoundPage />} />
           </Route>
-          <Route path="/dashboard" element={<DashboardLayout />}>
+          <Route path={paths.dashboard} element={<DashboardLayout />}>
             <Route index element={<LegacyDashboard />} />
             <Route path="inventory" element={<Inventory />} />
             <Route path="subscriptions" element={<Subscriptions />} />
           </Route>
           {DashboardUIShowcase && (
-            <Route path="/dev/dashboard-ui" element={<DashboardUIShowcase />} />
+            <Route path={paths.dashboardUi} element={<DashboardUIShowcase />} />
           )}
         </Route>
         <Route path="*" element={<NotFoundPage />} />

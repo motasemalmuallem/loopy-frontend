@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { useState } from "react";
@@ -67,7 +68,7 @@ export default function ForgotPasswordPage() {
         <span>أو</span>
       </div>
       <p className="auth-switch-link">
-        <Link className="auth-back-link" to="/sign-in">
+        <Link className="auth-back-link" to={paths.signIn}>
           العودة إلى تسجيل الدخول
           <ArrowLeft aria-hidden="true" size={15} />
         </Link>

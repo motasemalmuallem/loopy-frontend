@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { MapPin } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
@@ -14,7 +15,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar sellHref="/sell-piece" />
       <main className="bg-background text-foreground">
         <SectionContainer as="div" className="max-w-5xl pt-5 pb-2 sm:pt-8">
           <nav
@@ -23,7 +24,7 @@ export default function ContactPage() {
           >
             <ol className="flex items-center gap-2">
               <li>
-                <Link to="/" className="text-primary hover:underline">
+                <Link to={paths.home} className="text-primary hover:underline">
                   الرئيسية
                 </Link>
               </li>

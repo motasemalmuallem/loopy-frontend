@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { normalizeRole } from "@/features/auth/authRoles.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
-import { getCurrentUser } from "@/features/auth/authApi.js";
+import { getCurrentUser } from "@/features/auth/api/authApi.js";
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"];
 

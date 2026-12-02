@@ -29,23 +29,33 @@ export function ServiceRecordList({
   search,
   placeholder,
   renderRow,
+  serverPaginated = false,
 }) {
   const [params, setParams] = useSearchParams();
   const term = (params.get("q") ?? "").trim().toLowerCase();
-  const rows = (query.data ?? []).filter(
-    (row) =>
-      search(row).toLowerCase().includes(term) &&
-      filters.every(
-        ({ key, value }) => !params.get(key) || params.get(key) === value(row),
-      ),
-  );
+  const rows = serverPaginated
+    ? (query.data?.rows ?? [])
+    : (query.data ?? []).filter(
+        (row) =>
+          search(row).toLowerCase().includes(term) &&
+          filters.every(
+            ({ key, value }) =>
+              !params.get(key) || params.get(key) === value(row),
+          ),
+      );
   const size = getTablePageSize(params.get("size"));
   const pages = Math.ceil(rows.length / size);
   const page = Math.max(
     1,
     Math.min(pages, Number.parseInt(params.get("page"), 10) || 1),
   );
-  const visibleRows = rows.slice((page - 1) * size, page * size);
+  const visibleRows = serverPaginated
+    ? rows
+    : rows.slice((page - 1) * size, page * size);
+  const pagination =
+    serverPaginated && query.data
+      ? query.data
+      : { page, pages, size, rows: visibleRows, total: rows.length };
   const filterKeys = ["q", ...filters.map(({ key }) => key)];
 
   function update(key, value) {
@@ -108,7 +118,7 @@ export function ServiceRecordList({
       </RecordListTable>
       <RecordListFooter>
         <TablePagination
-          data={{ page, pages, size, rows: visibleRows, total: rows.length }}
+          data={pagination}
           format={number}
           onPageChange={(value) => update("page", String(value))}
           onSizeChange={(value) => update("size", String(value))}

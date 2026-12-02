@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Tabs as TabsPrimitive } from "radix-ui";
 function Tabs({ className, orientation = "horizontal", ...props }) {
   return (

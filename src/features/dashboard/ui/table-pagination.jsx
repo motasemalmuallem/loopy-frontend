@@ -1,4 +1,4 @@
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 import { fieldClassName } from "./field-styles";
 import { Pagination } from "./pagination";
 import { tablePageSizes } from "./table-page-size";

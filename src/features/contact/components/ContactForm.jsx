@@ -3,7 +3,7 @@ import { Mail } from "lucide-react";
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { isMockMode } from "@/shared/api/apiConfig.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { saveContactMessage } from "../api/contact";
 import { contactSchema, contactSubjects } from "../schemas/contactSchema";
 

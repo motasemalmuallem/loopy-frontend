@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import {
   Home,
   ShoppingBag,
@@ -7,7 +8,7 @@ import {
   Bell,
   Settings,
 } from "lucide-react";
-export const dashboardPath = "/admin";
+export const dashboardPath = paths.admin;
 export const dashboardSections = [
   {
     path: "",

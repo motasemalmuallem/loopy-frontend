@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Link, useLocation } from "react-router";
 import loginAsideImage from "../auth-img/Gemini_Generated_Image_k775kok775kok775 1.png";
 import registerAsideImage from "../auth-img/Gemini_Generated_Image_ayrlfdayrlfdayrl 1 (1).png";
@@ -40,7 +41,7 @@ export default function AuthFrame({ title, intro, children }) {
       <Link
         className={!isRegister ? "is-active" : ""}
         aria-current={!isRegister ? "page" : undefined}
-        to="/sign-in"
+        to={paths.signIn}
         state={{ from: location.state?.from }}
       >
         تسجيل الدخول
@@ -48,7 +49,7 @@ export default function AuthFrame({ title, intro, children }) {
       <Link
         className={isRegister ? "is-active" : ""}
         aria-current={isRegister ? "page" : undefined}
-        to="/register"
+        to={paths.register}
         state={{ from: location.state?.from }}
       >
         إنشاء حساب جديد
@@ -70,7 +71,7 @@ export default function AuthFrame({ title, intro, children }) {
           <div className="auth-form-side">
             <Link
               className="auth-wordmark"
-              to="/"
+              to={paths.home}
               aria-label="الصفحة الرئيسية — لوبي"
             >
               <span className="auth-wordmark-label">Loopie</span>

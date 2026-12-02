@@ -1,5 +1,5 @@
 import { demoAccounts } from "@/features/dashboard/session";
-import { productFixtureImages } from "@/features/dashboard/features/products/product-fixture-images";
+import { productFixtureImages } from "@/features/dashboard/features/products/mocks/product-fixture-images";
 
 function request({ id, name, image, seller, ...fields }) {
   const account = demoAccounts.find(({ id }) => id === seller);

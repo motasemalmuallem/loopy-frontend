@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { useEffect, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -46,7 +47,7 @@ export default function ProductsPage() {
         </div>
         <div className="mb-5 flex">
           <Link
-            to="/products"
+            to={paths.products}
             className="home-products-more inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-2 text-button text-primary-foreground hover:bg-loopie-blue-600"
           >
             عرض المزيد

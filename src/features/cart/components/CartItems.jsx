@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Minus, Plus, Shirt, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
@@ -33,7 +34,7 @@ export function CartItems({ lines, kind }) {
           : "ما في قطع للإيجار بالسلة."}
       </p>
       <Link
-        to="/products"
+        to={paths.products}
         className="mt-3 inline-block font-bold text-primary underline"
       >
         تصفّح المنتجات

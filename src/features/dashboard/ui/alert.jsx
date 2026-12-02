@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 
 const alertVariants = cva("space-y-1 rounded-surface border p-4 text-sm", {
   variants: {

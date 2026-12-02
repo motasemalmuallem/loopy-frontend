@@ -1,5 +1,5 @@
-import apiClient from "./apiClient.js";
-import { isMockMode } from "./apiConfig.js";
+import apiClient from "../../lib/api/apiClient.js";
+import { isMockMode } from "../../lib/api/apiConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 export const resourceId = (id) => encodeURIComponent(id);

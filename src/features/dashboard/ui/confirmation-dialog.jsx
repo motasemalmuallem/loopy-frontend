@@ -1,5 +1,5 @@
 import { AlertDialog as Primitive } from "radix-ui";
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 import { Button } from "./button";
 import { modalPanelClassName } from "./modal-styles";
 import { DialogFooter } from "./dialog";
