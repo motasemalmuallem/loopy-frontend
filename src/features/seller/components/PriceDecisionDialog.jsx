@@ -6,6 +6,7 @@ import {
   PackageCheck,
   Tag,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/shared/components/ui/button.jsx";
 import {
   Dialog,
@@ -15,6 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog.jsx";
+
+const MotionButton = motion.create(Button);
 
 const pointsFormat = new Intl.NumberFormat("ar-SY");
 
@@ -30,6 +33,13 @@ function actionErrorMessage(error) {
     ? error.message
     : "تعذّر تنفيذ الطلب. يرجى المحاولة مرة أخرى.";
 }
+
+const stepMotionProps = {
+  initial: { opacity: 0, y: 10, scale: 0.99 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: -8, scale: 0.99 },
+  transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] },
+};
 
 export default function PriceDecisionDialog({
   itemPrice,
@@ -107,218 +117,274 @@ export default function PriceDecisionDialog({
     >
       <DialogContent
         dir="rtl"
-        className="max-h-[90dvh] overflow-y-auto rounded-3xl border-primary/15 bg-background text-foreground sm:p-6"
+        className="home-palette home-motion max-h-[90dvh] overflow-y-auto rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/20 via-background to-loopie-pink-100/20 text-foreground shadow-surface sm:p-6"
         aria-describedby="price-decision-description"
       >
-        {step === "decision" && (
-          <>
-            <DialogHeader>
-              <span className="mb-2 grid size-11 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
-                <Tag aria-hidden="true" className="size-5" />
-              </span>
-              <DialogTitle>السعر المعتمد لقطعتك</DialogTitle>
-              <DialogDescription id="price-decision-description">
-                راجعي السعر واختاري إذا كنت ترغبين بمتابعة عرض القطعة.
-              </DialogDescription>
-            </DialogHeader>
+        <AnimatePresence mode="wait">
+          {step === "decision" && (
+            <motion.div key="decision" {...stepMotionProps}>
+              <DialogHeader>
+                <motion.span
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="mb-2 grid size-11 place-items-center rounded-xl border border-primary/15 bg-loopie-soft-blue text-primary shadow-xs"
+                >
+                  <Tag aria-hidden="true" className="size-5" />
+                </motion.span>
+                <DialogTitle>السعر المعتمد لقطعتك</DialogTitle>
+                <DialogDescription id="price-decision-description">
+                  راجعي السعر واختاري إذا كنت ترغبين بمتابعة عرض القطعة.
+                </DialogDescription>
+              </DialogHeader>
 
-            <div className="rounded-2xl border border-primary/10 bg-muted/50 p-4 text-center sm:p-5">
-              <p className="text-sm text-muted-foreground">السعر المعتمد</p>
-              <p className="mt-1 text-heading-lg font-bold text-primary">
-                <bdi>{formattedPrice}</bdi>
-                <span className="ms-2 text-base">نقطة</span>
-              </p>
-            </div>
+              <motion.div
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-4 rounded-2xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/45 via-background to-loopie-gold-100/30 p-4 text-center shadow-xs transition-shadow duration-200 hover:shadow-sm sm:p-5"
+              >
+                <p className="text-sm text-muted-foreground">السعر المعتمد</p>
+                <p className="mt-1 text-heading-lg font-bold text-primary">
+                  <bdi>{formattedPrice}</bdi>
+                  <span className="ms-2 text-base">نقطة</span>
+                </p>
+              </motion.div>
 
-            {errorMessage && (
-              <p
-                className="rounded-xl border border-error/30 bg-error/5 p-3 text-sm text-error"
-                role="alert"
-              >
-                {errorMessage}
-              </p>
-            )}
+              {errorMessage && (
+                <motion.p
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-3 rounded-xl border border-error/30 bg-error/5 p-3 text-sm text-error"
+                  role="alert"
+                >
+                  {errorMessage}
+                </motion.p>
+              )}
 
-            <DialogFooter className="mt-4 grid grid-cols-1 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={Boolean(pendingAction)}
-                onClick={() => setStep("review-rejection")}
-                className="min-h-11 rounded-full"
-              >
-                رفض السعر
-              </Button>
-              <Button
-                type="button"
-                disabled={Boolean(pendingAction)}
-                loading={pendingAction === "accept"}
-                onClick={acceptPrice}
-                className="min-h-11 rounded-full"
-              >
-                قبول السعر
-              </Button>
-            </DialogFooter>
-          </>
-        )}
+              <DialogFooter className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <MotionButton
+                  type="button"
+                  variant="outline"
+                  disabled={Boolean(pendingAction)}
+                  onClick={() => setStep("review-rejection")}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full border-primary/25 bg-background/85 text-primary shadow-xs hover:bg-loopie-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  رفض السعر
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  disabled={Boolean(pendingAction)}
+                  loading={pendingAction === "accept"}
+                  onClick={acceptPrice}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  قبول السعر
+                </MotionButton>
+              </DialogFooter>
+            </motion.div>
+          )}
 
-        {step === "review-rejection" && (
-          <>
-            <DialogHeader>
-              <span className="mb-2 grid size-11 place-items-center rounded-xl bg-warning/15 text-warning">
-                <CircleHelp aria-hidden="true" className="size-5" />
-              </span>
-              <DialogTitle>هل تريدين رفض السعر؟</DialogTitle>
-              <DialogDescription id="price-decision-description">
-                لن يتم تحديد موعد استلام عند رفض السعر. يمكنك العودة لتعديل
-                بيانات القطعة أو إعادة النظر قبل تسجيل الرفض.
-              </DialogDescription>
-            </DialogHeader>
+          {step === "review-rejection" && (
+            <motion.div key="review-rejection" {...stepMotionProps}>
+              <DialogHeader>
+                <motion.span
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="mb-2 grid size-11 place-items-center rounded-xl border border-warning/20 bg-warning/15 text-warning shadow-xs"
+                >
+                  <CircleHelp aria-hidden="true" className="size-5" />
+                </motion.span>
+                <DialogTitle>هل تريدين رفض السعر؟</DialogTitle>
+                <DialogDescription id="price-decision-description">
+                  لن يتم تحديد موعد استلام عند رفض السعر. يمكنك العودة لتعديل
+                  بيانات القطعة أو إعادة النظر قبل تسجيل الرفض.
+                </DialogDescription>
+              </DialogHeader>
 
-            {errorMessage && (
-              <p
-                className="rounded-xl border border-error/30 bg-error/5 p-3 text-sm text-error"
-                role="alert"
-              >
-                {errorMessage}
-              </p>
-            )}
+              {errorMessage && (
+                <motion.p
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="mt-3 rounded-xl border border-error/30 bg-error/5 p-3 text-sm text-error"
+                  role="alert"
+                >
+                  {errorMessage}
+                </motion.p>
+              )}
 
-            <DialogFooter className="mt-4 grid grid-cols-1 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={Boolean(pendingAction)}
-                onClick={returnToEdit}
-                className="min-h-11 rounded-full"
-              >
-                العودة لتعديل القطعة
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={Boolean(pendingAction)}
-                onClick={() => {
-                  setErrorMessage("");
-                  setStep("decision");
-                }}
-                className="min-h-11 rounded-full"
-              >
-                إعادة النظر
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={Boolean(pendingAction)}
-                loading={pendingAction === "reject"}
-                onClick={confirmRejectPrice}
-                className="min-h-11 rounded-full sm:col-span-2"
-              >
-                تأكيد رفض السعر
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={Boolean(pendingAction)}
-                onClick={cancelAddition}
-                className="min-h-11 rounded-full sm:col-span-2"
-              >
-                إلغاء الإضافة
-              </Button>
-            </DialogFooter>
-          </>
-        )}
+              <DialogFooter className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <MotionButton
+                  type="button"
+                  variant="outline"
+                  disabled={Boolean(pendingAction)}
+                  onClick={returnToEdit}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full border-primary/25 bg-background/85 text-primary shadow-xs hover:bg-loopie-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  العودة لتعديل القطعة
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  variant="outline"
+                  disabled={Boolean(pendingAction)}
+                  onClick={() => {
+                    setErrorMessage("");
+                    setStep("decision");
+                  }}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full border-primary/25 bg-background/85 text-primary shadow-xs hover:bg-loopie-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  إعادة النظر
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  variant="destructive"
+                  disabled={Boolean(pendingAction)}
+                  loading={pendingAction === "reject"}
+                  onClick={confirmRejectPrice}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:col-span-2"
+                >
+                  تأكيد رفض السعر
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  variant="outline"
+                  disabled={Boolean(pendingAction)}
+                  onClick={cancelAddition}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full border-primary/25 bg-background/85 text-primary shadow-xs hover:bg-loopie-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:col-span-2"
+                >
+                  إلغاء الإضافة
+                </MotionButton>
+              </DialogFooter>
+            </motion.div>
+          )}
 
-        {step === "accepted" && (
-          <>
-            <DialogHeader>
-              <span className="mb-2 grid size-11 place-items-center rounded-xl bg-success/10 text-success">
-                <BadgeCheck aria-hidden="true" className="size-5" />
-              </span>
-              <DialogTitle>تم قبول السعر</DialogTitle>
-              <DialogDescription id="price-decision-description">
-                تفاصيل استلام القطعة:
-              </DialogDescription>
-            </DialogHeader>
+          {step === "accepted" && (
+            <motion.div key="accepted" {...stepMotionProps}>
+              <DialogHeader>
+                <motion.span
+                  whileHover={{ scale: 1.06 }}
+                  whileTap={{ scale: 0.95 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                  className="mb-2 grid size-11 place-items-center rounded-xl border border-success/20 bg-success/10 text-success shadow-xs"
+                >
+                  <BadgeCheck aria-hidden="true" className="size-5" />
+                </motion.span>
+                <DialogTitle>تم قبول السعر</DialogTitle>
+                <DialogDescription id="price-decision-description">
+                  تفاصيل استلام القطعة:
+                </DialogDescription>
+              </DialogHeader>
 
-            <div
-              className="space-y-4 rounded-2xl border border-primary/10 bg-muted/40 p-4 text-sm leading-7 sm:p-5"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <p>مرحباً {greetingName}،</p>
-              <p>شكراً لاستخدامك موقعنا!</p>
-              <p>
-                القطعة سعرها{" "}
-                <strong className="text-primary">
-                  <bdi>{formattedPrice}</bdi> نقطة
-                </strong>
-                .
-              </p>
-              <p className="flex items-start gap-2">
-                <Clock3
-                  aria-hidden="true"
-                  className="mt-1 size-4 shrink-0 text-primary"
-                />
-                <span>
-                  سيتم استلام القطعة الساعة <bdi>{pickupTime}</bdi> من{" "}
-                  <span className="font-semibold">
-                    {pickupLocation || "المكان المحدد"}
-                  </span>
+              <motion.div
+                whileHover={{ y: -1.5 }}
+                whileTap={{ scale: 0.992 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="mt-4 space-y-4 rounded-2xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/35 via-background to-loopie-pink-100/25 p-4 text-sm leading-7 shadow-xs sm:p-5"
+                aria-live="polite"
+                aria-atomic="true"
+              >
+                <p>مرحباً {greetingName}،</p>
+                <p>شكراً لاستخدامك موقعنا!</p>
+                <p>
+                  القطعة سعرها{" "}
+                  <strong className="text-primary">
+                    <bdi>{formattedPrice}</bdi> نقطة
+                  </strong>
                   .
-                </span>
-              </p>
-              <p className="flex items-start gap-2">
-                <PackageCheck
-                  aria-hidden="true"
-                  className="mt-1 size-4 shrink-0 text-primary"
-                />
-                <span>
-                  يرجى تسليم القطعة في وقتها، وسيتم تزويد رصيدك وقت التسليم.
-                </span>
-              </p>
-            </div>
+                </p>
+                <p className="flex items-start gap-2">
+                  <Clock3
+                    aria-hidden="true"
+                    className="mt-1 size-4 shrink-0 text-primary"
+                  />
+                  <span>
+                    سيتم استلام القطعة الساعة <bdi>{pickupTime}</bdi> من{" "}
+                    <span className="font-semibold">
+                      {pickupLocation || "المكان المحدد"}
+                    </span>
+                    .
+                  </span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <PackageCheck
+                    aria-hidden="true"
+                    className="mt-1 size-4 shrink-0 text-primary"
+                  />
+                  <span>
+                    يرجى تسليم القطعة في وقتها، وسيتم تزويد رصيدك وقت التسليم.
+                  </span>
+                </p>
+              </motion.div>
 
-            <div className="flex justify-start">
-              <Button
-                type="button"
-                onClick={closeDialog}
-                className="min-h-11 rounded-full px-6"
-              >
-                حسناً
-              </Button>
-            </div>
-          </>
-        )}
+              <div className="mt-4 flex justify-start">
+                <MotionButton
+                  type="button"
+                  onClick={closeDialog}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full px-6 shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  حسناً
+                </MotionButton>
+              </div>
+            </motion.div>
+          )}
 
-        {step === "rejected" && (
-          <>
-            <DialogHeader>
-              <DialogTitle>تم رفض السعر</DialogTitle>
-              <DialogDescription id="price-decision-description">
-                لم يتم تحديد موعد استلام ولن تتم متابعة إضافة القطعة بهذا السعر.
-                يمكنك إغلاق النافذة أو العودة لتعديل بيانات القطعة.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="mt-4 grid grid-cols-1 sm:grid-cols-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={returnToEdit}
-                className="min-h-11 rounded-full"
-              >
-                العودة لتعديل القطعة
-              </Button>
-              <Button
-                type="button"
-                onClick={closeDialog}
-                className="min-h-11 rounded-full"
-              >
-                إغلاق
-              </Button>
-            </DialogFooter>
-          </>
-        )}
+          {step === "rejected" && (
+            <motion.div key="rejected" {...stepMotionProps}>
+              <DialogHeader>
+                <DialogTitle>تم رفض السعر</DialogTitle>
+                <DialogDescription id="price-decision-description">
+                  لم يتم تحديد موعد استلام ولن تتم متابعة إضافة القطعة بهذا
+                  السعر. يمكنك إغلاق النافذة أو العودة لتعديل بيانات القطعة.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <MotionButton
+                  type="button"
+                  variant="outline"
+                  onClick={returnToEdit}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full border-primary/25 bg-background/85 text-primary shadow-xs hover:bg-loopie-soft-blue hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  العودة لتعديل القطعة
+                </MotionButton>
+                <MotionButton
+                  type="button"
+                  onClick={closeDialog}
+                  whileHover={{ y: -1.5 }}
+                  whileTap={{ scale: 0.97 }}
+                  transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                  className="min-h-11 rounded-full shadow-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                >
+                  إغلاق
+                </MotionButton>
+              </DialogFooter>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </DialogContent>
     </Dialog>
   );
