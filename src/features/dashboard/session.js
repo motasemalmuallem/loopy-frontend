@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/features/auth/authStore";
 import { adminData } from "@/shared/mocks/admin-data";
-import { isMockMode } from "@/lib/apiConfig.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { create } from "zustand";
 
 /** @typedef {'admin' | 'user' | 'delivery_worker'} Role */

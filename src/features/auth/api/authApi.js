@@ -1,5 +1,5 @@
-import apiClient from "@/lib/apiClient.js";
-import { authMockMode } from "@/lib/apiConfig.js";
+import apiClient from "@/lib/api/apiClient.js";
+import { authMockMode } from "@/lib/api/apiConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { mockAccount } from "@/shared/mocks/storefrontState.js";
 import { registerMock, signInMock } from "../mocks/auth.mock.js";

@@ -1,4 +1,4 @@
-import { isMockMode } from "@/lib/apiConfig.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 
 export const catalogMockEnabled =
   import.meta.env.VITE_USE_MOCKS === "false"

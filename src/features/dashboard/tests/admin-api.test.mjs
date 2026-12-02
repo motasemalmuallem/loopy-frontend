@@ -41,7 +41,7 @@ before(async () => {
   productsApi = await server.ssrLoadModule(
     "/src/features/dashboard/features/products/api/products-service.js",
   );
-  client = await server.ssrLoadModule("/src/lib/apiClient.js");
+  client = await server.ssrLoadModule("/src/lib/api/apiClient.js");
   client.default.request = async (config) => {
     requestConfig = config;
     return { data: { data: [{ id: "server-record" }] } };

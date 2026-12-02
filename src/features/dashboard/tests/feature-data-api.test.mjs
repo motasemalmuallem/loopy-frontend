@@ -162,7 +162,7 @@ test("real mode requires explicitly configured paths for unconfirmed contracts",
     /VITE_ADMIN_SUBSCRIPTIONS_PATH/,
   );
   const { default: client } = await server.ssrLoadModule(
-    "/src/lib/apiClient.js",
+    "/src/lib/api/apiClient.js",
   );
   client.request = async ({ url, method }) => {
     assert.equal(url, "/boxes/featured");

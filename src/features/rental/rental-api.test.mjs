@@ -29,7 +29,7 @@ before(async () => {
     appType: "custom",
   });
   rentals = await server.ssrLoadModule("/src/features/rental/api/rental-api.js");
-  client = await server.ssrLoadModule("/src/lib/apiClient.js");
+  client = await server.ssrLoadModule("/src/lib/api/apiClient.js");
   client.default.request = async (config) => {
     requestConfig = config;
     return { data: { data: [{ id: "rental-1" }] } };
