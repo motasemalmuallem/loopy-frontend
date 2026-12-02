@@ -269,14 +269,19 @@ test("sale requests are validated and publish exactly once with the original sel
   assert.equal(catalog.rows[0].status, "published");
   assert.equal(catalog.rows[0].price, 150);
 
-  const rentals = await server.ssrLoadModule(
-    "/src/features/rental/api/rental-api.js",
-  );
+  const rentals = {
+    ...(await server.ssrLoadModule("/src/features/rental/api/rentals.js")),
+    ...(await server.ssrLoadModule(
+      "/src/features/rental/mocks/rentalState.js",
+    )),
+  };
+  session.enterDemo("user-1");
   await rentals.requestRental({
     productId: draft.id,
     reference: "sale-workflow-test",
   });
-  const rental = (await rentals.listRentals()).find(
+  session.enterDemo("admin-demo");
+  const rental = (await rentals.listRentals()).rows.find(
     ({ productId }) => productId === draft.id,
   );
   await rentals.updateRental({ id: rental.id, status: "active" });

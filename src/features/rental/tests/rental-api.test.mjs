@@ -28,11 +28,11 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
-  rentals = await server.ssrLoadModule("/src/features/rental/api/rental-api.js");
+  rentals = await server.ssrLoadModule("/src/features/rental/api/rentals.js");
   client = await server.ssrLoadModule("/src/lib/api/apiClient.js");
   client.default.request = async (config) => {
     requestConfig = config;
-    return { data: { data: [{ id: "rental-1" }] } };
+    return { data: { rows: [{ id: "rental-1" }], total: 1 } };
   };
 });
 
@@ -50,15 +50,18 @@ after(async () => {
   delete globalThis.sessionStorage;
 });
 
-test("rentals use the shared Axios client with the configured path", async () => {
-  assert.deepEqual(await rentals.listRentals(), [{ id: "rental-1" }]);
-  assert.equal(requestConfig.url, "/rentals");
-  assert.equal(requestConfig.method, "get");
+test("rentals use the admin contract path and send the customer filter", async () => {
+  const filters = { customer: "Demo", status: "pending", page: 2, size: 5 };
+  assert.deepEqual((await rentals.listRentals(filters)).rows, [
+    { id: "rental-1" },
+  ]);
+  assert.equal(requestConfig.url, "/admin/rentals");
+  assert.deepEqual(requestConfig.params, filters);
 });
 
-test("rentals fail clearly when a real endpoint is not configured", async () => {
-  await assert.rejects(
-    rentals.updateRental({ id: "rental-1", status: "active" }),
-    /VITE_RENTALS_UPDATE_PATH/,
-  );
+test("rental updates send only the status to the resource path", async () => {
+  await rentals.updateRental({ id: "rental-1", status: "active" });
+  assert.equal(requestConfig.url, "/admin/rentals/rental-1");
+  assert.equal(requestConfig.method, "patch");
+  assert.deepEqual(requestConfig.data, { status: "active" });
 });
