@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { isMockMode } from "@/shared/api/apiConfig.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
 import { useSession } from "@/features/dashboard/session.js";
