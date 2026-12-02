@@ -6,7 +6,7 @@ import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 import AdminPage from "@/features/auth/pages/AdminPage.jsx";
-import ProfilePage from "@/features/auth/pages/ProfilePage.jsx";
+import ProfilePage from "@/features/profile/pages/ProfilePage.jsx";
 import RegisterPage from "@/features/auth/pages/RegisterPage.jsx";
 import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage.jsx";
 import VerifyOtpPage from "@/features/auth/pages/VerifyOtpPage.jsx";
@@ -133,6 +133,7 @@ export default function AppRoutes() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/verify-otp" element={<VerifyOtpPage />} />
         <Route path="/terms" element={<TermsPage />} />
+        <Route path="/profile" element={<AccountAccess />} />
         <Route path="/account" element={<AccountAccess />} />
         <Route
           path="/account/admin"

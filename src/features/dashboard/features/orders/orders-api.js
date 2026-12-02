@@ -453,6 +453,19 @@ function transitionSale(id, update) {
 const validPoints = (value) => Number.isSafeInteger(value) && value > 0;
 
 function requireCustomer() {
+  const auth = useAuthStore.getState();
+  if (
+    mockEnabled &&
+    auth.accessToken &&
+    auth.user?.id &&
+    auth.user.role === "user"
+  ) {
+    return {
+      ...auth.user,
+      name:
+        auth.user.fullName ?? auth.user.name ?? auth.user.email ?? auth.user.id,
+    };
+  }
   const account = useSession.getState().account;
   if (
     !mockEnabled ||

@@ -46,7 +46,7 @@ export function Navbar({ sellHref }) {
   const demoRole = useSession((state) => state.account?.role);
   const accountRole = accessToken ? role : demoRole;
   const accountHref =
-    accountRole === "delivery_worker" ? "/delivery" : "/account";
+    accountRole === "delivery_worker" ? "/delivery" : "/profile";
   const closeMenu = () => setOpen(false);
 
   useEffect(() => {

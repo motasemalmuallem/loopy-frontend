@@ -8,10 +8,11 @@ export const catalogQueryKeys = {
   detail: (id) => [...storefrontQueryKeys.products, id],
 };
 
-export function useCatalog() {
+export function useCatalog({ enabled = true } = {}) {
   return useQuery({
     queryKey: catalogQueryKeys.all,
     queryFn: listCatalog,
+    enabled,
     staleTime: 60_000,
   });
 }
