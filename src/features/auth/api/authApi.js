@@ -1,19 +1,12 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { authMockMode } from "@/lib/api/apiConfig.js";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { mockAccount } from "@/shared/mocks/storefrontState.js";
-import { registerMock, signInMock } from "../mocks/auth.mock.js";
 import { useAuthStore } from "../authStore.js";
 
-const authEndpoints = {
-  signIn: import.meta.env.VITE_AUTH_SIGN_IN_PATH?.trim() || "/auth/login",
-  register: import.meta.env.VITE_AUTH_REGISTER_PATH?.trim() || "/auth/register",
-  refresh: import.meta.env.VITE_AUTH_REFRESH_PATH?.trim() || "/auth/refresh",
-  signOut: import.meta.env.VITE_AUTH_SIGN_OUT_PATH?.trim() || "/auth/logout",
-};
+import { authEndpoints } from "./authEndpoints.js";
 
 const authRequestConfig = {
   timeout: 10000,
+  mockContract: true,
   skipAuthRefresh: true,
   skipAuthToken: true,
 };
@@ -21,7 +14,7 @@ const authRequestConfig = {
 const sessionMarkerKey = "loopy.authenticated";
 
 function requireAuthApiBase() {
-  if (!import.meta.env.VITE_API_BASE_URL?.trim()) {
+  if (!authMockMode && !import.meta.env.VITE_API_BASE_URL?.trim()) {
     throw new Error(
       "خدمة المصادقة غير مهيأة: عيّن VITE_API_BASE_URL أو فعّل VITE_USE_MOCKS=true.",
     );
@@ -85,14 +78,6 @@ function saveAuthPayload(
 }
 
 export async function signIn(identifier, password, identifierType) {
-  if (authMockMode) {
-    const response = await mockRequest(() =>
-      signInMock(identifier, password, identifierType),
-    );
-    return saveAuthPayload(readAuthPayload(response.data), {
-      persistMarker: false,
-    });
-  }
   requireAuthApiBase();
   const response = await apiClient.post(
     authEndpoints.signIn,
@@ -103,7 +88,9 @@ export async function signIn(identifier, password, identifierType) {
     authRequestConfig,
   );
 
-  return saveAuthPayload(readAuthPayload(response.data));
+  return saveAuthPayload(readAuthPayload(response.data), {
+    persistMarker: !authMockMode,
+  });
 }
 
 export async function registerAccount({
@@ -112,15 +99,6 @@ export async function registerAccount({
   identifierType,
   password,
 }) {
-  if (authMockMode) {
-    const response = await mockRequest(() =>
-      registerMock({ fullName, identifier, identifierType, password }),
-    );
-    const payload = readAuthPayload(response.data, {
-      requireAccessToken: false,
-    });
-    return { session: null, user: payload.user };
-  }
   requireAuthApiBase();
   const response = await apiClient.post(
     authEndpoints.register,
@@ -143,23 +121,6 @@ export async function registerAccount({
 let refreshPromise;
 
 export function refreshSession() {
-  if (authMockMode) {
-    const current = useAuthStore.getState();
-    if (!current.accessToken || !current.user) {
-      return Promise.reject(new Error("لا توجد جلسة تجريبية صالحة للتحديث."));
-    }
-    return mockRequest(() =>
-      Promise.resolve(
-        saveAuthPayload(
-          {
-            ...current,
-            accessToken: `${current.accessToken}-refreshed`,
-          },
-          { preserveExisting: true, persistMarker: false },
-        ),
-      ),
-    );
-  }
   try {
     requireAuthApiBase();
   } catch (error) {
@@ -187,6 +148,7 @@ export function refreshSession() {
 
         return saveAuthPayload(readAuthPayload(data), {
           preserveExisting: true,
+          persistMarker: !authMockMode,
         });
       })
       .catch((error) => {
@@ -212,35 +174,14 @@ export function refreshSession() {
 }
 
 export async function getCurrentUser() {
-  if (authMockMode) {
-    const { accessToken, user } = useAuthStore.getState();
-    if (!accessToken || !user) {
-      throw new Error("لا توجد جلسة تجريبية صالحة.");
-    }
-    return mockRequest(() => ({
-      data: {
-        user: user.role === "user" ? { ...mockAccount().profile } : user,
-      },
-    }));
-  }
   requireAuthApiBase();
-  return apiClient.get(
-    import.meta.env.VITE_AUTH_GET_MY_PATH?.trim() || "/auth/me",
-  );
+  return apiClient.get(authEndpoints.me, { mockContract: true });
 }
 
 export async function signOut() {
   const { accessToken, refreshToken } = useAuthStore.getState();
   setSessionMarker(false);
   useAuthStore.getState().clearSession();
-
-  if (authMockMode) {
-    try {
-      return await mockRequest(() => null);
-    } catch (error) {
-      return error;
-    }
-  }
 
   try {
     requireAuthApiBase();

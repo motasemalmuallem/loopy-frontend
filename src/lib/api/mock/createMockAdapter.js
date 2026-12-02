@@ -34,7 +34,11 @@ export function createMockAdapter({ fallback, routes, delay = 400 }) {
         : url.pathname;
     const method = (config.method ?? "get").toUpperCase();
     const route = routes.find(
-      (entry) => entry.method === method && entry.path.test(pathname),
+      (entry) =>
+        entry.method === method &&
+        (typeof entry.path === "string"
+          ? entry.path === pathname
+          : entry.path.test(pathname)),
     );
 
     // Requests outside migrated features still use their existing transport.
@@ -44,7 +48,10 @@ export function createMockAdapter({ fallback, routes, delay = 400 }) {
     const result = route
       ? await route.handle({
           config,
-          params: pathname.match(route.path)?.groups ?? {},
+          params:
+            route.path instanceof RegExp
+              ? (pathname.match(route.path)?.groups ?? {})
+              : {},
           searchParams: url.searchParams,
         })
       : {

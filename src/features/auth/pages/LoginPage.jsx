@@ -6,7 +6,7 @@ import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { signIn } from "@/features/auth/api/authApi.js";
+import { useSignIn } from "@/features/auth/hooks/useAuthMutations.js";
 import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import { mockEnabled, signInDemoAdmin } from "@/features/dashboard/session";
@@ -25,6 +25,7 @@ import {
 } from "@/features/auth/authValidation.js";
 
 export default function LoginPage() {
+  const { mutateAsync: signIn } = useSignIn();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const location = useLocation();
@@ -61,7 +62,7 @@ export default function LoginPage() {
     }
 
     try {
-      await signIn(identifier, values.password, identifierType);
+      await signIn({ identifier, password: values.password, identifierType });
       setSessionError(null);
       navigate(getAuthReturnTo(location.state?.from), { replace: true });
     } catch (error) {

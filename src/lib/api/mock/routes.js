@@ -1,2 +1,3 @@
-// Register each feature's method, path and handler as it adopts the adapter.
-export const mockRoutes = [];
+import { authHandlers } from "@/features/auth/mocks/authHandlers.js";
+
+export const mockRoutes = [...authHandlers];

@@ -5,7 +5,7 @@ import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
-import { registerAccount } from "@/features/auth/api/authApi.js";
+import { useRegisterAccount } from "@/features/auth/hooks/useAuthMutations.js";
 import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
@@ -20,6 +20,7 @@ import {
 } from "@/features/auth/authValidation.js";
 
 export default function RegisterPage() {
+  const { mutateAsync: registerAccount } = useRegisterAccount();
   const navigate = useNavigate();
   const location = useLocation();
   const [formError, setFormError] = useState("");

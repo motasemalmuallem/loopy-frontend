@@ -36,7 +36,7 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
   assert.equal(sessionStorageData.has("loopy.authenticated"), false);
 
   const currentUser = await api.getCurrentUser();
-  assert.equal(currentUser.data.user.email, "reem@example.com");
+  assert.equal(currentUser.data.data.email, "reem@example.com");
   const refreshed = await api.refreshSession();
   assert.match(refreshed.accessToken, /-refreshed$/);
 

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { signOut } from "@/features/auth/api/authApi.js";
+import { useSignOut } from "@/features/auth/hooks/useAuthMutations.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
 import { logout } from "@/features/dashboard/session";
 
@@ -11,6 +11,7 @@ export default function SignOutButton({
   demo = false,
   className = "auth-signout-button",
 }) {
+  const { mutateAsync: signOut } = useSignOut();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [isSigningOut, setIsSigningOut] = useState(false);
