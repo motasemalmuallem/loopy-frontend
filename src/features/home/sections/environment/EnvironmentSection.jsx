@@ -10,7 +10,7 @@ export function EnvironmentSection({ content = environmentContent }) {
   if (!content?.title?.length) return null;
 
   return (
-    <div className="text-foreground">
+    <div className="text-foreground bg-linear-to-bl from-loopie-blue-100/30 via-background to-loopie-gold-100/30">
       <SectionContainer
         id="environment"
         dir="rtl"
@@ -19,16 +19,16 @@ export function EnvironmentSection({ content = environmentContent }) {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 inset-x-2 -z-10 overflow-hidden rounded-3xl bg-linear-to-bl from-loopie-blue-100/30 via-background to-loopie-gold-100/30"
+          className="pointer-events-none absolute inset-y-0 inset-x-2 -z-10 overflow-hidden rounded-3xl"
         >
-          <div
+          {/* <div
             className="absolute start-0 top-0 size-24 bg-loopie-blue-100/50 mask-contain mask-top-right mask-no-repeat sm:size-44"
             style={{ maskImage: `url("${topCloud}")` }}
           />
           <div
             className="absolute end-0 bottom-0 size-28 bg-loopie-pink-100/40 mask-contain mask-bottom-left mask-no-repeat sm:size-48"
             style={{ maskImage: `url("${bottomCloud}")` }}
-          />
+          /> */}
         </div>
         <EnvironmentIntro
           badge={content.badge}

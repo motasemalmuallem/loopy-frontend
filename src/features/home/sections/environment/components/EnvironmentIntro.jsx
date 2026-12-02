@@ -2,8 +2,8 @@ import badgeShape from "@/features/home/sections/environment/assets/rectangle.sv
 
 export function EnvironmentIntro({ badge, title, description }) {
   return (
-    <header className="grid justify-items-center gap-4 text-center lg:justify-items-start lg:text-start">
-      <p className="relative isolate rounded-full px-5 py-3 text-label lg:self-start">
+    <header className="grid justify-items-center gap-4 lg:justify-items-start lg:text-start">
+      <p className="relative isolate rounded-full px-5 py-3 text-label lg:self-start justify-self-center">
         <span
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-loopie-soft-blue mask-size-[100%_100%] mask-no-repeat"
