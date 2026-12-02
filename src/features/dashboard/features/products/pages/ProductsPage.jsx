@@ -1,5 +1,4 @@
 import { useCallback, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
 import {
   Archive,
@@ -10,34 +9,27 @@ import {
   Plus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { getDashboardDirection } from "../../dashboard-sections";
-import { Button } from "../../ui/button";
-import { PageFrame } from "../../ui/page-frame";
-import { PageHeader } from "../../ui/page-header";
-import { ContentPanel } from "../../ui/content-panel";
-import { SummaryMetrics } from "../../ui/summary-metrics";
-import { RecordListPanel, RecordListFooter } from "../../ui/record-list";
-import { EmptyState } from "../../ui/empty-state";
-import { TablePagination } from "../../ui/table-pagination";
-import { Skeleton } from "../../ui/skeleton";
-import ProductFilters from "./ProductFilters";
-import ProductForm from "./ProductForm";
-import { ProductCommand, ProductDetails } from "./ProductDialogs";
-import ProductsTable from "./ProductsTable";
-import { productText as t } from "./product-copy";
+import { getDashboardDirection } from "../../../dashboard-sections";
+import { Button } from "../../../ui/button";
+import { PageFrame } from "../../../ui/page-frame";
+import { PageHeader } from "../../../ui/page-header";
+import { ContentPanel } from "../../../ui/content-panel";
+import { SummaryMetrics } from "../../../ui/summary-metrics";
+import { RecordListPanel, RecordListFooter } from "../../../ui/record-list";
+import { EmptyState } from "../../../ui/empty-state";
+import { TablePagination } from "../../../ui/table-pagination";
+import { Skeleton } from "../../../ui/skeleton";
+import ProductFilters from "../components/ProductFilters";
+import ProductForm from "../components/ProductForm";
+import { ProductCommand, ProductDetails } from "../components/ProductDialogs";
+import ProductsTable from "../components/ProductsTable";
+import { productText as t } from "../product-copy";
 import {
-  exportProductsCsv,
-  changeProduct,
-  getProduct,
-  listProducts,
-  productsScope,
-  saveProduct,
-} from "./api/products-service";
-
-const commands = {
-  save: saveProduct,
-  change: changeProduct,
-};
+  useExportProducts,
+  useProductDetail,
+  useProductMutation,
+  useProducts,
+} from "../hooks/useProducts.js";
 const stats = [
   ["total", "total", Package],
   ["published", "publishedStat", CheckCircle],
@@ -51,23 +43,12 @@ export default function ProductsPage() {
   const [modal, setModal] = useState(null);
   const [searchVersion, setSearchVersion] = useState(0);
   const lock = useRef(false);
-  const queryClient = useQueryClient();
-  const scope = ["admin", "products", productsScope()];
-  const query = useQuery({
-    queryKey: [...scope, params.toString()],
-    queryFn: () => listProducts(params.toString()),
-    placeholderData: (previous) => previous,
-  });
+  const query = useProducts(params.toString());
   const detailId = modal?.action === "view" ? modal.product.id : null;
-  const detail = useQuery({
-    queryKey: [...scope, "detail", detailId],
-    queryFn: () => getProduct(detailId),
-    enabled: Boolean(detailId),
-  });
-  const mutation = useMutation({
-    mutationFn: ({ type, payload }) => commands[type](payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin"] }),
-  });
+  const detail = useProductDetail(detailId);
+  const mutation = useProductMutation();
+  const csvExport = useExportProducts();
+  const exportLock = useRef(false);
   const update = useCallback(
     (key, value, replace = false) => {
       setParams(
@@ -117,22 +98,24 @@ export default function ProductsPage() {
     }
   }
   const { data } = query;
-  function downloadProducts() {
+  async function downloadProducts() {
+    if (exportLock.current) return;
+    exportLock.current = true;
     try {
-      const csv = exportProductsCsv(params.toString());
-      const url = URL.createObjectURL(
-        new Blob([csv], { type: "text/csv;charset=utf-8" }),
-      );
+      const { blob, filename } = await csvExport.mutateAsync(params.toString());
+      const url = URL.createObjectURL(blob);
       try {
         const link = document.createElement("a");
         link.href = url;
-        link.download = "loopie-products.csv";
+        link.download = filename;
         link.click();
       } finally {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       }
     } catch {
       toast.error(t("exportError"));
+    } finally {
+      exportLock.current = false;
     }
   }
   const close = () => setModal(null);
@@ -179,6 +162,7 @@ export default function ProductsPage() {
             icon={Download}
             variant="outline"
             size="sm"
+            loading={csvExport.isPending}
             disabled={!data?.total || query.isFetching || query.isError}
             onClick={downloadProducts}
           >

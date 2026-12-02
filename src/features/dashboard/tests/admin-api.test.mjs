@@ -75,9 +75,8 @@ test("admin query services use configured shared Axios paths", async () => {
   assert.equal(requestConfig.url, "/admin/orders");
 });
 
-test("admin services report missing real paths instead of returning fixtures", async () => {
-  await assert.rejects(
-    productsApi.listProducts(""),
-    /VITE_ADMIN_PRODUCTS_PATH/,
-  );
+test("admin products use the contract path without endpoint configuration", async () => {
+  await productsApi.listProducts("q=demo&page=2&size=10");
+  assert.equal(requestConfig.url, "/admin/products");
+  assert.deepEqual(requestConfig.params, { q: "demo", page: "2", size: "10" });
 });

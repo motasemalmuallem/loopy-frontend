@@ -1,8 +1,8 @@
+import { saleRequestProductSchema } from "@/features/dashboard/features/products/schemas/product.schema.js";
 import { saleRequestFixtures } from "../mocks/sale-requests.mock";
 import { useAuthStore } from "@/features/auth/authStore";
-import { productFixtureImages } from "@/features/dashboard/features/products/product-fixture-images";
+import { productFixtureImages } from "@/features/dashboard/features/products/mocks/product-fixture-images";
 import {
-  saleRequestProductSchema,
   readProductImage,
   validImage,
 } from "@/features/dashboard/features/products/product-rules";
@@ -358,7 +358,7 @@ export async function listPurchasableProducts() {
   requireAdmin();
   await mockRequest(() => undefined);
   const { listPublishedCatalog } =
-    await import("@/features/dashboard/features/products/api/products-service");
+    await import("@/features/dashboard/features/products/mocks/productsState");
   requireAdmin();
   return listPublishedCatalog().filter(
     ({ price }) => Number.isFinite(price) && price > 0,
@@ -792,7 +792,7 @@ export async function createOrder(input, creationKey) {
     });
   }
   const { listPublishedCatalog } =
-    await import("@/features/dashboard/features/products/api/products-service");
+    await import("@/features/dashboard/features/products/mocks/productsState");
   requireAdmin();
   await mockRequest(() => undefined);
   const orders = readOrders();
@@ -828,7 +828,7 @@ export async function updateOrder(id, input) {
   }
   const catalogService =
     input?.status === "completed"
-      ? await import("@/features/dashboard/features/products/api/products-service")
+      ? await import("@/features/dashboard/features/products/mocks/productsState")
       : null;
   requireAdmin();
   await mockRequest(() => undefined);

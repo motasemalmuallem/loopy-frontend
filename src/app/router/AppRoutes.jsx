@@ -39,7 +39,7 @@ const Notifications = lazy(
     import("@/features/dashboard/features/notifications/pages/NotificationsPage"),
 );
 const Products = lazy(
-  () => import("@/features/dashboard/features/products/ProductsPage.jsx"),
+  () => import("@/features/dashboard/features/products/pages/ProductsPage.jsx"),
 );
 const Inventory = lazy(
   () => import("@/features/dashboard/features/inventory/InventoryPage.jsx"),

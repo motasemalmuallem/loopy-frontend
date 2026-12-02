@@ -33,7 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "../../../ui/table";
-import { ProductDetails } from "../../products/ProductDialogs";
+import { ProductDetails } from "../../products/components/ProductDialogs";
 import { productText } from "../../products/product-copy";
 import {
   confirmSaleReceipt,

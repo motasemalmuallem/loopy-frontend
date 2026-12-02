@@ -5,7 +5,7 @@ import {
   requireAdmin,
   useSession,
 } from "@/features/dashboard/session";
-import { listPublishedCatalog } from "@/features/dashboard/features/products/api/products-service";
+import { listPublishedCatalog } from "@/features/dashboard/features/products/mocks/productsState";
 import { listCatalog } from "@/features/products/api/catalog";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";

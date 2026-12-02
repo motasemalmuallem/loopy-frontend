@@ -1,27 +1,26 @@
+import { productSchema, saleRequestProductSchema } from "../schemas/product.schema.js";
 import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, Ruler, Send, Shirt } from "lucide-react";
-import { Button } from "../../ui/button";
+import { Button } from "../../../ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
-} from "../../ui/dialog";
-import { Input } from "../../ui/input";
-import { Textarea } from "../../ui/textarea";
-import { fieldClassName } from "../../ui/field-styles";
-import { cn } from "../../../../lib/cn";
-import { requiresProductApproval } from "../settings/mocks/settingsState";
+} from "../../../ui/dialog";
+import { Input } from "../../../ui/input";
+import { Textarea } from "../../../ui/textarea";
+import { fieldClassName } from "../../../ui/field-styles";
+import { cn } from "../../../../../lib/cn";
+import { requiresProductApproval } from "../../settings/mocks/settingsState";
 import {
   imageTypes,
-  productSchema,
-  saleRequestProductSchema,
   transitions,
   validImage,
-} from "./product-rules";
+} from "../product-rules";
 
 export function ProductField({ label, error, children }) {
   const id = useId();
