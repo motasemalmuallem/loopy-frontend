@@ -1,11 +1,23 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession.js";
 import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import { rentalQueryKey } from "@/features/rental/api/rental-api.js";
 import { productKeys } from "../../products/api/products.keys.js";
-import { createOrder, deleteOrder, getOrder, listOrders, listPurchasableProducts, updateOrder } from "../api/purchaseOrders.js";
+import {
+  createOrder,
+  deleteOrder,
+  getOrder,
+  listOrders,
+  listPurchasableProducts,
+  updateOrder,
+} from "../api/purchaseOrders.js";
 import { purchaseOrderKeys as keys } from "../api/purchaseOrders.keys.js";
 
 function useOrderAccount() {
@@ -20,7 +32,9 @@ export function usePurchaseOrders(filters) {
     queryKey: keys.list(accountId, filters),
     queryFn: ({ signal }) => listOrders(filters, signal),
     placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[4] === accountId ? keepPreviousData(previous) : undefined,
+      previousQuery?.queryKey[4] === accountId
+        ? keepPreviousData(previous)
+        : undefined,
   });
 }
 
@@ -44,17 +58,20 @@ export function usePurchasableProducts() {
 function useRefreshOrders() {
   const client = useQueryClient();
   const accountId = useOrderAccount();
-  return (id) => Promise.all([
-    keys.lists,
-    keys.detail(accountId, id),
-    keys.options,
-    adminQueryKeys.report(),
-    adminQueryKeys.notifications,
-    adminQueryKeys.notificationTasks,
-    productKeys.all,
-    storefrontQueryKeys.products,
-    rentalQueryKey,
-  ].map((queryKey) => client.invalidateQueries({ queryKey })));
+  return (id) =>
+    Promise.all(
+      [
+        keys.lists,
+        keys.detail(accountId, id),
+        keys.options,
+        adminQueryKeys.report(),
+        adminQueryKeys.notifications,
+        adminQueryKeys.notificationTasks,
+        productKeys.all,
+        storefrontQueryKeys.products,
+        rentalQueryKey,
+      ].map((queryKey) => client.invalidateQueries({ queryKey })),
+    );
 }
 
 export function useSavePurchaseOrder(options) {

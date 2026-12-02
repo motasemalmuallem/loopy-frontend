@@ -31,14 +31,23 @@ before(async () => {
     server: { middlewareMode: true },
     appType: "custom",
   });
-  session = await server.ssrLoadModule("/src/features/auth/store/demoSession.js");
-  api = await server.ssrLoadModule(
-    "/src/features/dashboard/features/orders/api/orders-api.js",
+  session = await server.ssrLoadModule(
+    "/src/features/auth/store/demoSession.js",
   );
+  api = {
+    ...(await server.ssrLoadModule(
+      "/src/features/dashboard/features/orders/api/orders-api.js",
+    )),
+    ...(await server.ssrLoadModule(
+      "/src/features/dashboard/features/orders/api/purchaseOrders.js",
+    )),
+  };
   profileApi = await server.ssrLoadModule(
     "/src/features/profile/api/profile.api.js",
   );
-  authStore = await server.ssrLoadModule("/src/features/auth/store/authStore.js");
+  authStore = await server.ssrLoadModule(
+    "/src/features/auth/store/authStore.js",
+  );
 });
 
 after(async () => {
@@ -48,28 +57,46 @@ after(async () => {
 });
 
 test("order CRUD requires admin access and validates order data", async () => {
-  await assert.rejects(api.listOrders(), /صلاحية/);
+  await assert.rejects(api.listOrders(), { status: 401 });
   session.enterDemo("admin-demo");
 
-  const initialOrders = await api.listOrders();
+  const { rows: initialOrders, total: initialTotal } = await api.listOrders({
+    size: 50,
+  });
   assert.equal(storage.has("loopy.admin.orders.v1"), false);
-  const created = await api.createOrder({
+  const input = {
     customer: { name: "ليلى أحمد", phone: "+963900000010" },
     status: "pending",
     items: [{ productId: "stripe", quantity: 2 }],
+  };
+  const key = crypto.randomUUID();
+  const created = await api.createOrder(input, key);
+  const duplicate = await api.createOrder(input, key);
+  assert.equal(duplicate.id, created.id);
+  await assert.rejects(
+    api.createOrder({ ...input, status: "cancelled" }, key),
+    { status: 409 },
+  );
+  assert.equal((await api.getOrder(created.id)).id, created.id);
+  const filtered = await api.listOrders({
+    q: created.items[0].name,
+    status: "pending",
+    days: 7,
+    size: 5,
   });
+  assert.ok(filtered.rows.some(({ id }) => id === created.id));
   assert.equal(created.customer.name, "ليلى أحمد");
   assert.equal(created.pointsSpent, 760);
   assert.equal(
     JSON.parse(storage.get("loopy.admin.orders.v1"))[0].id,
     created.id,
   );
-  assert.equal((await api.listOrders()).length, initialOrders.length + 1);
+  assert.equal((await api.listOrders()).total, initialTotal + 1);
   const mockData = await server.ssrLoadModule(
     "/src/shared/mocks/admin-data.js",
   );
   mockData.adminData.orders = [];
-  assert.equal((await api.listOrders())[0].id, created.id);
+  assert.equal((await api.listOrders()).rows[0].id, created.id);
 
   await assert.rejects(
     api.createOrder({
@@ -88,7 +115,7 @@ test("order CRUD requires admin access and validates order data", async () => {
   assert.deepEqual(updated, { ...created, status: "completed" });
 
   await api.deleteOrder(created.id);
-  assert.equal((await api.listOrders()).length, initialOrders.length);
+  assert.equal((await api.listOrders()).total, initialTotal);
   await assert.rejects(api.updateOrder(created.id, {}), /لم يعد الطلب موجوداً/);
   await assert.rejects(api.deleteOrder(created.id), /لم يعد الطلب موجوداً/);
 
@@ -97,7 +124,7 @@ test("order CRUD requires admin access and validates order data", async () => {
     persistedAfterDelete.map((order) => order.id),
     initialOrders.map((order) => order.id),
   );
-  assert.equal((await api.listOrders()).length, initialOrders.length);
+  assert.equal((await api.listOrders()).total, initialTotal);
 });
 
 test("malformed persisted orders fail explicitly and are not overwritten", async () => {

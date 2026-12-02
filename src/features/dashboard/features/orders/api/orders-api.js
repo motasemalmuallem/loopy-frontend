@@ -1,11 +1,6 @@
 import {
-  createOrder as createMockPurchase,
-  deleteOrder as deleteMockPurchase,
   getStorage,
-  listMockOrders,
-  listPurchasableProducts as listMockPurchasableProducts,
   productCatalog,
-  updateOrder as updateMockPurchase,
 } from "../mocks/purchaseState.js";
 import { saleRequestProductSchema } from "@/features/dashboard/features/products/schemas/product.schema.js";
 import { saleRequestFixtures } from "../mocks/sale-requests.mock";
@@ -25,8 +20,6 @@ import {
   useSession,
 } from "@/features/auth/store/demoSession.js";
 import {
-  createOrderSchema,
-  orderStatusUpdateSchema,
   persistedSaleListingsSchema,
 } from "../schemas/order.schema.js";
 export const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
@@ -598,97 +591,6 @@ export async function deleteSaleListing(id) {
 }
 
 export { soldProductUnits } from "../mocks/purchaseState.js";
-
-async function runMockPurchase(operation) {
-  requireAdmin();
-  await mockRequest(() => undefined);
-  requireAdmin();
-  return operation();
-}
-
-function validateOrder(input, catalog) {
-  const total = input.items?.reduce((sum, item) => {
-    const product = catalog.find((entry) => entry.id === item.productId);
-    const unitPoints = product?.price ?? 0;
-    return sum + Number(item.quantity) * unitPoints;
-  }, 0);
-  const parsed = createOrderSchema(catalog).safeParse({
-    ...input,
-    pointsSpent: input.pointsSpent ?? total,
-  });
-  if (!parsed.success) throw Error(parsed.error.issues[0].message);
-
-  const items = parsed.data.items.map(({ productId, quantity }) => {
-    const product = catalog.find((entry) => entry.id === productId);
-    return {
-      productId,
-      sellerId: product.sellerId,
-      sellerName: product.sellerName,
-      quantity,
-      unitPoints: product.price,
-      name: product.name,
-      condition: product.condition ?? null,
-    };
-  });
-  return {
-    customer: parsed.data.customer,
-    status: parsed.data.status,
-    items,
-    pointsSpent: parsed.data.pointsSpent,
-  };
-}
-
-export async function listOrders() {
-  if (!mockEnabled) return configuredRequest("VITE_ADMIN_ORDERS_PATH");
-  return runMockPurchase(listMockOrders);
-}
-
-export async function listPurchasableProducts() {
-  if (!mockEnabled) {
-    const { listCatalog } = await import("@/features/products/api/catalog.js");
-    return (await listCatalog()).filter(
-      ({ price }) => Number.isFinite(price) && price > 0,
-    );
-  }
-  return runMockPurchase(listMockPurchasableProducts);
-}
-
-export async function createOrder(input, creationKey) {
-  if (!mockEnabled) {
-    const { listCatalog } = await import("@/features/products/api/catalog.js");
-    const catalog = (await listCatalog()).filter(
-      ({ price }) => Number.isFinite(price) && price > 0,
-    );
-    const validated = validateOrder(input, catalog);
-    return configuredRequest("VITE_ADMIN_ORDERS_PATH", {
-      method: "post",
-      data: { ...validated, ...(creationKey ? { creationKey } : {}) },
-    });
-  }
-  return runMockPurchase(() => createMockPurchase(input, creationKey));
-}
-
-export async function updateOrder(id, input) {
-  if (!mockEnabled) {
-    const parsed = orderStatusUpdateSchema.safeParse(input);
-    if (!parsed.success) throw Error("أرسل حالة صالحة فقط لتحديث الطلب.");
-    return configuredRequest("VITE_ADMIN_ORDERS_PATH", {
-      method: "patch",
-      data: { id, ...parsed.data },
-    });
-  }
-  return runMockPurchase(() => updateMockPurchase(id, input));
-}
-
-export async function deleteOrder(id) {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_ORDERS_PATH", {
-      method: "delete",
-      params: { id },
-    });
-  }
-  return runMockPurchase(() => deleteMockPurchase(id));
-}
 
 export const orderStatusLabels = {
   pending: "قيد الانتظار",
