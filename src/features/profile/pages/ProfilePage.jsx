@@ -600,7 +600,7 @@ export default function ProfilePage({ demoAccount }) {
   if (isRestoring || (accessToken && isLoading)) {
     return (
       <>
-        <Navbar sellHref="/#sale-request-title" />
+        <Navbar sellHref="/sell-piece" />
         <main
           className="flex items-center justify-center gap-3 p-8 text-muted-foreground"
           role="status"
@@ -626,7 +626,7 @@ export default function ProfilePage({ demoAccount }) {
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar sellHref="/sell-piece" />
       <main className="min-h-screen bg-background text-foreground" dir="rtl">
         <SectionContainer as="div" className="py-5 sm:py-8">
           <div className="mb-5 sm:mb-7">

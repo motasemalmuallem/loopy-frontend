@@ -19,7 +19,7 @@ export default function BoxOfferPage() {
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar sellHref="/sell-piece" />
       <main
         dir="rtl"
         className="relative isolate min-h-screen overflow-hidden bg-background font-sans text-foreground"

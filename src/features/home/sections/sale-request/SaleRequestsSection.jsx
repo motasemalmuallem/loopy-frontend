@@ -1,12 +1,9 @@
 import { Plus, Shirt } from "lucide-react";
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { useAuthStore } from "@/features/auth/authStore.js";
-import { mockEnabled, useSession } from "@/features/dashboard/session";
+import { useSession } from "@/features/dashboard/session.js";
 import { Button } from "@/features/dashboard/ui/button";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { CustomerSaleForm } from "@/features/dashboard/features/orders/components/CustomerSaleForm";
-import { saleRequestHash } from "./saleRequestLocation";
 
 function SaleRequestBanner({ children }) {
   return (
@@ -39,52 +36,33 @@ function SaleRequestBanner({ children }) {
 }
 
 export function SaleRequestsSection() {
-  const location = useLocation();
   const navigate = useNavigate();
   const accessToken = useAuthStore((state) => state.accessToken);
   const isRestoring = useAuthStore((state) => state.isRestoring);
   const account = useSession((state) => state.account);
-  const [open, setOpen] = useState(false);
-  const demoCustomer = mockEnabled && !accessToken && account?.role === "user";
   const signedIn = Boolean(accessToken || account);
-  const resumed = location.hash === saleRequestHash;
 
   function openForm() {
     if (signedIn) {
-      setOpen(true);
+      navigate("/sell-piece");
       return;
     }
 
     navigate("/sign-in?reason=login-required", {
-      state: { from: { ...location, hash: saleRequestHash } },
+      state: { from: { pathname: "/sell-piece" } },
     });
-  }
-
-  function closeForm() {
-    setOpen(false);
-    if (resumed) {
-      navigate({ ...location, hash: "#sale-request-title" }, { replace: true });
-    }
   }
 
   return (
     <SaleRequestBanner>
       <Button
-        id={saleRequestHash.slice(1)}
         type="button"
-        aria-haspopup="dialog"
         className="scroll-mt-24 rounded-full lg:scroll-mt-32"
         onClick={openForm}
         disabled={isRestoring}
       >
         <Plus aria-hidden="true" /> اعرض قطعتك
       </Button>
-      {!isRestoring && signedIn && (open || resumed) && (
-        <CustomerSaleForm
-          accountId={demoCustomer ? account.id : undefined}
-          onClose={closeForm}
-        />
-      )}
     </SaleRequestBanner>
   );
 }

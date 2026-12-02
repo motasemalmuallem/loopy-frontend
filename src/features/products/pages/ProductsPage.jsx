@@ -22,7 +22,7 @@ export default function ProductsPage() {
 
   return (
     <>
-      <Navbar sellHref="/#sale-request-title" />
+      <Navbar sellHref="/sell-piece" />
       <main className="min-h-screen bg-background text-foreground">
         <SectionContainer as="div" className="space-y-4 py-6 sm:py-8">
           <header className="pb-2">
