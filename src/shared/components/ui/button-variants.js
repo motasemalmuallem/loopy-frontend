@@ -7,6 +7,10 @@ export const buttonVariants = cva(
       variant: {
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:shadow-sm",
+        storefront:
+          "border border-transparent bg-primary text-primary-foreground hover:bg-loopie-blue-600",
+        storefrontSecondary:
+          "border border-loopie-gold-300 bg-loopie-gold-100/40 text-foreground hover:border-loopie-gold-400 hover:bg-loopie-gold-100/75",
         secondary:
           "border border-secondary/50 bg-secondary/35 text-foreground hover:bg-secondary/50",
         soft: "border border-accent/50 bg-accent/30 text-foreground hover:bg-accent/45",
@@ -28,6 +32,13 @@ export const buttonVariants = cva(
         "icon-lg": "size-12 rounded-2xl",
       },
     },
+    compoundVariants: [
+      {
+        variant: ["storefront", "storefrontSecondary"],
+        className:
+          "cursor-pointer shadow-lg shadow-foreground/25 hover:shadow-xl hover:shadow-foreground/35 focus-visible:shadow-xl focus-visible:shadow-foreground/35 motion-safe:transition-[color,background-color,border-color,box-shadow,translate,scale] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-95",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",

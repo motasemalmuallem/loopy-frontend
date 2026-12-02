@@ -62,11 +62,14 @@ export function SaleRequestsSection() {
     <SaleRequestBanner>
       <Button
         type="button"
-        className="scroll-mt-24 rounded-full lg:scroll-mt-32"
+        variant="storefront"
+        size="lg"
+        icon={Plus}
+        className="scroll-mt-24 lg:scroll-mt-32"
         onClick={openForm}
         disabled={isRestoring}
       >
-        <Plus aria-hidden="true" /> اعرض قطعتك
+        اعرض قطعتك
       </Button>
     </SaleRequestBanner>
   );

@@ -53,11 +53,14 @@ export function RentalRequestBanner() {
         </div>
         <Button
           type="button"
+          variant="storefront"
+          size="lg"
+          icon={Plus}
           disabled={isRestoring}
           onClick={openRequest}
           className="col-start-2 scroll-mt-24 justify-self-start lg:col-start-auto lg:scroll-mt-32"
         >
-          <Plus aria-hidden="true" /> اطلب قطعتك
+          اطلب قطعتك
         </Button>
       </div>
     </SectionContainer>

@@ -1,3 +1,5 @@
+import { Button } from "@/shared/components/ui/button";
+import { PackageOpen } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
 import { Link } from "react-router";
 import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
@@ -5,9 +7,6 @@ import backdrop from "../assets/boxes-rect.svg";
 import { boxOfferText } from "../data/box-offer";
 import { BoxPrice } from "./BoxPrice";
 import { CountdownTimer } from "./CountdownTimer";
-
-const actionClass =
-  "inline-flex min-h-11 w-fit items-center justify-center rounded-full bg-primary px-4 py-2 text-sm text-primary-foreground hover:bg-loopie-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-sm:justify-self-center";
 
 export function BoxOfferCard({ offer }) {
   return (
@@ -37,13 +36,17 @@ export function BoxOfferCard({ offer }) {
       <div className="mx-auto grid w-full max-w-89 gap-5">
         <CountdownTimer endsAt={offer.endsAt} />
         <BoxPrice price={offer.price} oldPrice={offer.oldPrice} />
-        <Link
-          to={paths.featuredBox}
-          state={{ from: "/" }}
-          className={actionClass}
+        <Button
+          asChild
+          variant="storefront"
+          size="lg"
+          className="w-fit max-sm:justify-self-center"
         >
-          {boxOfferText.discover}
-        </Link>
+          <Link to={paths.featuredBox} state={{ from: paths.home }}>
+            <PackageOpen aria-hidden="true" />
+            {boxOfferText.discover}
+          </Link>
+        </Button>
       </div>
     </article>
   );
