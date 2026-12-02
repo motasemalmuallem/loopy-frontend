@@ -23,7 +23,7 @@ test("individual moderation preserves order history and exports the filtered cat
     "/src/features/dashboard/session.js",
   );
   const api = await server.ssrLoadModule(
-    "/src/features/dashboard/features/products/products-service.js",
+    "/src/features/dashboard/features/products/api/products-service.js",
   );
   session.enterDemo("user-1");
   assert.throws(() => api.exportProductsCsv(""));

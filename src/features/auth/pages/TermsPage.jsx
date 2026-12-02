@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import "./SignInPage.css";
@@ -8,7 +9,7 @@ export default function TermsPage() {
       <article className="auth-terms-card">
         <Link
           className="auth-wordmark"
-          to="/"
+          to={paths.home}
           aria-label="الصفحة الرئيسية — لوبي"
         >
           <span className="auth-wordmark-label">Loopie</span>
@@ -54,7 +55,7 @@ export default function TermsPage() {
           </p>
         </section>
 
-        <Link className="auth-terms-back" to="/register">
+        <Link className="auth-terms-back" to={paths.register}>
           <ArrowLeft aria-hidden="true" size={18} />
           العودة إلى إنشاء الحساب
         </Link>

@@ -8,8 +8,8 @@ import {
   rentalQueryKey,
   rentalStatus,
   updateRental,
-} from "@/features/rental/rental-api";
-import { listDeliveryWorkers } from "@/features/dashboard/features/orders/orders-api.js";
+} from "@/features/rental/api/rental-api";
+import { listDeliveryWorkers } from "@/features/dashboard/features/orders/api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../dashboard-sections";

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import ProductForm from "@/features/dashboard/features/products/ProductForm";
 import { productText } from "@/features/dashboard/features/products/product-copy";
-import { createSaleListing } from "../orders-api";
+import { createSaleListing } from "../api/orders-api";
 
 const customerFormText = (key) =>
   ({

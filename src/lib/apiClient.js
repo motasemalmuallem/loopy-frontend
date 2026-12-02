@@ -1,5 +1,5 @@
 import axios from "axios";
-import { refreshSession } from "@/features/auth/authApi.js";
+import { refreshSession } from "@/features/auth/api/authApi.js";
 import { useAuthStore } from "@/features/auth/authStore.js";
 import { API_BASE_URL } from "./apiConfig.js";
 

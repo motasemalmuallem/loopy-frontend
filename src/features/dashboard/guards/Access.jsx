@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Link, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "../ui/button";
@@ -19,18 +20,18 @@ export function RequireAdmin() {
     return (
       <Navigate
         replace
-        to="/login"
+        to={paths.login}
         state={{ returnTo: location.pathname + location.search }}
       />
     );
   if (account.role === "delivery_worker")
-    return <Navigate replace to="/delivery" />;
+    return <Navigate replace to={paths.delivery} />;
   if (account.role !== "admin")
     return (
       <main className="mx-auto max-w-md space-y-4 p-6">
         <h1 className="text-heading-md">الدخول مخصّص للإدارة</h1>
         <Button asChild>
-          <Link to="/">العودة إلى المتجر</Link>
+          <Link to={paths.home}>العودة إلى المتجر</Link>
         </Button>{" "}
         <Button variant="outline" onClick={() => logout(client)}>
           تسجيل الخروج
@@ -103,7 +104,7 @@ export function Login() {
           ) : (
             <p>تسجيل الدخول بانتظار ربط خدمة المصادقة.</p>
           )}
-          <Link to="/" className="underline">
+          <Link to={paths.home} className="underline">
             العودة للمتجر
           </Link>
         </CardContent>

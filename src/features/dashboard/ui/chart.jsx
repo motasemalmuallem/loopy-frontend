@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import * as RechartsPrimitive from "recharts";
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = {

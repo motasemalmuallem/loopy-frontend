@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { listRentalCatalog } from "@/features/rental/rental-api";
+import { listRentalCatalog } from "@/features/rental/api/rental-api";
 import { mockEnabled, requireAdmin } from "@/features/dashboard/session";
 import { readProductImage, validImage } from "../../products/product-rules";
 import { loadSettings } from "../../settings/api/settings";

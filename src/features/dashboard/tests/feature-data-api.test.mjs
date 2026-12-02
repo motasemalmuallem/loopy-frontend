@@ -39,7 +39,7 @@ async function loadModules() {
     "/src/features/dashboard/features/subscriptions/api/subscriptions.api.js",
   );
   ordersApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/orders/orders-api.js",
+    "/src/features/dashboard/features/orders/api/orders-api.js",
   );
   boxOfferApi = await server.ssrLoadModule(
     "/src/features/home/sections/boxes/api/box-offer.api.js",
@@ -162,7 +162,7 @@ test("real mode requires explicitly configured paths for unconfirmed contracts",
     /VITE_ADMIN_SUBSCRIPTIONS_PATH/,
   );
   const { default: client } = await server.ssrLoadModule(
-    "/src/shared/api/apiClient.js",
+    "/src/lib/apiClient.js",
   );
   client.request = async ({ url, method }) => {
     assert.equal(url, "/boxes/featured");

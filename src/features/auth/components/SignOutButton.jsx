@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { signOut } from "@/features/auth/authApi.js";
+import { signOut } from "@/features/auth/api/authApi.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
 import { logout } from "@/features/dashboard/session";
 

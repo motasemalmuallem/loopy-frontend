@@ -27,7 +27,7 @@ import {
   productText,
   productValues,
 } from "@/features/dashboard/features/products/product-copy";
-import { saleDeliveryLabels } from "../orders-api";
+import { saleDeliveryLabels } from "../api/orders-api";
 
 export function SaleWorkflowDetails({ listing, showProduct = false }) {
   const product = productValues(listing);

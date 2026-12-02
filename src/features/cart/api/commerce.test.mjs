@@ -99,7 +99,7 @@ test("rentals require a duration and can be converted without a duplicate charge
 
 test("seller credit is awarded once by the assigned worker and publishing activates seller status", async () => {
   const { signOut, signIn } = await server.ssrLoadModule(
-    "/src/features/auth/authApi.js",
+    "/src/features/auth/api/authApi.js",
   );
   const submission = await seller.submitSale({
     images: [new File(["image"], "demo.png", { type: "image/png" })],

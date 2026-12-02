@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { rentalQueryKey } from "@/features/rental/rental-api";
+import { rentalQueryKey } from "@/features/rental/api/rental-api";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { Button } from "../../../ui/button";
 import {

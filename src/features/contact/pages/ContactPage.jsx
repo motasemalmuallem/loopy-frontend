@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { MapPin } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";
@@ -23,7 +24,7 @@ export default function ContactPage() {
           >
             <ol className="flex items-center gap-2">
               <li>
-                <Link to="/" className="text-primary hover:underline">
+                <Link to={paths.home} className="text-primary hover:underline">
                   الرئيسية
                 </Link>
               </li>

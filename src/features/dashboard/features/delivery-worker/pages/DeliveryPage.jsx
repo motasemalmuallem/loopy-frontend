@@ -40,7 +40,7 @@ import {
   listDeliveryTasks,
   saleDeliveryLabels,
   startDeliveryTask,
-} from "@/features/dashboard/features/orders/orders-api";
+} from "@/features/dashboard/features/orders/api/orders-api";
 import {
   SaleReviewDialog,
   SaleWorkflowDetails,
@@ -57,7 +57,7 @@ const format = new Intl.NumberFormat("ar-SY");
 import {
   listAssignedRentalDeliveries,
   rentalQueryKey,
-} from "@/features/rental/rental-api";
+} from "@/features/rental/api/rental-api";
 
 export default function DeliveryPage() {
   const account = useSession((state) => state.account);

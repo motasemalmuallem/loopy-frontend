@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Heart, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import { selectCartCount, useCart } from "@/features/cart/store/cart";
 import { useMergeGuestFavorites } from "@/features/favorites/hooks/useFavorites";
@@ -85,7 +86,7 @@ export function Navbar({ sellHref }) {
       >
         <div className="mx-auto flex min-h-16 w-[94%] items-center justify-between gap-2 min-[360px]:gap-3 lg:min-h-24 lg:w-4/5 lg:max-w-[94rem] lg:gap-6">
           <Link
-            to="/"
+            to={paths.home}
             onClick={closeMenu}
             aria-label="Loopie — الرئيسية"
             className="flex shrink-0 items-center gap-1.5 lg:gap-2"
@@ -100,21 +101,21 @@ export function Navbar({ sellHref }) {
               aria-label="التنقل الرئيسي"
               className="absolute inset-x-0 top-full hidden flex-col gap-5 border-t border-primary/10 bg-background px-[3%] py-5 shadow-md data-[state=open]:flex lg:static lg:flex lg:flex-row lg:items-center lg:gap-8 lg:border-0 lg:p-0 lg:shadow-none"
             >
-              <NavLink to="/" end onClick={closeMenu} className={navLinkClass}>
+              <NavLink to={paths.home} end onClick={closeMenu} className={navLinkClass}>
                 الرئيسية
               </NavLink>
               <NavLink
-                to="/products"
+                to={paths.products}
                 onClick={closeMenu}
                 className={navLinkClass}
               >
                 منتجاتنا
               </NavLink>
-              <NavLink to="/story" onClick={closeMenu} className={navLinkClass}>
+              <NavLink to={paths.story} onClick={closeMenu} className={navLinkClass}>
                 قصّتنا
               </NavLink>
               <NavLink
-                to="/contact"
+                to={paths.contact}
                 onClick={closeMenu}
                 className={navLinkClass}
               >
@@ -129,7 +130,7 @@ export function Navbar({ sellHref }) {
               </NavbarLink>
               {mockEnabled && (
                 <Link
-                  to="/login"
+                  to={paths.login}
                   onClick={closeMenu}
                   className="font-bold text-primary sm:hidden"
                 >
@@ -155,7 +156,7 @@ export function Navbar({ sellHref }) {
               <Search aria-hidden="true" />
             </button>
             <NavLink
-              to="/cart"
+              to={paths.cart}
               onClick={closeMenu}
               aria-label={cartCount ? `السلة، ${cartCount} قطعة` : "السلة"}
               className={
@@ -174,7 +175,7 @@ export function Navbar({ sellHref }) {
               )}
             </NavLink>
             <NavLink
-              to="/favorites"
+              to={paths.favorites}
               onClick={closeMenu}
               aria-label="المفضلة"
               className={
@@ -197,7 +198,7 @@ export function Navbar({ sellHref }) {
             </NavLink>
             {mockEnabled && (
               <Link
-                to="/login"
+                to={paths.login}
                 onClick={closeMenu}
                 className="hidden min-h-9 shrink-0 items-center rounded-full bg-primary px-2.5 text-xs font-bold whitespace-nowrap text-primary-foreground hover:bg-primary/90 sm:inline-flex lg:min-h-12 lg:px-4 lg:text-sm"
               >

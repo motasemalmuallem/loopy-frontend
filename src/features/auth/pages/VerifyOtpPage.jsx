@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { ArrowLeft, Clock, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -159,7 +160,7 @@ export default function VerifyOtpPage() {
         <span>أو</span>
       </div>
       <p className="auth-switch-link">
-        <Link className="auth-back-link" to="/sign-in">
+        <Link className="auth-back-link" to={paths.signIn}>
           العودة إلى تسجيل الدخول
           <ArrowLeft aria-hidden="true" size={15} />
         </Link>

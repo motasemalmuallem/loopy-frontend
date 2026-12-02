@@ -1,4 +1,4 @@
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 import { fieldClassName } from "./field-styles";
 
 export function Input({ className, type, icon: Icon, ...props }) {

@@ -1,5 +1,5 @@
 import { cva } from "class-variance-authority";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Slot } from "radix-ui";
 import { Spinner } from "./spinner";
 const buttonVariants = cva(

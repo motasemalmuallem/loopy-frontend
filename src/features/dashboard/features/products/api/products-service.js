@@ -1,11 +1,11 @@
 import { occupiedRentalUnits } from "@/features/rental/rental-inventory";
 import { catalogMockEnabled } from "@/features/products/api/catalogConfig";
-import { productFixtureImages } from "./product-fixture-images";
+import { productFixtureImages } from "../product-fixture-images";
 import {
   publishedSaleProducts,
   soldProductUnits,
-} from "@/features/dashboard/features/orders/orders-api";
-import { requiresProductApproval } from "../settings/api/settings";
+} from "@/features/dashboard/features/orders/api/orders-api";
+import { requiresProductApproval } from "../../settings/api/settings";
 import { adminData } from "@/shared/mocks/admin-data";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
@@ -15,7 +15,7 @@ import {
   requireAdmin,
   useSession,
 } from "@/features/dashboard/session";
-import { productText } from "./product-copy";
+import { productText } from "../product-copy";
 import {
   filterProducts,
   matchingProducts,
@@ -24,12 +24,12 @@ import {
   readProductImage,
   transitions,
   validImage,
-} from "./product-rules";
+} from "../product-rules";
 
 const sellers = demoAccounts
   .filter((account) => account.sellerProfile || account.role === "admin")
   .map(({ id, name, sellerProfile }) => ({ id, name, sellerProfile }));
-/** @typedef {import("zod").infer<typeof productSchema> & {id:string, sellerId:string, images:string[], status:import("./product-rules.js").ProductStatus, createdAt:string, updatedAt:string}} Product */
+/** @typedef {import("zod").infer<typeof productSchema> & {id:string, sellerId:string, images:string[], status:import("../product-rules.js").ProductStatus, createdAt:string, updatedAt:string}} Product */
 /** @typedef {{type:string, actor:string, at:string, before?:number, after?:number}} Activity */
 /** @type {Map<string, Activity[]>} */
 const activity = new Map();

@@ -21,7 +21,7 @@ before(async () => {
   session = await server.ssrLoadModule("/src/features/dashboard/session.js");
   api = await server.ssrLoadModule("/src/features/dashboard/api/admin-api.js");
   analytics = await server.ssrLoadModule(
-    "/src/features/dashboard/features/overview/analytics-service.js",
+    "/src/features/dashboard/features/overview/api/analytics-service.js",
   );
 });
 after(async () => {
@@ -97,7 +97,7 @@ test("adding a demo admin requires a valid, unique email", async () => {
 });
 test("a rental occupies one unit until return inspection is complete", async () => {
   const rentals = await server.ssrLoadModule(
-    "/src/features/rental/rental-api.js",
+    "/src/features/rental/api/rental-api.js",
   );
   const boxes = await server.ssrLoadModule(
     "/src/features/dashboard/features/services/api/boxes.js",

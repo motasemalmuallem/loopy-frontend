@@ -32,7 +32,7 @@ before(async () => {
   session = await server.ssrLoadModule(
     "/src/features/dashboard/session.js",
   );
-  api = await server.ssrLoadModule("/src/features/dashboard/features/orders/orders-api.js");
+  api = await server.ssrLoadModule("/src/features/dashboard/features/orders/api/orders-api.js");
 });
 
 after(async () => {
@@ -111,7 +111,7 @@ test("sale requests are validated and publish exactly once with the original sel
   session.enterDemo("admin-demo");
 
   const productApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/products/products-service.js",
+    "/src/features/dashboard/features/products/api/products-service.js",
   );
   session.enterDemo("user-1");
   const seller = session.useSession.getState().account;
@@ -237,7 +237,7 @@ test("sale requests are validated and publish exactly once with the original sel
   assert.equal(catalog.rows[0].price, 150);
 
   const rentals = await server.ssrLoadModule(
-    "/src/features/rental/rental-api.js",
+    "/src/features/rental/api/rental-api.js",
   );
   await rentals.requestRental({
     productId: draft.id,

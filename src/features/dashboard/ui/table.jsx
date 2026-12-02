@@ -1,5 +1,5 @@
 import { Spinner } from "./spinner";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 function Table({ className, scrollLabel, ...props }) {
   return (
     <div

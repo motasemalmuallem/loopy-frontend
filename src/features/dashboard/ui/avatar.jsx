@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Avatar as AvatarPrimitive } from "radix-ui";
 function Avatar({ className, size = "default", ...props }) {
   return (

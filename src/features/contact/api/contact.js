@@ -1,5 +1,5 @@
-import apiClient from "@/shared/api/apiClient.js";
-import { isMockMode } from "@/shared/api/apiConfig.js";
+import apiClient from "@/lib/apiClient.js";
+import { isMockMode } from "@/lib/apiConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { saveMockContactMessage } from "../mocks/contact.mock.js";
 

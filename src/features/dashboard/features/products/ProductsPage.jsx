@@ -32,7 +32,7 @@ import {
   listProducts,
   productsScope,
   saveProduct,
-} from "./products-service";
+} from "./api/products-service";
 
 const commands = {
   save: saveProduct,
