@@ -5,7 +5,7 @@ import {
   publishedSaleProducts,
   soldProductUnits,
 } from "@/features/dashboard/features/orders/api/orders-api";
-import { requiresProductApproval } from "../../settings/api/settings";
+import { requiresProductApproval } from "../../settings/mocks/settingsState";
 import { adminData } from "@/shared/mocks/admin-data";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";

@@ -14,7 +14,7 @@ import { Input } from "../../ui/input";
 import { Textarea } from "../../ui/textarea";
 import { fieldClassName } from "../../ui/field-styles";
 import { cn } from "../../../../lib/cn";
-import { requiresProductApproval } from "../settings/api/settings";
+import { requiresProductApproval } from "../settings/mocks/settingsState";
 import {
   imageTypes,
   productSchema,

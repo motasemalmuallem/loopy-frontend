@@ -1,10 +1,5 @@
 import { z } from "zod";
 
-export const pointsCurrencies = {
-  SYP: "ليرة سورية",
-  USD: "دولار أمريكي",
-};
-
 export const pointsSchema = z.object({
   currency: z.enum(["SYP", "USD"]),
   valuePerPoint: z

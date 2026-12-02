@@ -34,7 +34,7 @@ import {
 } from "../../../ui/table";
 
 import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
-import { hasSettingsReferences } from "../api/settings";
+import { hasSettingsReferences } from "../mocks/settingsState";
 
 const number = new Intl.NumberFormat("ar-SY");
 const config = {

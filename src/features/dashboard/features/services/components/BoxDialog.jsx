@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { rentalQueryKey } from "@/features/rental/api/rental-api";
+import { boxKeys } from "../api/boxes.keys.js";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { Button } from "../../../ui/button";
 import {
@@ -87,7 +87,7 @@ function BoxForm({ box, mutation, onCancel }) {
   const [height, setHeight] = useState(String(box?.height ?? ""));
   const [selected, setSelected] = useState(box?.productIds ?? []);
   const options = useQuery({
-    queryKey: [...rentalQueryKey, "box-options"],
+    queryKey: boxKeys.options,
     queryFn: listBoxOptions,
   });
   const ages = options.data?.ages ?? [];
