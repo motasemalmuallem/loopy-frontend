@@ -9,7 +9,6 @@ const envKeys = [
   "VITE_MOCK_FORCE_ERROR",
   "VITE_ADMIN_INVENTORY_PATH",
   "VITE_ADMIN_SUBSCRIPTIONS_PATH",
-  "VITE_BOX_OFFER_PATH",
 ];
 const originalEnv = Object.fromEntries(
   envKeys.map((key) => [key, process.env[key]]),
@@ -151,7 +150,6 @@ test("real mode requires explicitly configured paths for unconfirmed contracts",
   process.env.VITE_API_BASE_URL = "http://localhost:3000/api";
   delete process.env.VITE_ADMIN_INVENTORY_PATH;
   delete process.env.VITE_ADMIN_SUBSCRIPTIONS_PATH;
-  delete process.env.VITE_BOX_OFFER_PATH;
   await startServer("production");
   await loadModules();
 
@@ -163,7 +161,15 @@ test("real mode requires explicitly configured paths for unconfirmed contracts",
     subscriptionsApi.listSubscriptions(),
     /VITE_ADMIN_SUBSCRIPTIONS_PATH/,
   );
-  await assert.rejects(boxOfferApi.getBoxOffer(), /VITE_BOX_OFFER_PATH/);
+  const { default: client } = await server.ssrLoadModule(
+    "/src/shared/api/apiClient.js",
+  );
+  client.request = async ({ url, method }) => {
+    assert.equal(url, "/boxes/featured");
+    assert.equal(method, "get");
+    return { data: { id: "box", endsAt: "2027-01-01T00:00:00.000Z" } };
+  };
+  assert.equal((await boxOfferApi.getBoxOffer()).id, "box");
 });
 
 test("mock failures remain visible instead of falling back to fixtures", async () => {

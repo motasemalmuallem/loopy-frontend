@@ -1,56 +1,60 @@
-import { configuredRequest } from "@/shared/api/configuredRequest.js";
-import { isMockMode } from "@/shared/api/apiConfig.js";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { loadMockBoxOffer } from "../mocks/box-offer.mock.js";
+import {
+  storefrontRequest,
+  resourceId,
+} from "@/shared/api/storefrontRequest.js";
+import { featuredBox, mockError } from "@/shared/mocks/storefrontState.js";
 
-function assertBoxOffer(value) {
-  const endsAt = Number.isFinite(value?.endsAt)
-    ? value.endsAt
-    : typeof value?.endsAt === "string"
-      ? Date.parse(value.endsAt)
-      : Number.NaN;
-  const hasValidItems =
-    Array.isArray(value?.items) &&
-    value.items.length > 0 &&
-    value.items.length === value.itemsCount &&
-    value.items.every(
-      (item) =>
-        item &&
-        typeof item.id === "string" &&
-        typeof item.name === "string" &&
-        typeof item.type === "string" &&
-        typeof item.size === "string" &&
-        typeof item.condition === "string",
-    );
-  const hasValidTerms =
-    Array.isArray(value?.terms) &&
-    value.terms.length > 0 &&
-    value.terms.every((term) => typeof term === "string");
-  if (
-    !value ||
-    typeof value.title !== "string" ||
-    typeof value.description !== "string" ||
-    !Number.isFinite(value.itemsCount) ||
-    !Number.isFinite(value.oldPrice) ||
-    !Number.isFinite(value.price) ||
-    !Number.isFinite(value.discountPercent) ||
-    !Number.isFinite(endsAt) ||
-    !hasValidItems ||
-    !hasValidTerms
-  ) {
-    throw new Error(
-      "استجابة عرض الصندوق غير صالحة: تحقّق من حقول العرض والتفاصيل المطلوبة.",
-    );
-  }
-  return {
-    ...value,
-    endsAt,
-  };
+export function getFeaturedBox(signal) {
+  return storefrontRequest(
+    "/boxes/featured",
+    { signal, publicAccess: true },
+    featuredBox,
+  );
 }
 
-export async function getBoxOffer() {
-  if (!isMockMode) {
-    return assertBoxOffer(await configuredRequest("VITE_BOX_OFFER_PATH"));
+export function listBoxes(signal) {
+  return storefrontRequest("/boxes", { signal, publicAccess: true }, () => {
+    const box = featuredBox();
+    return box ? [box] : [];
+  });
+}
+
+export function getBox(id, signal) {
+  return storefrontRequest(
+    `/boxes/${resourceId(id)}`,
+    { signal, publicAccess: true },
+    () => {
+      const box = featuredBox();
+      return box?.id === id
+        ? box
+        : mockError("NOT_FOUND", "الصندوق غير متاح.", 404);
+    },
+  );
+}
+
+export async function getBoxOffer({ signal } = {}) {
+  const box = await getFeaturedBox(signal);
+  if (!box) return null;
+  const endsAt =
+    typeof box.endsAt === "number" ? box.endsAt : Date.parse(box.endsAt);
+  if (!Number.isFinite(endsAt))
+    throw new Error("تاريخ انتهاء عرض الصندوق غير صالح.");
+  const { description = "", items = [], terms = [] } = box;
+  if (
+    typeof description !== "string" ||
+    !Array.isArray(items) ||
+    (box.items != null && items.length !== box.itemsCount) ||
+    !items.every(
+      (item) =>
+        item &&
+        [item.id, item.name, item.type, item.size, item.condition].every(
+          (value) => typeof value === "string",
+        ),
+    ) ||
+    !Array.isArray(terms) ||
+    !terms.every((term) => typeof term === "string")
+  ) {
+    throw new Error("استجابة تفاصيل عرض الصندوق غير صالحة.");
   }
-  return assertBoxOffer(await mockRequest(loadMockBoxOffer));
+  return { ...box, endsAt, description, items, terms };
 }

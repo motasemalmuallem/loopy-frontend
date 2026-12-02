@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { createServer } from "vite";
+
+let server;
+let commerce;
+let account;
+let boxes;
+let session;
+let seller;
+let sellerMock;
+const previousMockSetting = process.env.VITE_USE_MOCKS;
+
+before(async () => {
+  const storage = new Map();
+  globalThis.sessionStorage = {
+    getItem: (key) => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: (key) => storage.delete(key),
+  };
+  process.env.VITE_USE_MOCKS = "true";
+  server = await createServer({
+    server: { middlewareMode: true, hmr: false, ws: false },
+    appType: "custom",
+  });
+  const load = (path) => server.ssrLoadModule(`/src/features/${path}`);
+  session = await load("dashboard/session.js");
+  commerce = await load("cart/api/commerce.js");
+  account = await load("account/api/account.js");
+  boxes = await load("home/sections/boxes/api/box-offer.api.js");
+  seller = await load("seller/api/submissions.js");
+  sellerMock = await load("seller/mocks/submissions.mock.js");
+  const { signIn } = await load("auth/authApi.js");
+  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+});
+
+after(async () => {
+  await server?.close();
+  delete globalThis.sessionStorage;
+  if (previousMockSetting === undefined) delete process.env.VITE_USE_MOCKS;
+  else process.env.VITE_USE_MOCKS = previousMockSetting;
+});
+
+test("buying the featured box deducts once and removes all its pieces from availability", async () => {
+  const box = await boxes.getFeaturedBox();
+  await commerce.addCartItem({ itemType: "box", itemId: box.id });
+  await assert.rejects(
+    commerce.addCartItem({ itemType: "buy", itemId: box.productIds[0] }),
+    /موجودة/,
+  );
+  const preview = await commerce.previewCheckout();
+  assert.equal(preview.total, box.price);
+  const [first, repeated] = await Promise.all([
+    commerce.checkout("box"),
+    commerce.checkout("box"),
+  ]);
+  assert.equal(first.id, repeated.id);
+  assert.equal(
+    (await account.getWallet()).balance,
+    preview.balance - box.price,
+  );
+  assert.equal(await boxes.getFeaturedBox(), null);
+  const purchases = await account.listPurchases();
+  assert.deepEqual(
+    new Set(purchases.data.map(({ productId }) => productId)),
+    new Set(box.productIds),
+  );
+  assert.equal((await commerce.getCart()).items.length, 0);
+});
+
+test("rentals require a duration and can be converted without a duplicate charge", async () => {
+  await assert.rejects(
+    commerce.addCartItem({ itemType: "rent", itemId: "stripe" }),
+    /مدة/,
+  );
+  await commerce.addCartItem({
+    itemType: "rent",
+    itemId: "stripe",
+    rentalDays: 3,
+  });
+  const order = await commerce.checkout("rental");
+  const [rental] = await account.listProfileRentals();
+  assert.equal(
+    Date.parse(rental.dueDate) - Date.parse(order.createdAt),
+    3 * 86400000,
+  );
+  const first = await commerce.convertRentalToPurchase(rental.id, "convert");
+  assert.deepEqual(
+    await commerce.convertRentalToPurchase(rental.id, "convert"),
+    first,
+  );
+  assert.equal((await commerce.listRentals()).length, 0);
+  assert.equal(
+    (await account.listWalletTransactions({ type: "rental_to_purchase" })).meta
+      .total,
+    1,
+  );
+});
+
+test("seller credit is awarded once by the assigned worker and publishing activates seller status", async () => {
+  const { signOut, signIn } = await server.ssrLoadModule(
+    "/src/features/auth/authApi.js",
+  );
+  const submission = await seller.submitSale({
+    images: [new File(["image"], "demo.png", { type: "image/png" })],
+    hasDamage: false,
+    name: "قطعة تجريبية",
+    condition: "used",
+    ageMonths: 18,
+    heightCm: 80,
+  });
+  const balance = (await account.getWallet()).balance;
+  await signOut();
+  session.enterDemo("admin-demo");
+  sellerMock.applyMockSubmissionEvent("user-1", submission.id, {
+    status: "approved",
+    minPoints: 20,
+    maxPoints: 40,
+  });
+  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  const [point] = await seller.listPickupPoints();
+  await seller.acceptPrice(submission.id, {
+    handoverMethod: "drop_off_point",
+    pickupPointId: point.id,
+  });
+  await signOut();
+  sellerMock.applyMockSubmissionEvent("user-1", submission.id, {
+    status: "pickup_assigned",
+    workerId: "delivery-demo",
+  });
+  session.enterDemo("delivery-demo");
+  assert.throws(
+    () =>
+      sellerMock.applyMockSubmissionEvent("user-1", submission.id, {
+        status: "picked_up",
+        finalPoints: 50,
+      }),
+    /خارج/,
+  );
+  for (let attempt = 0; attempt < 2; attempt++) {
+    sellerMock.applyMockSubmissionEvent("user-1", submission.id, {
+      status: "picked_up",
+      finalPoints: 30,
+    });
+  }
+  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  assert.equal((await account.getWallet()).balance, balance + 30);
+  assert.equal((await account.getProfile()).isSeller, false);
+  await signOut();
+  session.enterDemo("admin-demo");
+  for (const status of [
+    "in_warehouse",
+    "washing",
+    "photographed",
+    "published",
+  ]) {
+    sellerMock.applyMockSubmissionEvent("user-1", submission.id, {
+      status,
+      buyPrice: 70,
+      rentPrice: 20,
+    });
+  }
+  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  assert.equal((await account.getProfile()).isSeller, true);
+});
