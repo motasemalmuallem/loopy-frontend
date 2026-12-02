@@ -11,17 +11,23 @@ const values = [
   {
     title: "العناية أولًا",
     Icon: ShieldCheck,
+    cardColor: "border-loopie-blue-200/60 bg-loopie-blue-100/25",
+    iconColor: "bg-loopie-blue-100/70",
     description:
       "كل قطعة إلها رحلة واضحة، من الفحص لحد ما توصل لعيلتها الجديدة.",
   },
   {
     title: "اختيارات أذكى",
     Icon: RefreshCw,
+    cardColor: "border-loopie-gold-200/55 bg-loopie-gold-100/20",
+    iconColor: "bg-loopie-gold-100/55",
     description: "حاجات الصغار بتتغيّر، وخزانة ملابسهم فيا تتغيّر معهم.",
   },
   {
     title: "عمر أطول للقطع",
     Icon: Leaf,
+    cardColor: "border-loopie-pink-200/65 bg-loopie-pink-100/35",
+    iconColor: "bg-loopie-pink-200/65",
     description:
       "إعادة الاستخدام بتعطي فرصة جديدة للملابس، وبتساعدنا نخفّف الهدر.",
   },
@@ -90,26 +96,30 @@ export default function StoryPage() {
               alt="بطاقات هوية لوبي على قطعة قطنية"
               width={1280}
               height={853}
-              className="h-auto w-full rounded-2xl"
+              className="h-auto w-full rounded-2xl shadow-md shadow-loopie-pink-100/10"
             />
           </section>
           <ul className="grid gap-3 md:grid-cols-3">
-            {values.map(({ title, description, Icon }) => (
-              <li
-                key={title}
-                className="flex items-start gap-3 rounded-2xl border border-primary/15 bg-primary-foreground p-4 lg:gap-4 lg:p-5"
-              >
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-loopie-soft-blue text-primary lg:size-12">
-                  <Icon aria-hidden="true" className="size-5" />
-                </span>
-                <div className="min-w-0">
-                  <h2 className="text-heading-sm text-primary">{title}</h2>
-                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                    {description}
-                  </p>
-                </div>
-              </li>
-            ))}
+            {values.map(
+              ({ title, description, Icon, cardColor, iconColor }) => (
+                <li
+                  key={title}
+                  className={`flex items-start gap-3 rounded-2xl border p-4 lg:gap-4 lg:p-5 ${cardColor}`}
+                >
+                  <span
+                    className={`grid size-10 shrink-0 place-items-center rounded-full text-foreground lg:size-12 ${iconColor}`}
+                  >
+                    <Icon aria-hidden="true" className="size-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-heading-sm text-primary">{title}</h2>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                      {description}
+                    </p>
+                  </div>
+                </li>
+              ),
+            )}
           </ul>
         </SectionContainer>
       </main>
