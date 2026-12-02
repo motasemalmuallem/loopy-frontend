@@ -237,3 +237,43 @@ test("administrators can read the public catalog but cannot use customer operati
     await signOut();
   }
 });
+
+test("the cart can remove and clear items before checking out a mixed order", async () => {
+  const { signIn } = await server.ssrLoadModule(
+    "/src/features/auth/api/authApi.js",
+  );
+  await signIn("nour@example.com", "loopie123", "email");
+  const { listCatalog } = await server.ssrLoadModule(
+    "/src/features/products/api/catalog.js",
+  );
+  const [purchase, rental] = (await listCatalog()).filter(
+    ({ rentalMonthlyPoints }) => rentalMonthlyPoints > 0,
+  );
+  const buy = { itemType: "buy", itemId: purchase.id };
+  const rent = { itemType: "rent", itemId: rental.id, rentalDays: 7 };
+  await commerce.addCartItem(buy);
+  await commerce.addCartItem(rent);
+  await commerce.removeCartItem(purchase.id);
+  assert.deepEqual(
+    (await commerce.getCart()).items.map(({ itemId }) => itemId),
+    [rental.id],
+  );
+  await commerce.clearCart();
+  assert.deepEqual((await commerce.getCart()).items, []);
+
+  await commerce.addCartItem(buy);
+  await commerce.addCartItem(rent);
+  const preview = await commerce.previewCheckout();
+  const order = await commerce.checkout("mixed");
+  assert.equal(order.status, "pending_delivery");
+  assert.deepEqual(
+    order.items.map(({ itemType }) => itemType),
+    ["buy", "rent"],
+  );
+  assert.equal((await commerce.listOrders()).data[0].id, order.id);
+  assert.equal(
+    (await commerce.getCart()).balance,
+    preview.balance - preview.total,
+  );
+  assert.deepEqual((await commerce.getCart()).items, []);
+});

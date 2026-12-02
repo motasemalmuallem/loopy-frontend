@@ -24,14 +24,15 @@ export const addCartItem = (data) =>
     addMockCartItem(data),
   );
 
-export function removeCartItem(id) {
+export function removeCartItem(itemId) {
   return storefrontRequest(
-    `/cart/items/${resourceId(id)}`,
+    `/cart/items/${resourceId(itemId)}`,
     { method: "delete" },
     () => {
       const account = mockAccount();
-      owned(account.cart, id);
-      account.cart = account.cart.filter((line) => line.id !== id);
+      const line = account.cart.find((line) => line.itemId === itemId);
+      owned(account.cart, line?.id);
+      account.cart = account.cart.filter((entry) => entry !== line);
     },
   );
 }

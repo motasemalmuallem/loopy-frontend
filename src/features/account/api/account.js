@@ -7,10 +7,11 @@ import {
   owned,
   paginate,
 } from "@/shared/mocks/storefrontState.js";
+import { mockAccountWithWallet } from "../mocks/wallet.mock.js";
 
 export const getWallet = (signal) =>
   storefrontRequest("/wallet", { signal }, () => ({
-    balance: mockAccount().balance,
+    balance: mockAccountWithWallet().balance,
   }));
 
 export const listWalletTransactions = (params, signal) =>
@@ -19,7 +20,7 @@ export const listWalletTransactions = (params, signal) =>
     { params, signal, paginated: true },
     () =>
       paginate(
-        mockAccount().transactions.filter(
+        mockAccountWithWallet().transactions.filter(
           ({ type }) => !params?.type || type === params.type,
         ),
         params,

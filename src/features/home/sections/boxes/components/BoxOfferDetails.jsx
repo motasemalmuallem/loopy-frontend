@@ -4,7 +4,7 @@ import { Button } from "@/shared/components/ui/button";
 import { CountdownTimer } from "./CountdownTimer";
 import { boxOfferText } from "../data/box-offer";
 
-export function BoxOfferDetails({ offer, onRequestPackage }) {
+export function BoxOfferDetails({ offer, onRequestPackage, requestDisabled }) {
   return (
     <div className="grid gap-6">
       <section aria-labelledby="box-offer-items-title" className="grid gap-3">
@@ -74,9 +74,10 @@ export function BoxOfferDetails({ offer, onRequestPackage }) {
           type="button"
           className="min-h-12 w-full rounded-full sm:col-span-2 sm:w-fit"
           onClick={onRequestPackage}
+          disabled={requestDisabled}
         >
           <ShoppingBag aria-hidden="true" />
-          {boxOfferText.requestPackage}
+          إضافة الصندوق للسلة
         </Button>
       </section>
 

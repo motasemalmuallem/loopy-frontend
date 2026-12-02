@@ -2,6 +2,7 @@ import { AxiosError } from "axios";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession.js";
 import { loadMockBoxOffer } from "@/features/home/sections/boxes/mocks/box-offer.mock.js";
+import { adminData } from "./admin-data.js";
 
 const accounts = new Map();
 export const productStatuses = new Map();
@@ -26,12 +27,18 @@ export function mockAccount() {
   if (!accounts.has(identity.id)) {
     accounts.set(identity.id, {
       profile: { ...identity, city: null, createdAt: now(), isSeller: false },
-      balance: 1500,
+      balance:
+        identity.id === adminData.profile.id
+          ? adminData.wallet.availablePoints
+          : 1500,
       cart: [],
       orders: [],
       rentals: [],
       purchases: [],
-      transactions: [],
+      transactions:
+        identity.id === adminData.profile.id
+          ? structuredClone(adminData.wallet.entries)
+          : [],
       notifications: [],
       submissions: [],
       idempotency: new Map(),

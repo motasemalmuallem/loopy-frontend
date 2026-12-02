@@ -62,7 +62,7 @@ export default function HomeProductsSection() {
   return (
     <div className="home-products font-sans" dir="rtl">
       <SectionContainer
-        className="scroll-mt-20 home-section-spacing lg:scroll-mt-28"
+        className="scroll-mt-20 home-section-spacing max-md:flex max-md:flex-col lg:scroll-mt-28"
         id="products"
       >
         <div className="section-head">
@@ -72,7 +72,7 @@ export default function HomeProductsSection() {
             <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
           </div>
         </div>
-        <div className="mb-5 flex">
+        <div className="mb-5 flex max-md:order-last max-md:mt-3 max-md:mb-0 max-md:justify-center">
           <Button
             asChild
             variant="storefront"
