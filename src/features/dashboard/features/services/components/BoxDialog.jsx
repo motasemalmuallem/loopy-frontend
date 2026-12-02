@@ -1,8 +1,6 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { boxKeys } from "../api/boxes.keys.js";
 import { getDashboardDirection } from "../../../dashboard-sections";
 import { Button } from "../../../ui/button";
 import {
@@ -16,27 +14,12 @@ import {
 } from "../../../ui/dialog";
 import { Input } from "../../../ui/input";
 import { RowActionButton } from "../../../ui/row-action-button";
-import {
-  boxAudiences,
-  boxQueryKey,
-  createBox,
-  listBoxOptions,
-  matchingBoxProducts,
-  updateBox,
-} from "../api/boxes";
+import { boxAudiences, matchingBoxProducts } from "../box-rules.js";
+import { useBoxOptions, useSaveBox } from "../hooks/useBoxes.js";
 
 export function BoxDialog({ box }) {
   const [open, setOpen] = useState(false);
-  const client = useQueryClient();
-  const mutation = useMutation({
-    mutationFn: (values) =>
-      box ? updateBox(box.id, values) : createBox(values),
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: boxQueryKey });
-      setOpen(false);
-      toast.success(box ? "تم حفظ تعديلات الصندوق." : "تمت إضافة الصندوق.");
-    },
-  });
+  const mutation = useSaveBox(box?.id);
 
   return (
     <Dialog
@@ -75,6 +58,12 @@ export function BoxDialog({ box }) {
             box={box}
             mutation={mutation}
             onCancel={() => setOpen(false)}
+            onSaved={() => {
+              setOpen(false);
+              toast.success(
+                box ? "تم حفظ تعديلات الصندوق." : "تمت إضافة الصندوق.",
+              );
+            }}
           />
         )}
       </DialogContent>
@@ -82,14 +71,11 @@ export function BoxDialog({ box }) {
   );
 }
 
-function BoxForm({ box, mutation, onCancel }) {
+function BoxForm({ box, mutation, onCancel, onSaved }) {
   const [ageId, setAgeId] = useState(box?.ageId ?? "");
   const [height, setHeight] = useState(String(box?.height ?? ""));
   const [selected, setSelected] = useState(box?.productIds ?? []);
-  const options = useQuery({
-    queryKey: boxKeys.options,
-    queryFn: listBoxOptions,
-  });
+  const options = useBoxOptions();
   const ages = options.data?.ages ?? [];
   const hasCurrentAge = box && ages.some((entry) => entry.id === box.ageId);
   const age = ages.find((entry) => entry.id === ageId);
@@ -121,7 +107,10 @@ function BoxForm({ box, mutation, onCancel }) {
     event.preventDefault();
     if (mutation.isPending || !canSave) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    mutation.mutate({ ...values, productIds: selectedIds });
+    mutation.mutate(
+      { ...values, productIds: selectedIds },
+      { onSuccess: onSaved },
+    );
   }
 
   return (
