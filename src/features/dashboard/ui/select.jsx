@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import { fieldClassName } from "./field-styles";

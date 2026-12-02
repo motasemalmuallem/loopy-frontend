@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { isMockMode } from "@/shared/api/apiConfig.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useAuthStore } from "@/features/auth/authStore";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser";
 import { useSession } from "@/features/dashboard/session";

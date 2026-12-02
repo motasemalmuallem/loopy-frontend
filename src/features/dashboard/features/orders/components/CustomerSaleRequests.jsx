@@ -14,7 +14,7 @@ import {
   saleListingsStorageKey,
   saleStatusLabels,
   selectSaleDelivery,
-} from "../orders-api";
+} from "../api/orders-api";
 
 function DeliveryForm({ onSave, pending }) {
   const [method, setMethod] = useState("pickup");

@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui";
 function DropdownMenu({ ...props }) {

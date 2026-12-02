@@ -5,7 +5,7 @@ import {
   requireAdmin,
   useSession,
 } from "@/features/dashboard/session";
-import { listPublishedCatalog } from "@/features/dashboard/features/products/products-service";
+import { listPublishedCatalog } from "@/features/dashboard/features/products/api/products-service";
 import { listCatalog } from "@/features/products/api/catalog";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
@@ -14,7 +14,7 @@ import {
   rentalProductIds,
   rentalStorageKey,
   occupiedRentalUnits,
-} from "./rental-inventory";
+} from "../rental-inventory";
 
 const dailyRate = 500;
 export const rentalQueryKey = ["product-rentals"];

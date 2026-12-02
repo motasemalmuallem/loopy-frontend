@@ -1,5 +1,5 @@
 import { Switch as Primitive } from "radix-ui";
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 
 export function Switch({ className, ...props }) {
   return (

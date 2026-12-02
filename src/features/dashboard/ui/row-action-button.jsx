@@ -1,4 +1,4 @@
-import { cn } from "../lib/cn";
+import { cn } from "../../../lib/cn";
 import { Button } from "./button";
 
 export function RowActionButton({ label, destructive = false, ...props }) {

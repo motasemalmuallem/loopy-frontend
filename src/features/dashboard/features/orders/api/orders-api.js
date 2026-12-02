@@ -1,4 +1,4 @@
-import { saleRequestFixtures } from "./mocks/sale-requests.mock";
+import { saleRequestFixtures } from "../mocks/sale-requests.mock";
 import { useAuthStore } from "@/features/auth/authStore";
 import { productFixtureImages } from "@/features/dashboard/features/products/product-fixture-images";
 import {
@@ -22,7 +22,7 @@ import {
   orderStatusUpdateSchema,
   persistedOrdersSchema,
   persistedSaleListingsSchema,
-} from "./orders-schema.js";
+} from "../orders-schema.js";
 const storageKey = "loopy.admin.orders.v1";
 export const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
 export const saleStatusLabels = {
@@ -312,7 +312,7 @@ export function publishedSaleProducts() {
       }),
     );
 }
-/** @returns {import("./orders-schema.js").OrderStatus} */
+/** @returns {import("../orders-schema.js").OrderStatus} */
 function normalizeOrderStatus(status) {
   if (status === "confirmed") return "completed";
   const parsed = orderStatus.safeParse(status);
@@ -358,7 +358,7 @@ export async function listPurchasableProducts() {
   requireAdmin();
   await mockRequest(() => undefined);
   const { listPublishedCatalog } =
-    await import("@/features/dashboard/features/products/products-service");
+    await import("@/features/dashboard/features/products/api/products-service");
   requireAdmin();
   return listPublishedCatalog().filter(
     ({ price }) => Number.isFinite(price) && price > 0,
@@ -792,7 +792,7 @@ export async function createOrder(input, creationKey) {
     });
   }
   const { listPublishedCatalog } =
-    await import("@/features/dashboard/features/products/products-service");
+    await import("@/features/dashboard/features/products/api/products-service");
   requireAdmin();
   await mockRequest(() => undefined);
   const orders = readOrders();
@@ -828,7 +828,7 @@ export async function updateOrder(id, input) {
   }
   const catalogService =
     input?.status === "completed"
-      ? await import("@/features/dashboard/features/products/products-service")
+      ? await import("@/features/dashboard/features/products/api/products-service")
       : null;
   requireAdmin();
   await mockRequest(() => undefined);

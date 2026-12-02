@@ -36,12 +36,12 @@ before(async () => {
     "/src/features/dashboard/api/admin-api.js",
   );
   ordersApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/orders/orders-api.js",
+    "/src/features/dashboard/features/orders/api/orders-api.js",
   );
   productsApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/products/products-service.js",
+    "/src/features/dashboard/features/products/api/products-service.js",
   );
-  client = await server.ssrLoadModule("/src/shared/api/apiClient.js");
+  client = await server.ssrLoadModule("/src/lib/api/apiClient.js");
   client.default.request = async (config) => {
     requestConfig = config;
     return { data: { data: [{ id: "server-record" }] } };

@@ -17,7 +17,7 @@ before(async () => {
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
-  api = await server.ssrLoadModule("/src/features/auth/authApi.js");
+  api = await server.ssrLoadModule("/src/features/auth/api/authApi.js");
   authStore = await server.ssrLoadModule("/src/features/auth/authStore.js");
 });
 

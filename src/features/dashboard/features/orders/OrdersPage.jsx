@@ -90,7 +90,7 @@ import {
   orderStatusLabels,
   updateSaleListing,
   updateOrder,
-} from "./orders-api.js";
+} from "./api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 import { createOrderSchema } from "./orders-schema.js";
 import ProductForm from "@/features/dashboard/features/products/ProductForm";

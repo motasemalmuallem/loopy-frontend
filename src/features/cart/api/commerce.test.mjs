@@ -32,7 +32,7 @@ before(async () => {
   seller = await load("seller/api/submissions.js");
   sellerMock = await load("seller/mocks/submissions.mock.js");
   priceReview = await load("seller/api/price-review.js");
-  const { signIn } = await load("auth/authApi.js");
+  const { signIn } = await load("auth/api/authApi.js");
   await signIn("reem@example.com", "LoopieDemo2026!", "email");
 });
 
@@ -129,7 +129,7 @@ test("price review validates submissions and records accept or reject decisions"
 
 test("seller credit is awarded once by the assigned worker and publishing activates seller status", async () => {
   const { signOut, signIn } = await server.ssrLoadModule(
-    "/src/features/auth/authApi.js",
+    "/src/features/auth/api/authApi.js",
   );
   const submission = await seller.submitSale({
     images: [new File(["image"], "demo.png", { type: "image/png" })],

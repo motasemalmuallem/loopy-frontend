@@ -1,7 +1,7 @@
 import { SidebarContext, useSidebar } from "../hooks/sidebar-context.js";
 import * as React from "react";
 import { cva } from "class-variance-authority";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { PanelRightIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import { useIsMobile } from "@/features/dashboard/hooks/use-mobile";

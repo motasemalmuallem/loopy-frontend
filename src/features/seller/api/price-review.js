@@ -1,4 +1,4 @@
-import { isMockMode } from "@/shared/api/apiConfig.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import {
   mockAccount,
   notify,

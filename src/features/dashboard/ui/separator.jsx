@@ -1,4 +1,4 @@
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { Separator as SeparatorPrimitive } from "radix-ui";
 function Separator({
   className,

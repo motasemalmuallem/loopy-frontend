@@ -1,10 +1,11 @@
+import { paths } from "@/routes/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Eye, EyeOff, LoaderCircle, UserRound } from "lucide-react";
 import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
-import { registerAccount } from "@/features/auth/authApi.js";
+import { registerAccount } from "@/features/auth/api/authApi.js";
 import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
@@ -178,7 +179,7 @@ export default function RegisterPage() {
             />
             <span>
               أوافق على{" "}
-              <Link className="auth-inline-link" to="/terms">
+              <Link className="auth-inline-link" to={paths.terms}>
                 الشروط والأحكام وسياسة الخصوصية
               </Link>
               .
@@ -245,7 +246,7 @@ export default function RegisterPage() {
 
       <p className="auth-switch-link">
         لديك حساب بالفعل؟{" "}
-        <Link to="/sign-in" state={{ from: location.state?.from }}>
+        <Link to={paths.signIn} state={{ from: location.state?.from }}>
           تسجيل الدخول <ArrowLeft aria-hidden="true" size={14} />
         </Link>
       </p>

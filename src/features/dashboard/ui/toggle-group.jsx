@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@/features/dashboard/lib/cn.js";
+import { cn } from "@/lib/cn.js";
 import { ToggleGroup as ToggleGroupPrimitive } from "radix-ui";
 import { toggleVariants } from "./toggle-variants.js";
 const ToggleGroupContext = React.createContext({

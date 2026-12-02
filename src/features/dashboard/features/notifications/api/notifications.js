@@ -1,7 +1,7 @@
 import {
   listOrders,
   listOrderProducts,
-} from "@/features/dashboard/features/orders/orders-api";
+} from "@/features/dashboard/features/orders/api/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
 import { mockEnabled, requireAdmin } from "@/features/dashboard/session";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";

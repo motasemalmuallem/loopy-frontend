@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { Heart } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -76,7 +77,7 @@ export default function FavoritesPage() {
                     : "ما في قطع بالمفضلة بعد."}
                 </p>
                 <Link
-                  to="/products"
+                  to={paths.products}
                   className="mt-3 inline-block font-bold text-primary underline"
                 >
                   تصفّح المنتجات

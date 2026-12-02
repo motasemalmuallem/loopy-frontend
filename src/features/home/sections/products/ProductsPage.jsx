@@ -1,3 +1,4 @@
+import { paths } from "@/routes/paths.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { useEffect, useMemo, useState } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -86,7 +87,7 @@ export default function ProductsPage() {
             <h2>قطع حلوة… ناطرة صغيرك</h2>
             <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
           </div>
-          <Link className="text-link" to="/products">
+          <Link className="text-link" to={paths.products}>
             كل المنتجات
           </Link>
         </div>
