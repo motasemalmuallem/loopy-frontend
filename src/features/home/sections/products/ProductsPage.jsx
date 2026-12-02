@@ -1,174 +1,74 @@
-import { paths } from "@/routes/paths.js";
-import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect, useMemo, useState } from "react";
-import useEmblaCarousel from "embla-carousel-react";
-import Autoplay from "embla-carousel-autoplay";
-import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
-import { toast } from "sonner";
-import {
-  useFavoriteIds,
-  useToggleFavorite,
-} from "@/features/favorites/hooks/useFavorites";
-import { Link } from "react-router";
-import { ProductCard } from "./components/ProductCard";
-import { categories } from "./data/products";
-import { useHomeProducts } from "./hooks/useHomeProducts.js";
-import "./styles/products.css";
+import { Heart } from "lucide-react";
+import { useNavigate } from "react-router";
 
-export default function ProductsPage() {
-  const productsQuery = useHomeProducts();
-  const products = productsQuery.data ?? [];
-  const [category, setCategory] = useState("الكل");
-  const [paused, setPaused] = useState(
-    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  const [details, setDetails] = useState(null);
-  const favorites = useFavoriteIds();
-  const favorite = useToggleFavorite();
-  const autoplay = useMemo(
-    () =>
-      Autoplay({
-        delay: 5000,
-        playOnInit: false,
-        stopOnInteraction: true,
-        stopOnMouseEnter: true,
-        stopOnFocusIn: true,
-      }),
-    [],
-  );
-  const [viewport, api] = useEmblaCarousel(
-    { direction: "rtl", align: "start", loop: false },
-    [autoplay],
-  );
+export function ProductCard({ product, saved = false, onFavorite }) {
+  const navigate = useNavigate();
+  const detailsPath = `/products/${encodeURIComponent(product.id)}`;
 
-  useEffect(() => {
-    if (productsQuery.isError) {
-      toast.error(productsQuery.error.message, {
-        id: "home-products-query-error",
-      });
+  const handleCardClick = (e) => {
+    if (e.target.closest("button, a, input, select, textarea")) return;
+    navigate(detailsPath);
+  };
+
+  const handleCardKeyDown = (e) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      navigate(detailsPath);
     }
-  }, [productsQuery.error, productsQuery.isError]);
-
-  useEffect(() => {
-    if (!api) return;
-    if (paused) autoplay.stop();
-    else autoplay.play();
-    const visibility = () => {
-      if (document.hidden) autoplay.stop();
-      else if (!paused) autoplay.play();
-    };
-    document.addEventListener("visibilitychange", visibility);
-    return () => document.removeEventListener("visibilitychange", visibility);
-  }, [api, autoplay, paused, category]);
-  const rows = products.filter(
-    (p) => category === "الكل" || p.category === category,
-  );
-
-  function slide(next) {
-    setPaused(true);
-    if (next) {
-      if (api?.canScrollNext()) api.scrollNext();
-      else api?.scrollTo(0);
-    } else {
-      if (api?.canScrollPrev()) api.scrollPrev();
-      else api?.scrollTo(api.scrollSnapList().length - 1);
-    }
-  }
+  };
 
   return (
-    <div className="home-products font-sans" dir="rtl">
-      <SectionContainer
-        className="scroll-mt-20 home-section-spacing lg:scroll-mt-28"
-        id="products"
-      >
-        <div className="section-head">
-          <div>
-            <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>
-            <h2>قطع حلوة… ناطرة صغيرك</h2>
-            <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
-          </div>
-          <Link className="text-link" to={paths.products}>
-            كل المنتجات
-          </Link>
-        </div>
-        <div className="products-toolbar">
-          <div className="filters">
-            {categories.map((value) => (
-              <button
-                key={value}
-                className={
-                  "filter border border-border/50" +
-                  (value === category ? " active" : "")
-                }
-                aria-pressed={value === category}
-                onClick={() => {
-                  setCategory(value);
-                  api?.scrollTo(0);
-                }}
-              >
-                {value}
-              </button>
-            ))}
-          </div>
-          <div className="row">
-            <button
-              className="icon-btn border border-border/50"
-              aria-label="القطع السابقة"
-              onClick={() => slide(false)}
-            >
-              <ChevronRight />
-            </button>
-            <button
-              className="icon-btn border border-border/50"
-              aria-label="القطع التالية"
-              onClick={() => slide(true)}
-            >
-              <ChevronLeft />
-            </button>
-            <button
-              className="icon-btn border border-border/50"
-              aria-label={(paused ? "تشغيل" : "إيقاف") + " حركة المنتجات"}
-              onClick={() => setPaused(!paused)}
-            >
-              {paused ? <Play /> : <Pause />}
-            </button>
-          </div>
-        </div>
-        <div
-          className="carousel-viewport"
-          ref={viewport}
-          onTouchStart={() => setPaused(true)}
-          aria-label="قطع لوبي"
-        >
-          <div className="carousel">
-            {rows.map((product) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                saved={favorites.includes(product.id)}
-                onFavorite={favorite}
-                onDetails={setDetails}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="carousel-footer" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <p className="demo-note center">تشكيلة وأسعار توضيحية لتجربة الموقع.</p>
-        {details && (
-          <dialog open aria-label={details.name}>
-            <button aria-label="إغلاق" onClick={() => setDetails(null)}>
-              <X />
-            </button>
-            <h2>{details.name}</h2>
-            <p>{details.desc}</p>
-            <p>{details.price} نقطة / شهر</p>
-          </dialog>
+    <article
+      role="button"
+      tabIndex={0}
+      aria-label={`عرض تفاصيل القطعة: ${product.name}`}
+      onClick={handleCardClick}
+      onKeyDown={handleCardKeyDown}
+      className="product-card cursor-pointer"
+    >
+      <div className="product-media">
+        {product.image && (
+          <img
+            src={product.image}
+            alt={product.name}
+            loading="lazy"
+          />
         )}
-      </SectionContainer>
-    </div>
+        {product.conditionLabel && (
+          <span className="condition-badge">{product.conditionLabel}</span>
+        )}
+        <button
+          type="button"
+          className="favorite-btn"
+          aria-pressed={saved}
+          aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onFavorite?.(product.id);
+          }}
+        >
+          <Heart aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="product-body">
+        <h3>{product.name}</h3>
+        {(product.ageRange || product.category) && (
+          <p className="product-meta">
+            {product.ageRange}
+            {product.ageRange && product.category ? " · " : ""}
+            {product.category}
+          </p>
+        )}
+
+        <div className="product-price-row">
+          <strong>
+            <bdi>{product.price}</bdi> نقطة
+          </strong>
+          {product.priceUnit && <span>{product.priceUnit}</span>}
+        </div>
+      </div>
+    </article>
   );
 }

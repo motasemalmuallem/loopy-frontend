@@ -1,38 +1,9 @@
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import {
-  Hash,
-  ImagePlus,
-  Link2,
-  Phone,
-  Plus,
-  Ruler,
-  Send,
-  Shirt,
-  UserRound,
-} from "lucide-react";
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { useMutation } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { isMockMode } from "@/lib/api/apiConfig.js";
+import { Plus } from "lucide-react";
+import { useNavigate } from "react-router";
 import { useAuthStore } from "@/features/auth/authStore";
-import useCurrentUser from "@/features/auth/hooks/useCurrentUser";
 import { useSession } from "@/features/dashboard/session";
 import { Button } from "@/features/dashboard/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/features/dashboard/ui/dialog";
-import { Input } from "@/features/dashboard/ui/input";
-import { Form, FormField } from "@/features/dashboard/ui/form";
-import { Textarea } from "@/features/dashboard/ui/textarea";
-import { submitPieceRequest } from "./api/pieceRequests.js";
 import teddy from "./teddy.svg";
 
 export function RentalRequestBanner() {

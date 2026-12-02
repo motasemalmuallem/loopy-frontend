@@ -17,6 +17,7 @@ import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import BoxOfferPage from "@/features/home/sections/boxes/pages/BoxOfferPage.jsx";
 import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
+import ProductDetailPage from "@/features/products/pages/ProductDetailPage.jsx";
 import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
 import CartPage from "@/features/cart/pages/CartPage.jsx";
 import StoryPage from "@/features/story/pages/StoryPage.jsx";
@@ -126,6 +127,12 @@ export default function AppRoutes() {
         <Route path={paths.home} element={<HomePage />} />
         <Route path={paths.featuredBox} element={<BoxOfferPage />} />
         <Route path={paths.products} element={<ProductsPage />} />
+        <Route
+          path={`${paths.products}/:productId`}
+          element={<ProductDetailPage />}
+        />
+        <Route path="/sell-piece" element={<SellPiecePage />} />
+        <Route path="/request-piece" element={<RequestPiecePage />} />
         <Route path={paths.favorites} element={<FavoritesPage />} />
         <Route path={paths.cart} element={<CartPage />} />
         <Route path={paths.story} element={<StoryPage />} />
