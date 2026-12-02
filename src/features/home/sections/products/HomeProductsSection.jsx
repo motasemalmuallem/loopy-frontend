@@ -1,7 +1,15 @@
+import { Button } from "@/shared/components/ui/button";
+import { LayoutGrid } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
+import {
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from "motion/react";
 import { toast } from "sonner";
 import {
   useFavoriteIds,
@@ -12,11 +20,32 @@ import { ProductCard } from "../../../products/components/ProductCard";
 import { useHomeProducts } from "./hooks/useHomeProducts.js";
 import "../../../products/styles/home-products.css";
 
+function useCardScrollStyle(progress, start) {
+  const range = [start, start + 0.65];
+  const opacity = useTransform(progress, range, [0.25, 1]);
+  const translate = useTransform(progress, range, ["0px 56px", "0px 0px"]);
+  return { opacity, translate };
+}
+
 export default function HomeProductsSection() {
   const productsQuery = useHomeProducts();
   const products = productsQuery.data ?? [];
   const favorites = useFavoriteIds();
   const favorite = useToggleFavorite();
+  const reduceMotion = useReducedMotion();
+  const carousel = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: carousel,
+    offset: ["start 92%", "start 28%"],
+  });
+  const revealProgress = useSpring(scrollYProgress, {
+    stiffness: 80,
+    damping: 20,
+  });
+  const first = useCardScrollStyle(revealProgress, 0.04);
+  const second = useCardScrollStyle(revealProgress, 0.18);
+  const third = useCardScrollStyle(revealProgress, 0.32);
+  const cardStyles = [first, second, third];
   const [viewport] = useEmblaCarousel({
     direction: "rtl",
     align: "start",
@@ -44,21 +73,32 @@ export default function HomeProductsSection() {
           </div>
         </div>
         <div className="mb-5 flex">
-          <Link
-            to={paths.products}
-            className="home-products-more inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-6 py-2 text-button text-primary-foreground hover:bg-loopie-blue-600"
+          <Button
+            asChild
+            variant="storefront"
+            size="lg"
+            className="home-products-more"
           >
-            عرض المزيد
-          </Link>
+            <Link to={paths.products}>
+              <LayoutGrid aria-hidden="true" />
+              عرض المزيد
+            </Link>
+          </Button>
         </div>
         <div className="carousel-viewport" ref={viewport} aria-label="قطع لوبي">
-          <div className="carousel">
-            {products.map((product) => (
+          <div className="carousel" ref={carousel}>
+            {products.map((product, index) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 saved={favorites.includes(product.id)}
                 onFavorite={favorite}
+                showActions={false}
+                scrollStyle={
+                  reduceMotion
+                    ? undefined
+                    : cardStyles[index % cardStyles.length]
+                }
               />
             ))}
           </div>

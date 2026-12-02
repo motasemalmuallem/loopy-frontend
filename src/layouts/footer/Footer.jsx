@@ -1,6 +1,7 @@
+import { Button } from "@/shared/components/ui/button";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { paths } from "@/app/router/paths.js";
-import { Camera, Mail } from "lucide-react";
+import { Camera, Mail, Sparkles } from "lucide-react";
 import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
@@ -16,7 +17,7 @@ export function Footer() {
   return (
     <footer
       dir="rtl"
-      className="relative isolate mx-auto mt-12 mb-6 max-w-screen-2xl"
+      className="relative isolate mx-auto mt-12 max-w-screen-2xl"
     >
       <div
         aria-hidden="true"
@@ -26,7 +27,7 @@ export function Footer() {
           "--footer-cloud": `url("${footerCloud}")`,
         }}
       />
-      <SectionContainer as="div" className="w-4/5 px-0 py-16 sm:px-0 lg:py-20">
+      <SectionContainer as="div" className="w-4/5 px-0 pt-16 sm:px-0 lg:pt-20">
         <div className="grid gap-8 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link
@@ -45,12 +46,12 @@ export function Footer() {
               <br />
               اختيارات حلوة لصغيرك، وألطف على بكرا.
             </p>
-            <Link
-              to={paths.products}
-              className="mt-4 inline-flex rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90"
-            >
-              بلّش الحكاية
-            </Link>
+            <Button asChild variant="storefront" size="lg" className="mt-4">
+              <Link to={paths.products}>
+                <Sparkles aria-hidden="true" />
+                بلّش الحكاية
+              </Link>
+            </Button>
           </div>
 
           <nav aria-label="اكتشف لوبي">
@@ -69,7 +70,10 @@ export function Footer() {
               {canUseStorefront && (
                 <>
                   <li>
-                    <Link to={paths.requestPiece} className="hover:text-primary">
+                    <Link
+                      to={paths.requestPiece}
+                      className="hover:text-primary"
+                    >
                       اطلب قطعة
                     </Link>
                   </li>
