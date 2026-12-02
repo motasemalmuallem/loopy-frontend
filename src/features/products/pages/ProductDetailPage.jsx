@@ -95,18 +95,20 @@ export default function ProductDetailPage() {
           as="div"
           className="space-y-5 py-6 sm:space-y-7 sm:py-8"
         >
-          <Link
-            to="/products"
-            className="inline-flex min-h-10 items-center gap-2 rounded-full border border-primary/20 px-4 text-sm text-primary hover:bg-loopie-soft-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <ArrowRight aria-hidden="true" className="size-4" />
-            العودة للمنتجات
-          </Link>
-          <header>
-            <p className="mb-1 flex items-center gap-2 text-label text-primary before:h-px before:w-5 before:bg-current">
-              سوق لوبي
-            </p>
-            <h1 className="text-heading-lg text-primary">تفاصيل القطعة</h1>
+          <header className="flex items-center justify-between gap-3">
+            <div>
+              <p className="mb-1 flex items-center gap-2 text-label text-primary before:h-px before:w-5 before:bg-current">
+                سوق لوبي
+              </p>
+              <h1 className="text-heading-lg text-primary">تفاصيل القطعة</h1>
+            </div>
+            <Link
+              to="/products"
+              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-primary/20 px-3 text-sm text-primary hover:bg-loopie-soft-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-4"
+            >
+              <ArrowRight aria-hidden="true" className="size-4" />
+              العودة للمنتجات
+            </Link>
           </header>
 
           {query.isPending ? (
