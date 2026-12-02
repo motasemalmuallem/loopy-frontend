@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { ZodError } from "zod";

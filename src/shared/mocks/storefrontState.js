@@ -1,5 +1,5 @@
 import { AxiosError } from "axios";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { loadMockBoxOffer } from "@/features/home/sections/boxes/mocks/box-offer.mock.js";
 

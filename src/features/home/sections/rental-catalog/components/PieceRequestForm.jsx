@@ -11,7 +11,7 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { isMockMode } from "@/lib/api/apiConfig.js";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { Button } from "@/features/dashboard/ui/button.jsx";

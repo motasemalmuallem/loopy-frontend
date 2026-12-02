@@ -1,6 +1,6 @@
 import { saleRequestProductSchema } from "@/features/dashboard/features/products/schemas/product.schema.js";
 import { saleRequestFixtures } from "../mocks/sale-requests.mock";
-import { useAuthStore } from "@/features/auth/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { productFixtureImages } from "@/features/dashboard/features/products/mocks/product-fixture-images";
 import {
   readProductImage,

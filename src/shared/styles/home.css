@@ -43,6 +43,14 @@
 }
 
 @layer components {
+  .home-first-screen {
+    min-height: calc(100svh - var(--spacing) * 16 - 1px);
+
+    @variant lg {
+      min-height: calc(100svh - var(--spacing) * 24 - 1px);
+    }
+  }
+
   :root:has(.home-palette) {
     scrollbar-color: var(--color-loopie-blue-600) var(--background);
   }

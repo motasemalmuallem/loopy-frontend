@@ -57,11 +57,15 @@ export function HeroJourney({ children }) {
   }, [reduceMotion]);
 
   return (
-    <section dir="rtl" aria-labelledby="hero-title">
+    <section
+      dir="rtl"
+      aria-labelledby="hero-title"
+      className="home-first-screen flex flex-col"
+    >
       {children}
       <div
         id="piece-journey"
-        className="relative isolate scroll-mt-20 lg:scroll-mt-28"
+        className="relative isolate flex flex-1 items-center scroll-mt-20 lg:scroll-mt-28"
       >
         <div
           aria-hidden="true"

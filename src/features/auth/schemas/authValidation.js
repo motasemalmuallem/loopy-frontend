@@ -35,6 +35,10 @@ export const identifierSchema = z
     );
   }, "يرجى إدخال بريد إلكتروني صحيح أو رقم هاتف يتكون من 7 إلى 15 رقماً.");
 
+export const verificationSchema = z.object({
+  code: z.string().regex(/^\d{6}$/, "أدخل رمز التحقق من ست خانات."),
+});
+
 const requiredPasswordSchema = z
   .string()
   .refine((value) => value.trim().length > 0, "يرجى إدخال كلمة المرور.");
@@ -48,6 +52,19 @@ export const loginSchema = z.object({
 export const recoverySchema = z.object({
   identifier: identifierSchema,
 });
+
+export const resetPasswordSchema = z
+  .object({
+    password: requiredPasswordSchema.min(
+      8,
+      "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+    ),
+    confirmPassword: z.string(),
+  })
+  .refine(({ password, confirmPassword }) => password === confirmPassword, {
+    path: ["confirmPassword"],
+    message: "كلمتا المرور غير متطابقتين.",
+  });
 
 export const registerSchema = z
   .object({
@@ -88,7 +105,16 @@ function getHelpfulBackendDetail(error, status) {
 }
 
 export function getAuthError(error, mode, identifierType) {
-  const status = error.response?.status;
+  const status = error.status ?? error.response?.status;
+  if (
+    [
+      "ACCOUNT_UNVERIFIED",
+      "INVALID_VERIFICATION_CODE",
+      "VERIFICATION_UNAVAILABLE",
+      "INVALID_RESET_TOKEN",
+    ].includes(error.code)
+  )
+    return error.message;
   const detail = getHelpfulBackendDetail(error, status);
   if (!status) {
     if (error.message?.includes("VITE_API_BASE_URL")) {
@@ -108,7 +134,7 @@ export function getAuthError(error, mode, identifierType) {
     return "لا يمكن استخدام هذا الحساب حالياً. يرجى التواصل مع الدعم عند الحاجة.";
   }
   if (status === 404) {
-    return "مسار خدمة المصادقة غير متاح (404). تحقق من VITE_API_BASE_URL ومسار VITE_AUTH_*.";
+    return "خدمة المصادقة غير متاحة حالياً. يرجى المحاولة لاحقاً.";
   }
   if (status === 409) {
     return `يوجد حساب مسجل بهذا ${identifierType === "email" ? "البريد الإلكتروني" : "رقم الهاتف"}. جرّب تسجيل الدخول بدلاً من ذلك.${detail}`;

@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";

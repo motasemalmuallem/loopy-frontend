@@ -1,7 +1,8 @@
-import { useAuthStore } from "@/features/auth/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import {
   mockEnabled,
   demoAccounts,
+  getMockAccount,
   requireAdmin,
   useSession,
 } from "@/features/dashboard/session";
@@ -41,12 +42,8 @@ export async function submitRentalCheckout({
   if (!mockEnabled) {
     throw new Error("استخدم تأكيد السلة بالنقاط لإتمام الإيجار.");
   }
-  const account = useSession.getState().account;
-  if (
-    !mockEnabled ||
-    useAuthStore.getState().accessToken ||
-    account?.role !== "user"
-  )
+  const account = getMockAccount();
+  if (account?.role !== "user")
     throw new Error("سجّل الدخول بحساب مستخدم تجريبي.");
   await mockRequest(() => undefined);
   if (![address, phone, reference].every((value) => value.trim()))
@@ -66,10 +63,7 @@ export async function submitRentalCheckout({
     reader.readAsDataURL(receipt);
   });
   const catalog = await listCatalog();
-  if (
-    useSession.getState().account?.id !== account.id ||
-    useAuthStore.getState().accessToken
-  )
+  if (getMockAccount()?.id !== account.id)
     throw new Error("تغيّرت جلسة الحساب.");
   const rentals = readRentals();
   const pending = new Set(
@@ -161,12 +155,8 @@ export async function listAssignedRentalDeliveries() {
   if (!mockEnabled) {
     return configuredRequest("VITE_RENTALS_DELIVERIES_PATH");
   }
-  const account = useSession.getState().account;
-  if (
-    !mockEnabled ||
-    useAuthStore.getState().accessToken ||
-    account?.role !== "delivery_worker"
-  )
+  const account = getMockAccount();
+  if (account?.role !== "delivery_worker")
     throw new Error("تحتاج لصلاحية عامل توصيل.");
   await mockRequest(() => undefined);
   return readRentals()

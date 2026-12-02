@@ -1,3 +1,4 @@
+import { isAdminSession } from "@/features/auth/hooks/useIsAdmin.js";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { homeCatalogIds } from "../../products/api/catalogFixtureIds.js";
@@ -7,6 +8,7 @@ export const useCart = create(
     (set, get) => ({
       lines: [],
       addPurchase(product) {
+        if (isAdminSession()) return false;
         const key = `purchase:${product.id}`;
         const lines = get().lines;
         if (
@@ -29,6 +31,7 @@ export const useCart = create(
         return true;
       },
       addRental(product, startDate, months, monthlyPoints = product.price) {
+        if (isAdminSession()) return;
         const key = `rental:${product.id}`;
         const line = {
           key,

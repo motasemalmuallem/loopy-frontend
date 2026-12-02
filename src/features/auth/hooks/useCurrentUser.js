@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { normalizeRole } from "@/features/auth/authRoles.js";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { normalizeRole } from "@/features/auth/utils/authRoles.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { getCurrentUser } from "@/features/auth/api/authApi.js";
 
 export const CURRENT_USER_QUERY_KEY = ["auth", "me"];
@@ -32,10 +32,12 @@ function normalizeUser(responseData) {
   };
 }
 
-async function fetchCurrentUser() {
-  const response = await getCurrentUser();
+async function fetchCurrentUser({ signal, queryKey }) {
+  const response = await getCurrentUser(signal);
   const user = normalizeUser(response.data);
-  useAuthStore.getState().setUser(user);
+  if (useAuthStore.getState().sessionVersion === queryKey.at(-1)) {
+    useAuthStore.getState().setUser(user);
+  }
   return user;
 }
 

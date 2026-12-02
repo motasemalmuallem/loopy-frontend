@@ -1,17 +1,21 @@
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "@/features/auth/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { useSession } from "@/features/dashboard/session";
 import { Button } from "@/features/dashboard/ui/button";
 import teddy from "./teddy.svg";
 
 export function RentalRequestBanner() {
   const navigate = useNavigate();
+  const canUseStorefront = useCanUseStorefront();
   const accessToken = useAuthStore((state) => state.accessToken);
   const isRestoring = useAuthStore((state) => state.isRestoring);
   const demoAccount = useSession((state) => state.account);
   const signedIn = !isRestoring && Boolean(accessToken || demoAccount);
+
+  if (!canUseStorefront) return null;
 
   function openRequest() {
     if (signedIn) {

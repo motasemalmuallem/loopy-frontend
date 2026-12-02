@@ -34,7 +34,7 @@ export default function StoryPage() {
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main className="bg-background text-foreground">
         <SectionContainer
           as="div"

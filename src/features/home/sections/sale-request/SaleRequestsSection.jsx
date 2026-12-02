@@ -1,6 +1,7 @@
+import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { Plus, Shirt } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import { Button } from "@/features/dashboard/ui/button";
 import { SectionContainer } from "@/shared/components/SectionContainer";
@@ -37,10 +38,13 @@ function SaleRequestBanner({ children }) {
 
 export function SaleRequestsSection() {
   const navigate = useNavigate();
+  const canUseStorefront = useCanUseStorefront();
   const accessToken = useAuthStore((state) => state.accessToken);
   const isRestoring = useAuthStore((state) => state.isRestoring);
   const account = useSession((state) => state.account);
   const signedIn = Boolean(accessToken || account);
+
+  if (!canUseStorefront) return null;
 
   function openForm() {
     if (signedIn) {

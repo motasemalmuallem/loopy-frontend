@@ -15,7 +15,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <Navbar sellHref="/sell-piece" />
+      <Navbar />
       <main className="bg-background text-foreground">
         <SectionContainer as="div" className="max-w-5xl pt-5 pb-2 sm:pt-8">
           <nav

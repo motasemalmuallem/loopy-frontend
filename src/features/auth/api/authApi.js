@@ -1,6 +1,6 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { authMockMode } from "@/lib/api/apiConfig.js";
-import { useAuthStore } from "../authStore.js";
+import { useAuthStore } from "../store/authStore.js";
 
 import { authEndpoints } from "./authEndpoints.js";
 
@@ -13,6 +13,13 @@ const authRequestConfig = {
 
 const sessionMarkerKey = "loopy.authenticated";
 
+export function expireSession() {
+  setSessionMarker(false);
+  useAuthStore
+    .getState()
+    .clearSession("انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.");
+}
+
 function requireAuthApiBase() {
   if (!authMockMode && !import.meta.env.VITE_API_BASE_URL?.trim()) {
     throw new Error(
@@ -22,8 +29,9 @@ function requireAuthApiBase() {
 }
 
 export function hasSessionMarker() {
+  const key = authMockMode ? "loopie.mock-auth-session" : sessionMarkerKey;
   try {
-    return sessionStorage.getItem(sessionMarkerKey) === "true";
+    return Boolean(sessionStorage.getItem(key));
   } catch {
     return false;
   }
@@ -31,6 +39,11 @@ export function hasSessionMarker() {
 
 function setSessionMarker(isAuthenticated) {
   try {
+    if (authMockMode) {
+      if (!isAuthenticated)
+        sessionStorage.removeItem("loopie.mock-auth-session");
+      return;
+    }
     if (isAuthenticated) {
       sessionStorage.setItem(sessionMarkerKey, "true");
     } else {
@@ -89,7 +102,7 @@ export async function signIn(identifier, password, identifierType) {
   );
 
   return saveAuthPayload(readAuthPayload(response.data), {
-    persistMarker: !authMockMode,
+    persistMarker: true,
   });
 }
 
@@ -115,7 +128,11 @@ export async function registerAccount({
     return { session: saveAuthPayload(payload), user: payload.user };
   }
 
-  return { session: null, user: payload.user };
+  return {
+    session: null,
+    user: payload.user,
+    verification: (response.data?.data ?? response.data)?.verification,
+  };
 }
 
 let refreshPromise;
@@ -148,20 +165,15 @@ export function refreshSession() {
 
         return saveAuthPayload(readAuthPayload(data), {
           preserveExisting: true,
-          persistMarker: !authMockMode,
+          persistMarker: true,
         });
       })
       .catch((error) => {
         if (useAuthStore.getState().sessionVersion === sessionVersion) {
-          useAuthStore.getState().clearSession();
-          if (hasSessionMarker()) {
-            useAuthStore
-              .getState()
-              .setSessionError(
-                "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.",
-              );
-          }
-          setSessionMarker(false);
+          const hadSession =
+            Boolean(initialState.accessToken) || hasSessionMarker();
+          if (hadSession) expireSession();
+          else useAuthStore.getState().clearSession();
         }
         throw error;
       })
@@ -173,16 +185,21 @@ export function refreshSession() {
   return refreshPromise;
 }
 
-export async function getCurrentUser() {
+export async function getCurrentUser(signal) {
   requireAuthApiBase();
-  return apiClient.get(authEndpoints.me, { mockContract: true });
+  return apiClient.get(authEndpoints.me, { mockContract: true, signal });
 }
 
-export async function signOut() {
+export function clearLocalSession() {
   const { accessToken, refreshToken } = useAuthStore.getState();
   setSessionMarker(false);
   useAuthStore.getState().clearSession();
+  return { accessToken, refreshToken };
+}
 
+export async function signOut(
+  { accessToken, refreshToken } = clearLocalSession(),
+) {
   try {
     requireAuthApiBase();
     await apiClient.post(
@@ -198,7 +215,19 @@ export async function signOut() {
     return null;
   } catch (error) {
     return error;
-  } finally {
-    useAuthStore.getState().clearSession();
   }
 }
+
+async function submitAuthAction(endpoint, payload) {
+  requireAuthApiBase();
+  const response = await apiClient.post(endpoint, payload, authRequestConfig);
+  return response.data?.data ?? response.data;
+}
+export const requestPasswordReset = (payload) =>
+  submitAuthAction(authEndpoints.forgotPassword, payload);
+export const resetPassword = (payload) =>
+  submitAuthAction(authEndpoints.resetPassword, payload);
+export const verifyAccount = (payload) =>
+  submitAuthAction(authEndpoints.verify, payload);
+export const resendVerification = (payload) =>
+  submitAuthAction(authEndpoints.resendVerification, payload);

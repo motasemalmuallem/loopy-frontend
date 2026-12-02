@@ -5,7 +5,7 @@ import {
   now,
   owned,
 } from "@/shared/mocks/storefrontState.js";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session.js";
 import {
   acceptPrice,

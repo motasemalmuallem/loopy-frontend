@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useRegisterAccount } from "@/features/auth/hooks/useAuthMutations.js";
-import { getAuthReturnTo } from "@/features/auth/authReturnTo.js";
+import { getAuthReturnTo } from "@/features/auth/utils/authReturnTo.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -17,7 +17,7 @@ import {
   getIdentifierType,
   normalizeIdentifier,
   registerSchema,
-} from "@/features/auth/authValidation.js";
+} from "@/features/auth/schemas/authValidation.js";
 
 export default function RegisterPage() {
   const { mutateAsync: registerAccount } = useRegisterAccount();
@@ -54,6 +54,18 @@ export default function RegisterPage() {
         identifierType,
         password: values.password,
       });
+
+      if (result.verification) {
+        navigate(paths.verifyOtp, {
+          replace: true,
+          state: {
+            verification: result.verification,
+            identifier: normalizeIdentifier(values.identifier, identifierType),
+            from: location.state?.from,
+          },
+        });
+        return;
+      }
 
       if (!result.session) {
         navigate("/sign-in?registered=1", {

@@ -7,6 +7,7 @@ export const useAuthStore = create((set) => ({
   role: "guest",
   sessionError: null,
   isRestoring: true,
+  isSigningOut: false,
   sessionVersion: 0,
   setSession: ({ accessToken, refreshToken, user }) =>
     set((state) => ({
@@ -20,13 +21,14 @@ export const useAuthStore = create((set) => ({
     })),
   setUser: (user) => set({ user, role: user?.role ?? "user" }),
   setRestoring: (isRestoring) => set({ isRestoring }),
-  clearSession: () =>
+  setSigningOut: (isSigningOut) => set({ isSigningOut }),
+  clearSession: (sessionError = null) =>
     set((state) => ({
       accessToken: null,
       refreshToken: null,
       user: null,
       role: "guest",
-      sessionError: null,
+      sessionError,
       isRestoring: false,
       sessionVersion: state.sessionVersion + 1,
     })),

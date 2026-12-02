@@ -1,8 +1,4 @@
 import { paths } from "@/routes/paths.js";
-import {
-  useSession,
-  withDemoContactDetails,
-} from "@/features/dashboard/session";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import LoginPage from "@/features/auth/pages/LoginPage.jsx";
@@ -13,7 +9,6 @@ import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage.jsx";
 import VerifyOtpPage from "@/features/auth/pages/VerifyOtpPage.jsx";
 import TermsPage from "@/features/auth/pages/TermsPage.jsx";
 import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
-import { useAuthStore } from "@/features/auth/authStore.js";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import BoxOfferPage from "@/features/home/sections/boxes/pages/BoxOfferPage.jsx";
 import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
@@ -27,7 +22,9 @@ import {
   dashboardPath,
   dashboardSections,
 } from "@/features/dashboard/dashboard-sections";
-import { Login, RequireAdmin } from "@/features/dashboard/guards/Access";
+import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage.jsx";
+import GuestAccess from "./GuestAccess.jsx";
+import StorefrontAccess from "./StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 
 const DashboardLayout = lazy(
@@ -54,69 +51,14 @@ const DashboardUIShowcase = import.meta.env.DEV
   ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase"))
   : null;
 
-function AdminAccess() {
-  const accessToken = useAuthStore((state) => state.accessToken);
-  const isRestoring = useAuthStore((state) => state.isRestoring);
-
-  if (isRestoring) {
-    return <p role="status">جارٍ التحقق من الجلسة...</p>;
-  }
-  if (accessToken) {
-    return (
-      <AuthGuard roles={["admin"]}>
-        <Outlet />
-      </AuthGuard>
-    );
-  }
-  return <RequireAdmin />;
-}
-
 const DeliveryPage = lazy(
   () =>
     import("@/features/dashboard/features/delivery-worker/pages/DeliveryPage"),
 );
 
-function DeliveryAccess() {
-  const { pathname } = useLocation();
-  const account = useSession((state) => state.account);
-  const token = useAuthStore((state) => state.accessToken);
-  const restoring = useAuthStore((state) => state.isRestoring);
-  if (restoring) return <p role="status">جارٍ التحقق من الجلسة...</p>;
-  if (token)
-    return (
-      <AuthGuard roles={["delivery_worker"]}>
-        <Outlet />
-      </AuthGuard>
-    );
-  if (!account)
-    return <Navigate replace to={paths.login} state={{ returnTo: pathname }} />;
-  if (account.role !== "delivery_worker")
-    return <Navigate replace to={account.role === "admin" ? "/admin" : "/"} />;
-  return <Outlet />;
-}
-
 function LegacyDashboard() {
   const location = useLocation();
   return <Navigate replace to={"/admin" + location.search} />;
-}
-
-function AccountAccess() {
-  const account = useSession((state) => state.account);
-  const accessToken = useAuthStore((state) => state.accessToken);
-  const isRestoring = useAuthStore((state) => state.isRestoring);
-
-  if (!isRestoring && !accessToken && account) {
-    if (account.role === "delivery_worker") {
-      return <Navigate replace to={paths.delivery} />;
-    }
-    return <ProfilePage demoAccount={withDemoContactDetails(account)} />;
-  }
-
-  return (
-    <AuthGuard>
-      <ProfilePage />
-    </AuthGuard>
-  );
 }
 
 export default function AppRoutes() {
@@ -126,20 +68,39 @@ export default function AppRoutes() {
         <Route path={paths.home} element={<HomePage />} />
         <Route path={paths.featuredBox} element={<BoxOfferPage />} />
         <Route path={paths.products} element={<ProductsPage />} />
-        <Route path={paths.favorites} element={<FavoritesPage />} />
-        <Route path={paths.cart} element={<CartPage />} />
         <Route path={paths.story} element={<StoryPage />} />
         <Route path={paths.contact} element={<ContactPage />} />
-        <Route path="/sell-piece" element={<SellPiecePage />} />
-        <Route path="/request-piece" element={<RequestPiecePage />} />
-        <Route path={paths.login} element={<Login />} />
-        <Route path={paths.signIn} element={<LoginPage />} />
-        <Route path={paths.register} element={<RegisterPage />} />
-        <Route path={paths.forgotPassword} element={<ForgotPasswordPage />} />
-        <Route path={paths.verifyOtp} element={<VerifyOtpPage />} />
+        <Route
+          path="/sell-piece"
+          element={
+            <AuthGuard roles={["user"]}>
+              <SellPiecePage />
+            </AuthGuard>
+          }
+        />
+        <Route
+          path="/request-piece"
+          element={
+            <AuthGuard roles={["user"]}>
+              <RequestPiecePage />
+            </AuthGuard>
+          }
+        />
         <Route path={paths.terms} element={<TermsPage />} />
-        <Route path={paths.profile} element={<AccountAccess />} />
-        <Route path={paths.account} element={<AccountAccess />} />
+        <Route element={<StorefrontAccess />}>
+          <Route path={paths.favorites} element={<FavoritesPage />} />
+          <Route path={paths.cart} element={<CartPage />} />
+          <Route path={paths.profile} element={<ProfilePage />} />
+          <Route path={paths.account} element={<ProfilePage />} />
+        </Route>
+        <Route element={<GuestAccess />}>
+          <Route path={paths.login} element={<LoginPage />} />
+          <Route path={paths.signIn} element={<LoginPage />} />
+          <Route path={paths.register} element={<RegisterPage />} />
+          <Route path={paths.forgotPassword} element={<ForgotPasswordPage />} />
+          <Route path={paths.resetPassword} element={<ResetPasswordPage />} />
+          <Route path={paths.verifyOtp} element={<VerifyOtpPage />} />
+        </Route>
         <Route
           path={paths.accountAdmin}
           element={
@@ -148,12 +109,24 @@ export default function AppRoutes() {
             </AuthGuard>
           }
         />
-        <Route element={<DeliveryAccess />}>
+        <Route
+          element={
+            <AuthGuard roles={["delivery_worker"]}>
+              <Outlet />
+            </AuthGuard>
+          }
+        >
           <Route path={paths.delivery} element={<DashboardLayout worker />}>
             <Route index element={<DeliveryPage />} />
           </Route>
         </Route>
-        <Route element={<AdminAccess />}>
+        <Route
+          element={
+            <AuthGuard roles={["admin"]}>
+              <Outlet />
+            </AuthGuard>
+          }
+        >
           <Route path={dashboardPath} element={<DashboardLayout />}>
             {dashboardSections.map(({ path }) => (
               <Route

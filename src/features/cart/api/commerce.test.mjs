@@ -33,7 +33,7 @@ before(async () => {
   sellerMock = await load("seller/mocks/submissions.mock.js");
   priceReview = await load("seller/api/price-review.js");
   const { signIn } = await load("auth/api/authApi.js");
-  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  await signIn("reem@example.com", "loopie123", "email");
 });
 
 after(async () => {
@@ -147,7 +147,7 @@ test("seller credit is awarded once by the assigned worker and publishing activa
     minPoints: 20,
     maxPoints: 40,
   });
-  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  await signIn("reem@example.com", "loopie123", "email");
   const [point] = await seller.listPickupPoints();
   await seller.acceptPrice(submission.id, {
     handoverMethod: "drop_off_point",
@@ -173,7 +173,7 @@ test("seller credit is awarded once by the assigned worker and publishing activa
       finalPoints: 30,
     });
   }
-  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  await signIn("reem@example.com", "loopie123", "email");
   assert.equal((await account.getWallet()).balance, balance + 30);
   assert.equal((await account.getProfile()).isSeller, false);
   await signOut();
@@ -190,6 +190,50 @@ test("seller credit is awarded once by the assigned worker and publishing activa
       rentPrice: 20,
     });
   }
-  await signIn("reem@example.com", "LoopieDemo2026!", "email");
+  await signIn("reem@example.com", "loopie123", "email");
   assert.equal((await account.getProfile()).isSeller, true);
+});
+
+test("administrators can read the public catalog but cannot use customer operations", async () => {
+  const { signIn, signOut } = await server.ssrLoadModule(
+    "/src/features/auth/api/authApi.js",
+  );
+  const catalog = await server.ssrLoadModule(
+    "/src/features/products/api/catalog.js",
+  );
+  await signOut();
+  await signIn("admin@example.com", "loopie123", "email");
+  try {
+    const product = (await catalog.listCatalog())[0];
+    assert.equal((await catalog.getProduct(product.id)).id, product.id);
+    const forbidden = { status: 403, code: "FORBIDDEN" };
+    await assert.rejects(commerce.getCart(), forbidden);
+    await assert.rejects(
+      commerce.addCartItem({ itemType: "buy", itemId: product.id }),
+      forbidden,
+    );
+    await assert.rejects(
+      commerce.addCartItem({
+        itemType: "rent",
+        itemId: product.id,
+        rentalDays: 3,
+      }),
+      forbidden,
+    );
+    await assert.rejects(commerce.checkout("admin-checkout"), forbidden);
+    await assert.rejects(seller.listPickupPoints(), forbidden);
+    await assert.rejects(
+      seller.submitSale({
+        images: [new File(["image"], "demo.png", { type: "image/png" })],
+        hasDamage: false,
+        name: "قطعة تجريبية",
+        condition: "used",
+        ageMonths: 18,
+        heightCm: 80,
+      }),
+      forbidden,
+    );
+  } finally {
+    await signOut();
+  }
 });

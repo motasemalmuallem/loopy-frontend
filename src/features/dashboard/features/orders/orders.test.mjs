@@ -38,7 +38,7 @@ before(async () => {
   profileApi = await server.ssrLoadModule(
     "/src/features/profile/api/profile.api.js",
   );
-  authStore = await server.ssrLoadModule("/src/features/auth/authStore.js");
+  authStore = await server.ssrLoadModule("/src/features/auth/store/authStore.js");
 });
 
 after(async () => {

@@ -1,4 +1,4 @@
-import { useAuthStore } from "@/features/auth/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { adminData } from "@/shared/mocks/admin-data";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { create } from "zustand";
@@ -89,41 +89,24 @@ export function enterDemo(id) {
   sessionStorage.setItem(key, id);
   useSession.setState({ account });
 }
-export function signInDemoAdmin(email, password, client) {
-  if (!mockEnabled || email.toLowerCase() !== demoAdmin.email) return false;
-  if (password !== "LoopieDemo2026!") {
-    throw new Error("كلمة مرور الحساب التجريبي غير صحيحة.");
-  }
-  if (useAuthStore.getState().accessToken) {
-    throw new Error("سجّل خروجك من حسابك الحالي لتجربة حساب الإدارة.");
-  }
-  client.removeQueries({ queryKey: ["admin"] });
-  client.removeQueries({ queryKey: ["delivery-tasks"] });
-  enterDemo(demoAdmin.id);
-  return true;
-}
 export function logout(client) {
   client.removeQueries({ queryKey: ["admin"] });
   client.removeQueries({ queryKey: ["delivery-tasks"] });
   sessionStorage.removeItem(key);
   useSession.setState({ account: null });
 }
+export function getMockAccount() {
+  if (!mockEnabled) return null;
+  const { accessToken, user } = useAuthStore.getState();
+  return accessToken ? user : useSession.getState().account;
+}
+
 export function requireAdmin() {
-  if (
-    !mockEnabled ||
-    useAuthStore.getState().accessToken ||
-    useSession.getState().account?.role !== "admin"
-  )
-    throw Error("تحتاج إلى صلاحية الإدارة");
+  if (getMockAccount()?.role !== "admin") throw Error("تحتاج إلى صلاحية الإدارة");
 }
 
 export function requireDeliveryWorker() {
-  const account = useSession.getState().account;
-  if (
-    !mockEnabled ||
-    useAuthStore.getState().accessToken ||
-    account?.role !== "delivery_worker"
-  )
-    throw Error("تحتاج إلى صلاحية عامل توصيل.");
+  const account = getMockAccount();
+  if (account?.role !== "delivery_worker") throw Error("تحتاج إلى صلاحية عامل توصيل.");
   return account;
 }

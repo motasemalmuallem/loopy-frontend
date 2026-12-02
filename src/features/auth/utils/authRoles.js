@@ -11,7 +11,7 @@ export function normalizeRole(value) {
 
   if (role === "admin" || role === "administrator") return "admin";
   if (role === "delivery_worker") return "delivery_worker";
-  return "user";
+  return role === "user" ? "user" : "guest";
 }
 
 export function getRoleLabel(role) {

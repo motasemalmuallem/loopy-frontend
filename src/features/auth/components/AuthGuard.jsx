@@ -1,34 +1,30 @@
 import { paths } from "@/routes/paths.js";
-import { Navigate } from "react-router";
 import { LoaderCircle, RefreshCw, ShieldAlert } from "lucide-react";
-import { useEffect } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
-import { useAuthStore } from "@/features/auth/authStore.js";
+import { Link, Navigate, useLocation } from "react-router";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { useSession } from "@/features/dashboard/session.js";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
 
 export default function AuthGuard({ children, roles = ["user", "admin"] }) {
-  const navigate = useNavigate();
   const location = useLocation();
   const accessToken = useAuthStore((state) => state.accessToken);
+  const sessionError = useAuthStore((state) => state.sessionError);
   const isRestoring = useAuthStore((state) => state.isRestoring);
+  const isSigningOut = useAuthStore((state) => state.isSigningOut);
   const {
-    data: user,
+    data: currentUser,
     error,
     isLoading,
     isFetching,
     refetch,
   } = useCurrentUser(Boolean(accessToken));
 
-  useEffect(() => {
-    if (!isRestoring && !accessToken) {
-      navigate("/sign-in?reason=login-required", {
-        replace: true,
-        state: { from: location },
-      });
-    }
-  }, [accessToken, isRestoring, location, navigate]);
+  const legacyAccount = useSession((state) => state.account);
+  const user = accessToken ? currentUser : legacyAccount;
+
+  if (isSigningOut) return null;
 
   if (isRestoring || (accessToken && isLoading)) {
     return (
@@ -41,7 +37,32 @@ export default function AuthGuard({ children, roles = ["user", "admin"] }) {
     );
   }
 
-  if (!accessToken) return null;
+  if (!accessToken && !legacyAccount)
+    return (
+      <Navigate
+        replace
+        to={
+          paths.signIn +
+          (sessionError ? "?reason=session-expired" : "?reason=login-required")
+        }
+        state={{ from: location }}
+      />
+    );
+
+  if (error?.status === 403 || (user && !roles.includes(user.role))) {
+    return (
+      <main className="profile-page">
+        <section className="auth-guard-message" role="alert">
+          <ShieldAlert aria-hidden="true" size={28} />
+          <h1>الوصول غير مسموح</h1>
+          <p>ليست لديك الصلاحيات اللازمة للوصول إلى هذه الصفحة.</p>
+          <Link className="home-auth-link" to={paths.home}>
+            العودة إلى الرئيسية
+          </Link>
+        </section>
+      </main>
+    );
+  }
 
   if (error) {
     return (
@@ -65,30 +86,6 @@ export default function AuthGuard({ children, roles = ["user", "admin"] }) {
   }
 
   if (!user) return null;
-
-  if (user.role === "delivery_worker" && !roles.includes(user.role))
-    return <Navigate replace to={paths.delivery} />;
-  if (!roles.includes(user.role)) {
-    return (
-      <main className="profile-page">
-        <section className="auth-guard-message" role="alert">
-          <ShieldAlert aria-hidden="true" size={28} />
-          <h1>الوصول غير مسموح</h1>
-          <p>
-            {roles.includes("admin")
-              ? "ليست لديك الصلاحيات اللازمة للوصول إلى لوحة الإدارة."
-              : "يرجى تسجيل الدخول أولاً للوصول إلى هذه الصفحة."}
-          </p>
-          <Link
-            className="home-auth-link"
-            to={user.role === "guest" ? "/" : "/account"}
-          >
-            {user.role === "guest" ? "العودة إلى الرئيسية" : "العودة إلى حسابك"}
-          </Link>
-        </section>
-      </main>
-    );
-  }
 
   return children;
 }
