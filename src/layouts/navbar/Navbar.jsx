@@ -1,6 +1,17 @@
 import { useIsAdmin } from "@/features/auth/hooks/useIsAdmin.js";
 import { paths } from "@/routes/paths.js";
-import { Heart, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import {
+  Heart,
+  LayoutDashboard,
+  LogIn,
+  Menu,
+  Search,
+  ShoppingCart,
+  Truck,
+  UserRound,
+  UserRoundPlus,
+  X,
+} from "lucide-react";
 import { selectCartCount, useCart } from "@/features/cart/store/cart";
 import { useMergeGuestFavorites } from "@/features/favorites/hooks/useFavorites";
 import { Collapsible } from "radix-ui";
@@ -11,6 +22,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/features/dashboard/ui/dropdown-menu.jsx";
 import { useAuthStore } from "@/features/auth/store/authStore";
@@ -18,11 +30,18 @@ import { useSession } from "@/features/dashboard/session";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 
-const iconButton =
+const iconButtonBase =
   "grid size-9 shrink-0 place-items-center rounded-full border border-primary/20 lg:size-12 [&>svg]:size-[1.125rem] lg:[&>svg]:size-[1.375rem]";
 
+const iconButton =
+  iconButtonBase +
+  " cursor-pointer hover:border-primary/45 hover:bg-loopie-soft-blue hover:text-primary focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-wait disabled:opacity-60 motion-safe:transition-[background-color,border-color,color,scale,translate] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-95 data-[state=open]:border-primary/45 data-[state=open]:bg-loopie-soft-blue data-[state=open]:text-primary";
+
+const accountMenuItem =
+  "min-h-11 gap-3 text-start font-semibold focus:bg-loopie-soft-blue focus:text-primary";
+
 const navLinkClass =
-  "relative aria-[current=page]:text-primary lg:aria-[current=page]:after:absolute lg:aria-[current=page]:after:-bottom-3 lg:aria-[current=page]:after:left-1/2 lg:aria-[current=page]:after:size-2 lg:aria-[current=page]:after:-translate-x-1/2 lg:aria-[current=page]:after:rounded-full lg:aria-[current=page]:after:bg-current";
+  "relative w-fit cursor-pointer rounded-sm underline decoration-transparent underline-offset-6 hover:text-primary hover:decoration-loopie-blue-400 focus-visible:text-primary focus-visible:decoration-loopie-blue-400 motion-safe:transition-[color,text-decoration-color] motion-safe:duration-200 aria-[current=page]:text-primary lg:aria-[current=page]:after:absolute lg:aria-[current=page]:after:-bottom-3 lg:aria-[current=page]:after:left-1/2 lg:aria-[current=page]:after:size-2 lg:aria-[current=page]:after:-translate-x-1/2 lg:aria-[current=page]:after:rounded-full lg:aria-[current=page]:after:bg-current";
 
 export function Navbar() {
   const cartCount = useCart(selectCartCount);
@@ -43,6 +62,11 @@ export function Navbar() {
     : accountRole === "delivery_worker"
       ? paths.delivery
       : paths.profile;
+  const AccountIcon = isAdmin
+    ? LayoutDashboard
+    : accountRole === "delivery_worker"
+      ? Truck
+      : UserRound;
   const closeMenu = () => setOpen(false);
 
   useEffect(() => {
@@ -130,7 +154,10 @@ export function Navbar() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-4">
             <button
-              className={iconButton + " max-[360px]:hidden"}
+              className={
+                iconButtonBase +
+                " cursor-not-allowed text-primary/55 max-[360px]:hidden"
+              }
               type="button"
               aria-label="البحث"
               disabled
@@ -182,17 +209,25 @@ export function Navbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="border-primary/20 bg-background text-foreground"
+                sideOffset={8}
+                className="min-w-44 border-primary/20 bg-background text-foreground"
               >
                 {signedIn ? (
                   <>
-                    <DropdownMenuItem asChild>
+                    <DropdownMenuItem asChild className={accountMenuItem}>
                       <Link to={accountHref} onClick={closeMenu}>
+                        <AccountIcon
+                          aria-hidden="true"
+                          className="size-4 text-primary"
+                        />
                         {isAdmin ? "لوحة التحكم" : "حسابي"}
                       </Link>
                     </DropdownMenuItem>
+                    <DropdownMenuSeparator className="bg-primary/15" />
                     <DropdownMenuItem
                       asChild
+                      className={accountMenuItem}
+                      variant="destructive"
                       onSelect={(event) => event.preventDefault()}
                     >
                       <SignOutButton demo={!accessToken} className="w-full" />
@@ -200,13 +235,21 @@ export function Navbar() {
                   </>
                 ) : (
                   <>
-                    <DropdownMenuItem asChild>
+                    <DropdownMenuItem asChild className={accountMenuItem}>
                       <Link to={paths.signIn} onClick={closeMenu}>
+                        <LogIn
+                          aria-hidden="true"
+                          className="size-4 text-primary"
+                        />
                         تسجيل الدخول
                       </Link>
                     </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
+                    <DropdownMenuItem asChild className={accountMenuItem}>
                       <Link to={paths.register} onClick={closeMenu}>
+                        <UserRoundPlus
+                          aria-hidden="true"
+                          className="size-4 text-primary"
+                        />
                         إنشاء حساب
                       </Link>
                     </DropdownMenuItem>
@@ -217,10 +260,7 @@ export function Navbar() {
             <Collapsible.Trigger
               ref={menuButton}
               aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
-              className={
-                iconButton +
-                " data-[state=open]:border-primary data-[state=open]:bg-accent/30 lg:hidden"
-              }
+              className={iconButton + " lg:hidden"}
             >
               {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
             </Collapsible.Trigger>
