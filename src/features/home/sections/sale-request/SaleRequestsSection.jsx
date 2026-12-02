@@ -15,9 +15,9 @@ function SaleRequestBanner({ children }) {
       aria-labelledby="sale-request-title"
       className="home-section-spacing"
     >
-      <div className="flex flex-col items-start gap-5 rounded-3xl bg-loopie-pink-100/35 p-6 md:flex-row md:items-center md:justify-between md:px-12 md:py-8">
+      <div className="flex flex-col items-start gap-5 rounded-3xl bg-loopie-pink-100/45 p-6 md:flex-row md:items-center md:justify-between md:px-12 md:py-8">
         <div className="flex items-start gap-3 md:items-center md:gap-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-background text-secondary md:size-16 md:rounded-2xl">
+          <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-background text-primary md:size-16 md:rounded-2xl">
             <Shirt aria-hidden="true" className="size-6 md:size-8" />
           </span>
           <div>

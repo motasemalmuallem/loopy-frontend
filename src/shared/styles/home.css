@@ -1,3 +1,5 @@
+@reference "../../index.css";
+
 .home-auth-actions {
   display: flex;
   align-items: center;
@@ -37,5 +39,28 @@
 @media (max-width: 720px) {
   .home-auth-actions {
     gap: 0.6rem;
+  }
+}
+
+@layer components {
+  :root:has(.home-palette) {
+    scrollbar-color: var(--color-loopie-blue-600) var(--background);
+  }
+
+  .home-palette {
+    --muted-foreground: var(--foreground);
+    --border: var(--color-loopie-blue-600);
+  }
+
+  .home-testimonials-scroll {
+    scrollbar-color: var(--primary) var(--color-loopie-blue-100);
+  }
+
+  .home-motion :is(a, button:not(:disabled)) {
+    @apply transition-[background-color,border-color,color,box-shadow,scale] duration-200 ease-out motion-reduce:transition-none;
+  }
+
+  .home-motion :is(a, button:not(:disabled)):active {
+    @apply motion-safe:scale-95;
   }
 }

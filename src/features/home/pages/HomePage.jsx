@@ -12,6 +12,7 @@ import { RentalRequestBanner } from "../sections/rental-catalog/RentalRequestBan
 import { SaleRequestsSection } from "../sections/sale-request/SaleRequestsSection";
 import { WhyLoopySection } from "../sections/whyLoopy/WhyLoopySection";
 import { TestimonialsSection } from "../sections/testimonials/TestimonialsSection";
+import { HomeReveal } from "../components/HomeReveal";
 import "@/shared/styles/home.css";
 
 export default function HomePage() {
@@ -22,21 +23,37 @@ export default function HomePage() {
   }, [hash, key]);
 
   return (
-    <>
+    <div className="home-palette">
       <Navbar sellHref="#sale-request-title" />
-      <main className="min-h-screen bg-background text-foreground">
+      <main className="home-motion min-h-screen bg-background text-foreground">
         <HeroSection />
-        <HeroBenefits />
-        <ProductsPage />
+        <HomeReveal>
+          <HeroBenefits />
+        </HomeReveal>
+        <HomeReveal>
+          <ProductsPage />
+        </HomeReveal>
         <ProductWelcome />
-        <RentalRequestBanner />
-        <WhyLoopySection />
-        <TestimonialsSection />
-        <BoxOfferSection />
-        <SaleRequestsSection />
-        <EnvironmentSection />
+        <HomeReveal>
+          <RentalRequestBanner />
+        </HomeReveal>
+        <HomeReveal>
+          <WhyLoopySection />
+        </HomeReveal>
+        <HomeReveal>
+          <TestimonialsSection />
+        </HomeReveal>
+        <HomeReveal>
+          <BoxOfferSection />
+        </HomeReveal>
+        <HomeReveal>
+          <SaleRequestsSection />
+        </HomeReveal>
+        <HomeReveal>
+          <EnvironmentSection />
+        </HomeReveal>
       </main>
       <Footer />
-    </>
+    </div>
   );
 }

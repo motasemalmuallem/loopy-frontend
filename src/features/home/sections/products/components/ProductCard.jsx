@@ -10,7 +10,7 @@ export function ProductCard({ product, saved, onFavorite, onDetails }) {
     ({ id }) => id === homeCatalogIds[product.id],
   );
   return (
-    <article className="product-card border border-border/50">
+    <article className="product-card border border-loopie-pink-200/70">
       <div className="product-art">
         <div
           className={"product-photo p" + product.photo}
