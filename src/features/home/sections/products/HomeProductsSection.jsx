@@ -65,14 +65,12 @@ export default function HomeProductsSection() {
         className="scroll-mt-20 home-section-spacing max-md:flex max-md:flex-col lg:scroll-mt-28"
         id="products"
       >
-        <div className="section-head">
+        <div className="section-head flex flex-col max-sm:items-start! gap-3 sm:flex-row justify-between">
           <div>
             <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>
             <h2>قطع حلوة… ناطرة صغيرك</h2>
             <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
           </div>
-        </div>
-        <div className="mb-5 flex max-md:order-last max-md:mt-3 max-md:mb-0 max-md:justify-center">
           <Button
             asChild
             variant="storefront"
@@ -84,6 +82,8 @@ export default function HomeProductsSection() {
               عرض المزيد
             </Link>
           </Button>
+        </div>
+        <div className="mb-5 flex max-md:order-last max-md:mt-3 max-md:mb-0 max-md:justify-center">
         </div>
         <div className="carousel-viewport" ref={viewport} aria-label="قطع لوبي">
           <div className="carousel" ref={carousel}>
