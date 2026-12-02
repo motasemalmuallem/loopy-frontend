@@ -1,12 +1,6 @@
-import { cn } from "@/lib/cn.js";
-function Skeleton({ className, ...props }) {
-  return (
-    <div
-      data-slot="skeleton"
-      aria-hidden="true"
-      className={cn("rounded-md bg-muted motion-safe:animate-pulse", className)}
-      {...props}
-    />
-  );
-}
-export { Skeleton };
+export {
+  DashboardPageSkeleton,
+  MetricsSkeleton,
+  Skeleton,
+  TableSkeleton,
+} from "@/shared/components/ui/skeleton";

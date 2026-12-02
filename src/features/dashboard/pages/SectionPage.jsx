@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
 import { dashboardSections } from "../dashboard-sections";
 import { Records } from "@/features/dashboard/components/Records";
-import { PageFrame, PageHeader } from "../ui/page-layout";
+import { PageFrame } from "../ui/page-frame";
+import { PageHeader } from "../ui/page-header";
 import { OverviewReports } from "../features/overview/OverviewReports";
 import { AddAdminDialog } from "../features/users/AddAdminDialog";
 import SettingsPage from "../features/settings/pages/SettingsPage";

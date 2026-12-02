@@ -1,12 +1,12 @@
 @theme inline {
   --color-background: var(--dashboard-background, var(--background));
   --color-foreground: var(--dashboard-foreground, var(--foreground));
-  --color-card: var(--dashboard-card);
-  --color-card-foreground: var(--dashboard-foreground);
-  --color-popover: var(--dashboard-card);
-  --color-popover-foreground: var(--dashboard-foreground);
+  --color-card: var(--dashboard-card, var(--background));
+  --color-card-foreground: var(--dashboard-foreground, var(--foreground));
+  --color-popover: var(--dashboard-card, var(--background));
+  --color-popover-foreground: var(--dashboard-foreground, var(--foreground));
   --color-primary: var(--primary);
-  --color-primary-foreground: var(--dashboard-card, var(--primary-foreground));
+  --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--dashboard-muted, var(--secondary));
   --color-secondary-foreground: var(
     --dashboard-foreground,
@@ -22,16 +22,19 @@
     --dashboard-foreground,
     var(--accent-foreground)
   );
-  --color-destructive: var(--dashboard-destructive);
+  --color-destructive: var(--dashboard-destructive, var(--error));
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--sidebar-border, var(--border));
-  --color-input: var(--dashboard-input);
+  --color-border-subtle: var(--dashboard-border-subtle, var(--border-subtle));
+  --color-input: var(--dashboard-input, var(--border));
   --color-ring: var(--dashboard-ring, var(--ring));
-  --color-sidebar: var(--dashboard-card);
-  --color-sidebar-foreground: var(--dashboard-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--dashboard-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--dashboard-ring);
+  --color-sidebar: var(--dashboard-card, var(--background));
+  --color-sidebar-foreground: var(--dashboard-foreground, var(--foreground));
+  --color-sidebar-accent: var(--sidebar-accent, var(--muted));
+  --color-sidebar-accent-foreground: var(--dashboard-foreground, var(--foreground));
+  --color-sidebar-border: var(--sidebar-border, var(--border-subtle));
+  --color-sidebar-ring: var(--dashboard-ring, var(--ring));
 }
 
 /* Radix and Vaul render overlays outside the page container. */
@@ -39,51 +42,79 @@ html:has(.loopy-dashboard) {
   --dashboard-background: var(--muted);
   --dashboard-card: var(--background);
   --dashboard-foreground: var(--foreground);
-  --dashboard-muted: color-mix(in srgb, var(--muted) 70%, var(--background));
+  --dashboard-muted: color-mix(in srgb, var(--muted) 72%, var(--background));
   --dashboard-muted-foreground: var(--muted-foreground);
   --dashboard-destructive: var(--error);
-  --sidebar-border: color-mix(in srgb, var(--border) 42%, var(--background));
+  --dashboard-border-subtle: var(--border-subtle);
+  --sidebar-border: var(--border-subtle);
   --dashboard-input: var(--border);
   --dashboard-ring: var(--ring);
-  --sidebar-accent: var(--muted);
+  --sidebar-accent: color-mix(in srgb, var(--color-loopie-blue-100) 42%, var(--background));
 }
 
 @layer base {
-  html:has(.loopy-dashboard) *,
-  html:has(.loopy-dashboard) ::before,
-  html:has(.loopy-dashboard) ::after {
-    border-color: var(--sidebar-border);
+  :where(html:has(.loopy-dashboard)) *,
+  :where(html:has(.loopy-dashboard)) ::before,
+  :where(html:has(.loopy-dashboard)) ::after {
+    border-color: var(--dashboard-border-subtle, var(--border-subtle));
   }
 }
 
 /* Sonner is mounted by AppProviders, outside the dashboard layout. */
 html:has(.loopy-dashboard) [data-sonner-toaster][data-sonner-theme] {
+  font-family: var(--font-sans);
+  --border-radius: 1rem;
   --normal-bg: var(--dashboard-card);
-  --normal-text: var(--foreground);
-  --normal-border: var(--sidebar-border);
+  --normal-text: var(--dashboard-foreground);
+  --normal-border: var(--dashboard-border-subtle);
+  --info-bg: var(--info);
+  --info-text: var(--info-foreground);
+  --info-border: var(--info);
   --success-bg: var(--success);
   --success-text: var(--success-foreground);
   --success-border: var(--success);
-  --error-bg: var(--error);
+  --error-bg: var(--dashboard-destructive);
   --error-text: var(--error-foreground);
-  --error-border: var(--error);
+  --error-border: var(--dashboard-destructive);
   --warning-bg: var(--warning);
   --warning-text: var(--warning-foreground);
   --warning-border: var(--warning);
 }
 
+html:has(.loopy-dashboard) [data-sonner-toast] {
+  border-radius: 1rem;
+  box-shadow: var(--shadow-surface);
+  font-family: var(--font-sans);
+}
+
+/* Dark theme derived exclusively from existing theme.css tokens (WCAG AA verified). */
 html:has(.loopy-dashboard[data-admin-theme="dark"]) {
   color-scheme: dark;
-  --dashboard-background: var(--foreground);
-  --dashboard-card: color-mix(in srgb, var(--foreground) 85%, var(--primary));
-  --dashboard-muted: color-mix(in srgb, var(--foreground) 65%, var(--border));
-  --dashboard-foreground: var(--background);
-  --dashboard-muted-foreground: var(--muted);
-  --dashboard-ring: var(--warning);
-  --sidebar-border: var(--border);
+  --dashboard-background: var(--accent-foreground);
+  --dashboard-card: var(--foreground);
+  --dashboard-muted: color-mix(in srgb, var(--foreground) 72%, var(--border));
+  --dashboard-foreground: var(--color-loopie-cream);
+  --dashboard-muted-foreground: color-mix(
+    in srgb,
+    var(--color-loopie-cream) 65%,
+    var(--color-loopie-blue-100)
+  );
+  --dashboard-ring: var(--color-loopie-gold-400);
+  --dashboard-border-subtle: color-mix(in srgb, var(--border) 55%, var(--foreground));
+  --sidebar-border: color-mix(in srgb, var(--border) 65%, var(--foreground));
+  --dashboard-input: var(--border);
   --sidebar-accent: var(--dashboard-muted);
-  --primary: var(--color-loopie-blue-100);
-  --dashboard-destructive: #bd263a;
-  --success: #96dfb0;
-  --success-foreground: var(--foreground);
+  --primary: var(--color-loopie-blue-300);
+  --primary-foreground: var(--accent-foreground);
+  --info: var(--color-loopie-blue-300);
+  --info-foreground: var(--accent-foreground);
+  --dashboard-destructive: color-mix(
+    in srgb,
+    var(--error) 35%,
+    var(--color-loopie-cream)
+  );
+  --error-foreground: var(--accent-foreground);
+  --success: color-mix(in srgb, var(--success) 35%, var(--color-loopie-cream));
+  --success-foreground: var(--accent-foreground);
+  --warning-foreground: var(--accent-foreground);
 }
