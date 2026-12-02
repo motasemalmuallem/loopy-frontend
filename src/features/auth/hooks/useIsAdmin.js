@@ -1,6 +1,6 @@
 import { useAuthStore } from "../store/authStore.js";
 import { normalizeRole } from "../utils/authRoles.js";
-import { useSession } from "@/features/dashboard/session.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
 
 function hasAdminRole(auth, demo) {
   return (

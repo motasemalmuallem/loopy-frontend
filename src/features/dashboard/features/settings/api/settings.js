@@ -1,3 +1,7 @@
+import {
+  hasSettingsReferences,
+  requiresProductApproval,
+} from "../mocks/settingsState.js";
 import apiClient from "@/lib/api/apiClient.js";
 
 const settingsPath = "/admin/settings";
@@ -15,4 +19,12 @@ export async function saveSettings({ section, value }) {
     requestConfig,
   );
   return data;
+}
+
+export function isSettingInUse(kind, id) {
+  return hasSettingsReferences(kind, id);
+}
+
+export function getProductApprovalPreference() {
+  return requiresProductApproval();
 }

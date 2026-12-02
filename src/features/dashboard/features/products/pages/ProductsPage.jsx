@@ -9,21 +9,21 @@ import {
   Plus,
 } from "lucide-react";
 import { toast } from "sonner";
-import { getDashboardDirection } from "../../../dashboard-sections";
-import { Button } from "../../../ui/button";
-import { PageFrame } from "../../../ui/page-frame";
-import { PageHeader } from "../../../ui/page-header";
-import { ContentPanel } from "../../../ui/content-panel";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
+import { Button } from "../../../../../shared/components/ui/button";
+import { PageFrame } from "../../../../../shared/components/ui/page-frame";
+import { PageHeader } from "../../../../../shared/components/ui/page-header";
+import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { RecordListPanel, RecordListFooter } from "../../../ui/record-list";
-import { EmptyState } from "../../../ui/empty-state";
+import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { TablePagination } from "../../../ui/table-pagination";
-import { Skeleton } from "../../../ui/skeleton";
+import { Skeleton } from "../../../../../shared/components/ui/skeleton";
 import ProductFilters from "../components/ProductFilters";
 import ProductForm from "../components/ProductForm";
 import { ProductCommand, ProductDetails } from "../components/ProductDialogs";
 import ProductsTable from "../components/ProductsTable";
-import { productText as t } from "../product-copy";
+import { productText as t } from "../constants/product-copy";
 import {
   useExportProducts,
   useProductDetail,

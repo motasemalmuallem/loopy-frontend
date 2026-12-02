@@ -20,12 +20,12 @@ import {
 } from "@/features/favorites/hooks/useFavorites.js";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart.jsx";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton.jsx";
-import { Badge } from "@/features/dashboard/ui/badge.jsx";
-import { Button } from "@/features/dashboard/ui/button.jsx";
+import { Badge } from "@/shared/components/ui/badge.jsx";
+import { Button } from "@/shared/components/ui/button.jsx";
 import { Footer } from "@/layouts/footer/Footer.jsx";
 import { Navbar } from "@/layouts/navbar/Navbar.jsx";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
-import { products as homeProducts } from "@/features/home/sections/products/data/products.js";
+import { listLegacyProductPreviews } from "@/features/products/api/legacy-product-previews.js";
 
 const pointsFormat = new Intl.NumberFormat("ar-SY");
 
@@ -57,7 +57,7 @@ export default function ProductDetailPage() {
   const toggleFavorite = useToggleFavorite();
   const product = query.data;
   const homeProduct = product
-    ? homeProducts.find(({ id }) => homeCatalogIds[id] === product.id)
+    ? listLegacyProductPreviews().find(({ id }) => homeCatalogIds[id] === product.id)
     : null;
   const saved = product ? favorites.includes(product.id) : false;
   const condition =

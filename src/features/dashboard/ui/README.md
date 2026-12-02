@@ -1,13 +1,13 @@
 # عناصر لوحة الإدارة
 
-صفحة `/admin/users` هي المثال العملي للأزرار والحقول والفلاتر وإجراءات كل صف. استوردوا العناصر من `@/features/dashboard/ui` وأيقونات الإجراءات من `lucide-react`.
+صفحة `/admin/users` هي المثال العملي للأزرار والحقول والفلاتر وإجراءات كل صف. استوردوا العناصر من `@/shared/components/ui` وأيقونات الإجراءات من `lucide-react`.
 
 ## الأزرار والحقول
 
 ```jsx
 import { Save, Search } from "lucide-react";
-import { Button } from "@/features/dashboard/ui/button";
-import { Input } from "@/features/dashboard/ui/input";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
 
 <label className="grid gap-1.5 text-label">
   بحث
@@ -41,11 +41,11 @@ import { Input } from "@/features/dashboard/ui/input";
 
 ## نوافذ الإجراءات
 
-راجعوا [مثال المستخدمين](../features/users/UserActions.jsx). نموذج التعديل بيستخدم `Dialog`، والحذف بيستخدم `ConfirmationDialog` مع عنوان واسم السجل. للإجراء غير المتزامن، خلّوا حالة الفتح مُدارة بالصفحة، وامنعوا الإغلاق التلقائي بـ `event.preventDefault()` داخل `onConfirm` ثم أغلقوا النافذة عند النجاح. مرّروا `pending` لنافذة التأكيد و`loading` لزر حفظ النموذج.
+راجعوا [مثال المستخدمين](../features/users/components/UserActions.jsx). نموذج التعديل بيستخدم `Dialog`، والحذف بيستخدم `ConfirmationDialog` مع عنوان واسم السجل. للإجراء غير المتزامن، خلّوا حالة الفتح مُدارة بالصفحة، وامنعوا الإغلاق التلقائي بـ `event.preventDefault()` داخل `onConfirm` ثم أغلقوا النافذة عند النجاح. مرّروا `pending` لنافذة التأكيد و`loading` لزر حفظ النموذج.
 
 ## بطاقات الملخّص
 
-استخدموا `SummaryMetrics` من `ui/summary-metrics` فوق قائمة السجلات. مرّروا عنوان المجموعة إلى `label` ومصفوفة `items` من عناصر بالشكل `{ label, value, icon, tone }`. الأيقونة اختيارية، والألوان المتاحة هي `neutral` و`primary` و`success`. الصفحة بتحسب الأرقام من مصدر بياناتها وبتنسّق القيمة قبل تمريرها. راجعوا [مثال ملخّص المستخدمين](../features/users/UsersSummary.jsx).
+استخدموا `SummaryMetrics` من `ui/summary-metrics` فوق قائمة السجلات. مرّروا عنوان المجموعة إلى `label` ومصفوفة `items` من عناصر بالشكل `{ label, value, icon, tone }`. الأيقونة اختيارية، والألوان المتاحة هي `neutral` و`primary` و`success`. الصفحة بتحسب الأرقام من مصدر بياناتها وبتنسّق القيمة قبل تمريرها. راجعوا [مثال ملخّص المستخدمين](../features/users/components/UsersSummary.jsx).
 
 ## قالب صفحات السجلات
 

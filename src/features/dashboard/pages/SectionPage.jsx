@@ -1,15 +1,15 @@
 import { lazy, Suspense } from "react";
-import { dashboardSections } from "../dashboard-sections";
+import { dashboardSections } from "../constants/dashboard-sections";
 import { Records } from "@/features/dashboard/components/Records";
-import { PageFrame } from "../ui/page-frame";
-import { PageHeader } from "../ui/page-header";
-import { OverviewReports } from "../features/overview/OverviewReports";
-import { AddAdminDialog } from "../features/users/AddAdminDialog";
+import { PageFrame } from "../../../shared/components/ui/page-frame";
+import { PageHeader } from "../../../shared/components/ui/page-header";
+import { OverviewReports } from "../features/overview/components/OverviewReports";
+import { AddAdminDialog } from "../features/users/components/AddAdminDialog";
 import SettingsPage from "../features/settings/pages/SettingsPage";
 import { ServicesPage } from "../features/services/pages/ServicesPage";
 
 const OrdersPage = lazy(() =>
-  import("@/features/dashboard/features/orders/OrdersPage.jsx").then(({ OrdersPage }) => ({
+  import("@/features/dashboard/features/orders/pages/OrdersPage.jsx").then(({ OrdersPage }) => ({
     default: OrdersPage,
   })),
 );

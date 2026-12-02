@@ -11,7 +11,7 @@ import {
   productStatuses,
   recordPoints,
 } from "@/shared/mocks/storefrontState.js";
-import { requireAdmin } from "@/features/dashboard/session.js";
+import { requireAdmin } from "@/features/auth/store/demoSession.js";
 
 function unavailable(line) {
   if (line.endsAt && Date.parse(line.endsAt) <= Date.now())

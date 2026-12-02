@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { ArrowLeft, Clock, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -11,15 +11,9 @@ import {
 } from "../hooks/useAuthMutations.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 
-const OTP_LENGTH = 6;
+import { normalizeDigits } from "../utils/normalizeDigits.js";
 
-function normalizeDigits(value) {
-  return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (digit) => {
-    const code = digit.charCodeAt(0);
-    const base = code <= 0x0669 ? 0x0660 : 0x06f0;
-    return String.fromCharCode(code - base + 48);
-  });
-}
+const OTP_LENGTH = 6;
 
 function formatCountdown(seconds) {
   return `00:${String(seconds).padStart(2, "0")}`;

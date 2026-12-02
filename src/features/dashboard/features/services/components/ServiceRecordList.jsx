@@ -15,8 +15,8 @@ import {
   TableHeader,
   TableRow,
   TableState,
-} from "../../../ui/table";
-import { getTablePageSize } from "../../../ui/table-page-size";
+} from "../../../../../shared/components/ui/table";
+import { getTablePageSize } from "../../../constants/table-page-size";
 import { TablePagination } from "../../../ui/table-pagination";
 
 const layout = "two-filters";

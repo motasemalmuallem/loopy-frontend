@@ -1,10 +1,10 @@
 import { useSearchParams } from "react-router";
 import { Boxes, Shirt } from "lucide-react";
-import { getDashboardDirection } from "../../../dashboard-sections";
-import { ContentPanel } from "../../../ui/content-panel";
-import { PageFrame } from "../../../ui/page-frame";
-import { PageHeader } from "../../../ui/page-header";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
+import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { PageFrame } from "../../../../../shared/components/ui/page-frame";
+import { PageHeader } from "../../../../../shared/components/ui/page-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../../../shared/components/ui/tabs";
 import { BoxDialog } from "../components/BoxDialog";
 import { BoxRecords } from "../components/BoxRecords";
 import { RentalRecords } from "../components/RentalRecords";

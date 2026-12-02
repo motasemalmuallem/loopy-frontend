@@ -1,9 +1,10 @@
+import { paths } from "@/app/router/paths.js";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { Plus, Shirt } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
-import { Button } from "@/features/dashboard/ui/button";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { Button } from "@/shared/components/ui/button";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 
 function SaleRequestBanner({ children }) {
@@ -48,12 +49,12 @@ export function SaleRequestsSection() {
 
   function openForm() {
     if (signedIn) {
-      navigate("/sell-piece");
+      navigate(paths.sellPiece);
       return;
     }
 
     navigate("/sign-in?reason=login-required", {
-      state: { from: { pathname: "/sell-piece" } },
+      state: { from: { pathname: paths.sellPiece } },
     });
   }
 

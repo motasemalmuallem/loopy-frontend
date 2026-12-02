@@ -2,7 +2,7 @@ import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import AuthFrame from "../components/AuthFrame.jsx";
 import { PasswordField } from "../components/AuthFields.jsx";
 import {

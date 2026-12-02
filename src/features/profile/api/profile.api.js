@@ -2,8 +2,8 @@ import { listMySaleRequests } from "@/features/dashboard/features/orders/api/ord
 import { adminData } from "@/shared/mocks/admin-data.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { mockEnabled, useSession } from "@/features/dashboard/session.js";
-import { readRentals } from "@/features/rental/rental-inventory.js";
+import { mockEnabled, useSession } from "@/features/auth/store/demoSession.js";
+import { readRentals } from "@/features/rental/utils/rental-inventory.js";
 
 function currentProfileAccount() {
   const auth = useAuthStore.getState();

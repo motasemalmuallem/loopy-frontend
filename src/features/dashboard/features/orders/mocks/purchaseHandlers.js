@@ -1,7 +1,7 @@
 import { z, ZodError } from "zod";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
-import { getTablePageSize } from "../../../ui/table-page-size.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { getTablePageSize } from "../../../constants/table-page-size.js";
 import { createOrder, deleteOrder, listMockOrders, listPurchasableProducts, updateOrder } from "./purchaseState.js";
 
 const root = "/admin/orders";

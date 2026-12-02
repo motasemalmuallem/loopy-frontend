@@ -1,7 +1,7 @@
-import earth from "@/features/environment/assets/earth.svg";
-import leaf from "@/features/environment/assets/leaf.svg";
-import recycle from "@/features/environment/assets/recycle.svg";
-import illustration from "@/features/environment/assets/new-chance-photo.svg";
+import earth from "@/features/home/sections/environment/assets/earth.svg";
+import leaf from "@/features/home/sections/environment/assets/leaf.svg";
+import recycle from "@/features/home/sections/environment/assets/recycle.svg";
+import illustration from "@/features/home/sections/environment/assets/new-chance-photo.svg";
 
 export const environmentContent = {
   badge: "فرحة صغيرة، أثر أجمل",

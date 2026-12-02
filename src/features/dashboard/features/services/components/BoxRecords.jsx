@@ -1,6 +1,6 @@
 import { Boxes, Eye, Package, Percent } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
-import { getDashboardDirection } from "../../../dashboard-sections";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
   Dialog,
   DialogContent,
@@ -8,11 +8,11 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../../../ui/dialog";
+} from "../../../../../shared/components/ui/dialog";
 import { RowActionButton } from "../../../ui/row-action-button";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
-import { TableCell, TableRow } from "../../../ui/table";
-import { boxAudiences } from "../box-rules.js";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
+import { boxAudiences } from "../utils/box-rules.js";
 import { useBoxes } from "../hooks/useBoxes.js";
 import { BoxDialog } from "./BoxDialog";
 import { ServiceRecordList } from "./ServiceRecordList";

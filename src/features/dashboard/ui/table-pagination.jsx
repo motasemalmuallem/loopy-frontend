@@ -1,14 +1,14 @@
 import { cn } from "@/lib/cn.js";
-import { getDashboardDirection } from "../dashboard-sections";
-import { Pagination } from "./pagination";
+import { getDashboardDirection } from "../constants/dashboard-sections";
+import { Pagination } from "../../../shared/components/ui/pagination";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./select";
-import { tablePageSizes } from "./table-page-size";
+} from "../../../shared/components/ui/select";
+import { tablePageSizes } from "../constants/table-page-size";
 
 const labels = {
   showingResults: "عرض",

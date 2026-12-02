@@ -3,7 +3,7 @@ import {
   demoAccounts,
   mockEnabled,
   requireAdmin,
-} from "@/features/dashboard/session";
+} from "@/features/auth/store/demoSession";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 

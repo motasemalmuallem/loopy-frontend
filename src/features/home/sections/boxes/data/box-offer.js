@@ -20,5 +20,3 @@ export const boxOfferText = {
   loading: "جار تحميل تفاصيل الباقة...",
   loadError: "تعذّر تحميل تفاصيل الباقة حالياً. حاول مرة أخرى لاحقاً.",
 };
-
-export { loadMockBoxOffer } from "../mocks/box-offer.mock.js";

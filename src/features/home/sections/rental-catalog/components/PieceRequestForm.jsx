@@ -13,11 +13,11 @@ import { toast } from "sonner";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
-import { useSession } from "@/features/dashboard/session.js";
-import { Button } from "@/features/dashboard/ui/button.jsx";
-import { Form, FormField } from "@/features/dashboard/ui/form.jsx";
-import { Input } from "@/features/dashboard/ui/input.jsx";
-import { Textarea } from "@/features/dashboard/ui/textarea.jsx";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { Button } from "@/shared/components/ui/button.jsx";
+import { Form, FormField } from "@/shared/components/ui/form.jsx";
+import { Input } from "@/shared/components/ui/input.jsx";
+import { Textarea } from "@/shared/components/ui/textarea.jsx";
 import { submitPieceRequest } from "../api/pieceRequests.js";
 
 const requestFields = [

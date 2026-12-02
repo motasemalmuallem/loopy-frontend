@@ -4,7 +4,6 @@ import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { API_BASE_URL, isMockMode } from "./apiConfig.js";
 import { toApiError } from "./ApiError.js";
 import { createMockAdapter } from "./mock/createMockAdapter.js";
-import { mockRoutes } from "./mock/routes.js";
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -13,7 +12,7 @@ const apiClient = axios.create({
   ...(isMockMode && {
     adapter: createMockAdapter({
       fallback: axios.getAdapter(axios.defaults.adapter),
-      routes: mockRoutes,
+      getRoutes: async () => (await import("./mock/routes.js")).mockRoutes,
     }),
   }),
 });

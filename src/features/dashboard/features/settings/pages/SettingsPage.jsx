@@ -2,23 +2,23 @@ import { useEffect, useState } from "react";
 import { Settings, Save } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { PageFrame } from "../../../ui/page-frame";
-import { PageHeader } from "../../../ui/page-header";
-import { ContentPanel } from "../../../ui/content-panel";
-import { Button } from "../../../ui/button";
-import { Input } from "../../../ui/input";
-import { Switch } from "../../../ui/switch";
+import { PageFrame } from "../../../../../shared/components/ui/page-frame";
+import { PageHeader } from "../../../../../shared/components/ui/page-header";
+import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { Button } from "../../../../../shared/components/ui/button";
+import { Input } from "../../../../../shared/components/ui/input";
+import { Switch } from "../../../../../shared/components/ui/switch";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../../ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../ui/tabs";
-import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
+} from "../../../../../shared/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../../../shared/components/ui/tabs";
+import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
 import { QueryState } from "@/features/dashboard/components/Records";
-import { getDashboardDirection } from "../../../dashboard-sections";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { useSaveSettings, useSettings } from "../hooks/useSettings";
 import { validSection } from "../schemas/settings.schema";
 import { PointsSettings } from "../components/PointsSettings";

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import cardShape from "@/features/environment/assets/card.svg";
+import cardShape from "@/features/home/sections/environment/assets/card.svg";
 
 export function EnvironmentBenefitCard({ label, icon }) {
   const [failed, setFailed] = useState(false);

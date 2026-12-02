@@ -13,7 +13,7 @@ import {
   requireAdmin,
   requireDeliveryWorker,
   useSession,
-} from "@/features/dashboard/session.js";
+} from "@/features/auth/store/demoSession.js";
 
 export const pickupPoints = [
   { id: "demo-point", name: "نقطة تسليم تجريبية", city: "دمشق" },

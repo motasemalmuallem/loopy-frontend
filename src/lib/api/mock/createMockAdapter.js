@@ -24,7 +24,7 @@ function waitForResponse(config, delay) {
   });
 }
 
-export function createMockAdapter({ fallback, routes, delay = 400 }) {
+export function createMockAdapter({ fallback, getRoutes, delay = 400 }) {
   return async (config) => {
     const url = requestUrl(axios.getUri(config));
     const basePath = requestUrl(config.baseURL).pathname.replace(/\/$/, "");
@@ -33,7 +33,7 @@ export function createMockAdapter({ fallback, routes, delay = 400 }) {
         ? url.pathname.slice(basePath.length)
         : url.pathname;
     const method = (config.method ?? "get").toUpperCase();
-    const route = routes.find(
+    const route = (await getRoutes()).find(
       (entry) =>
         entry.method === method &&
         (typeof entry.path === "string"

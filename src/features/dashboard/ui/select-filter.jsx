@@ -1,11 +1,11 @@
-import { getDashboardDirection } from "../dashboard-sections";
+import { getDashboardDirection } from "../constants/dashboard-sections";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "./select";
+} from "../../../shared/components/ui/select";
 
 export function Filter({ label, value, options, onChange, compact = false }) {
   return (

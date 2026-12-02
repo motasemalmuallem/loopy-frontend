@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
-import { getTablePageSize } from "../../../ui/table-page-size.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { getTablePageSize } from "../../../constants/table-page-size.js";
 import { boxSchema } from "../schemas/box.schema.js";
 import { readBoxes, readBoxOptions, saveBox } from "./boxesState.js";
 

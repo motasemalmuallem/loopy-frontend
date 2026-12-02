@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { normalizeRole } from "./authRoles.js";
 
 const guestPaths = new Set([

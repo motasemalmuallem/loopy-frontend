@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { MapPin } from "lucide-react";
 import { useEffect } from "react";
 import { Link } from "react-router";

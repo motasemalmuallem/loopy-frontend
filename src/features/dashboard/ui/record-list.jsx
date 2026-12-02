@@ -1,8 +1,8 @@
 import { RotateCcw, Search } from "lucide-react";
-import { Button } from "./button";
-import { Card, CardContent } from "./card";
-import { Input } from "./input";
-import { Table } from "./table";
+import { Button } from "../../../shared/components/ui/button";
+import { Card, CardContent } from "../../../shared/components/ui/card";
+import { Input } from "../../../shared/components/ui/input";
+import { Table } from "../../../shared/components/ui/table";
 
 export function RecordListPanel({ children }) {
   return (

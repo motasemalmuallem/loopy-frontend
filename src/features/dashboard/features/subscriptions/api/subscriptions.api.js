@@ -1,6 +1,9 @@
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { mockEnabled, requireAdmin } from "@/features/dashboard/session.js";
+import {
+  mockEnabled,
+  requireAdmin,
+} from "@/features/auth/store/demoSession.js";
 import { readMockSubscriptions } from "../mocks/subscriptions.mock.js";
 
 function assertSubscriptionsPayload(value) {
@@ -32,4 +35,8 @@ export async function listSubscriptions() {
   }
   requireAdmin();
   return mockRequest(readMockSubscriptions);
+}
+
+export function getInitialSubscriptions() {
+  return mockEnabled ? readMockSubscriptions() : undefined;
 }

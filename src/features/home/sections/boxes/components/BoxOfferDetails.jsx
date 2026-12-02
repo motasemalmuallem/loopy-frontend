@@ -1,6 +1,6 @@
 import { Check, Shirt, ShoppingBag } from "lucide-react";
-import { Badge } from "@/features/dashboard/ui/badge";
-import { Button } from "@/features/dashboard/ui/button";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { CountdownTimer } from "./CountdownTimer";
 import { boxOfferText } from "../data/box-offer";
 

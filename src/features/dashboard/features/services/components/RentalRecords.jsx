@@ -10,11 +10,11 @@ import {
   updateRental,
 } from "@/features/rental/api/rental-api";
 import { listDeliveryWorkers } from "@/features/dashboard/features/orders/api/orders-api.js";
-import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
+import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 import { date, number } from "@/features/dashboard/api/admin-api";
-import { getDashboardDirection } from "../../../dashboard-sections";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
+import { Badge } from "../../../../../shared/components/ui/badge";
+import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -23,10 +23,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../../../ui/dialog";
+} from "../../../../../shared/components/ui/dialog";
 import { RowActionButton } from "../../../ui/row-action-button";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
-import { TableCell, TableRow } from "../../../ui/table";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
 import { ServiceRecordList } from "./ServiceRecordList";
 
 const actions = {

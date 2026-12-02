@@ -5,13 +5,13 @@ import {
   mockEnabled,
   requireAdmin,
   withDemoContactDetails,
-} from "@/features/dashboard/session";
-import { getTablePageSize } from "../ui/table-page-size.js";
+} from "@/features/auth/store/demoSession";
+import { getTablePageSize } from "../constants/table-page-size.js";
 
 import {
   allocation,
   deliverBox,
-} from "@/features/dashboard/features/subscriptions/fulfillment";
+} from "@/features/dashboard/features/subscriptions/utils/fulfillment";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 

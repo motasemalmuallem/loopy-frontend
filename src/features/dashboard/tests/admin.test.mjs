@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
-import { deliverBox } from "../features/subscriptions/fulfillment.js";
+import { deliverBox } from "../features/subscriptions/utils/fulfillment.js";
 
 let server, api, analytics, session;
 before(async () => {
@@ -18,7 +18,7 @@ before(async () => {
     server: { middlewareMode: true },
     appType: "custom",
   });
-  session = await server.ssrLoadModule("/src/features/dashboard/session.js");
+  session = await server.ssrLoadModule("/src/features/auth/store/demoSession.js");
   api = await server.ssrLoadModule("/src/features/dashboard/api/admin-api.js");
   analytics = await server.ssrLoadModule(
     "/src/features/dashboard/features/overview/api/analytics-service.js",
@@ -147,7 +147,7 @@ test("a rental occupies one unit until return inspection is complete", async () 
     assert.equal((await boxes.listBoxes()).total, 2);
     const options = await boxes.listBoxOptions();
     const { matchingBoxProducts } = await server.ssrLoadModule(
-      "/src/features/dashboard/features/services/box-rules.js",
+      "/src/features/dashboard/features/services/utils/box-rules.js",
     );
     const products = matchingBoxProducts(
       options.products,

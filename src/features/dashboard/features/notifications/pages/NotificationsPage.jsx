@@ -1,22 +1,22 @@
 import { Bell, ClipboardCheck, ClipboardList } from "lucide-react";
-import { getDashboardDirection } from "@/features/dashboard/dashboard-sections";
+import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections";
 import { QueryState } from "@/features/dashboard/components/Records";
-import { ContentPanel } from "@/features/dashboard/ui/content-panel";
+import { ContentPanel } from "@/shared/components/ui/content-panel";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-} from "@/features/dashboard/ui/tabs";
-import { PageFrame } from "@/features/dashboard/ui/page-frame";
-import { PageHeader } from "@/features/dashboard/ui/page-header";
-import { SummaryMetrics } from "@/features/dashboard/ui/summary-metrics";
+} from "@/shared/components/ui/tabs";
+import { PageFrame } from "@/shared/components/ui/page-frame";
+import { PageHeader } from "@/shared/components/ui/page-header";
+import { SummaryMetrics } from "@/shared/components/ui/summary-metrics";
 import { NotificationRecords } from "../components/NotificationRecords";
 import {
   useMarkRead,
   useNotifications,
   useTasks,
-} from "../hooks/use-notifications";
+} from "../hooks/useNotifications";
 
 const stats = [
   ["unread", "إشعارات غير مقروءة", Bell],

@@ -1,16 +1,16 @@
 import { CalendarDays, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/features/dashboard/ui/button";
+import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogTitle,
   DialogTrigger,
-} from "@/features/dashboard/ui/dialog";
-import { FormField } from "@/features/dashboard/ui/form";
-import { Input } from "@/features/dashboard/ui/input";
+} from "@/shared/components/ui/dialog";
+import { FormField } from "@/shared/components/ui/form";
+import { Input } from "@/shared/components/ui/input";
 import { useCart } from "../store/cart";
 
 export function AddRentalToCart({ product, disabled = false }) {

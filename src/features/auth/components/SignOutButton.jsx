@@ -5,8 +5,8 @@ import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { useSignOut } from "@/features/auth/hooks/useAuthMutations.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
-import { logout, useSession } from "@/features/dashboard/session";
-import { paths } from "@/routes/paths.js";
+import { logout, useSession } from "@/features/auth/store/demoSession";
+import { paths } from "@/app/router/paths.js";
 import { clearLocalSession } from "@/features/auth/api/authApi.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 

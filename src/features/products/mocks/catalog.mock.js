@@ -1,5 +1,5 @@
 import { listPublishedCatalog } from "@/features/dashboard/features/products/mocks/productsState";
-import { products as homeProducts } from "@/features/home/sections/products/data/products";
+import { homeProducts } from "./home-products.mock.js";
 import { homeCatalogIds } from "../api/catalogFixtureIds";
 import play from "@/assets/images/admin/play.webp";
 import warm from "@/assets/images/admin/warm.webp";

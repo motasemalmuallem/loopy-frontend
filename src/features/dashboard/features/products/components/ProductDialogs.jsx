@@ -1,15 +1,15 @@
 import { Link } from "react-router";
-import { Button } from "../../../ui/button";
-import { ConfirmationDialog } from "../../../ui/confirmation-dialog";
+import { Button } from "../../../../../shared/components/ui/button";
+import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
 import {
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-} from "../../../ui/sheet";
+} from "../../../../../shared/components/ui/sheet";
 import { ProductBadge } from "./ProductsTable";
-import { productDate, productTimestamp, productValues } from "../product-copy";
+import { productDate, productTimestamp, productValues } from "../constants/product-copy";
 
 function ProductActivity({ activity, t }) {
   return (

@@ -1,6 +1,6 @@
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
-import { paths } from "@/routes/paths.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { paths } from "@/app/router/paths.js";
 import { Minus, Plus, Shirt, Trash2 } from "lucide-react";
 import { Link } from "react-router";
 import { useCatalog } from "@/features/products/hooks/useCatalog";

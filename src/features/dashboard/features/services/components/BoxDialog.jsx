@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { getDashboardDirection } from "../../../dashboard-sections";
-import { Button } from "../../../ui/button";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
+import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -11,10 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "../../../ui/dialog";
-import { Input } from "../../../ui/input";
+} from "../../../../../shared/components/ui/dialog";
+import { Input } from "../../../../../shared/components/ui/input";
 import { RowActionButton } from "../../../ui/row-action-button";
-import { boxAudiences, matchingBoxProducts } from "../box-rules.js";
+import { boxAudiences, matchingBoxProducts } from "../utils/box-rules.js";
 import { useBoxOptions, useSaveBox } from "../hooks/useBoxes.js";
 
 export function BoxDialog({ box }) {

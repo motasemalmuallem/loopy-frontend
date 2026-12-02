@@ -1,5 +1,5 @@
 import { useIsAdmin } from "@/features/auth/hooks/useIsAdmin.js";
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import {
   Heart,
   LayoutDashboard,
@@ -24,9 +24,9 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/features/dashboard/ui/dropdown-menu.jsx";
+} from "@/shared/components/ui/dropdown-menu.jsx";
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { useSession } from "@/features/dashboard/session";
+import { useSession } from "@/features/auth/store/demoSession";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 

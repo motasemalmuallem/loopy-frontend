@@ -1,5 +1,5 @@
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { Camera, Mail } from "lucide-react";
 import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg";
@@ -69,12 +69,12 @@ export function Footer() {
               {canUseStorefront && (
                 <>
                   <li>
-                    <Link to="/request-piece" className="hover:text-primary">
+                    <Link to={paths.requestPiece} className="hover:text-primary">
                       اطلب قطعة
                     </Link>
                   </li>
                   <li>
-                    <Link to="/sell-piece" className="hover:text-primary">
+                    <Link to={paths.sellPiece} className="hover:text-primary">
                       اعرض قطعتك
                     </Link>
                   </li>
