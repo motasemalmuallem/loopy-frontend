@@ -2,12 +2,7 @@ import { getDashboardDirection } from "../constants/dashboard-sections";
 import { useState } from "react";
 import { Bell, Boxes, ClipboardList, Eye, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
-import {
-  keepPreviousData,
-  useQuery,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "../../../shared/components/ui/button";
 import { Badge } from "../../../shared/components/ui/badge";
@@ -34,7 +29,12 @@ import {
 } from "../../../shared/components/ui/table";
 import { Skeleton } from "../../../shared/components/ui/skeleton";
 import { EmptyState } from "../../../shared/components/ui/empty-state";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "../../../shared/components/ui/tabs";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "../../../shared/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -48,6 +48,7 @@ import { RowActionButton } from "../ui/row-action-button";
 import { UserActions } from "../features/users/components/UserActions";
 import { UserDetails } from "../features/users/components/UserDetails";
 import { UsersSummary } from "../features/users/components/UsersSummary";
+import { useUsers } from "../features/users/hooks/useUsers.js";
 import { Filter } from "../ui/select-filter";
 export { Filter };
 import {
@@ -321,19 +322,20 @@ export function Records({ section }) {
   const tab = Object.hasOwn(serviceTabs, params.get("tab"))
     ? params.get("tab")
     : "boxes";
-  const query = useQuery({
+  const legacyQuery = useQuery({
     queryKey: adminQueryKeys.records(section, params.toString()),
     queryFn: () => listRecords(section, params),
-    placeholderData: isUsers
-      ? keepPreviousData
-      : services
-        ? (previous, previousQuery) =>
-            (new URLSearchParams(previousQuery?.queryKey[2]).get("tab") ??
-              "boxes") === tab
-              ? previous
-              : undefined
-        : undefined,
+    enabled: !isUsers,
+    placeholderData: services
+      ? (previous, previousQuery) =>
+          (new URLSearchParams(previousQuery?.queryKey[2]).get("tab") ??
+            "boxes") === tab
+            ? previous
+            : undefined
+      : undefined,
   });
+  const usersQuery = useUsers(params, isUsers);
+  const query = isUsers ? usersQuery : legacyQuery;
   const attentionOnly = params.get("attention") === "1";
   const filterKeys = isUsers
     ? ["q", "الدور", "البائع"]

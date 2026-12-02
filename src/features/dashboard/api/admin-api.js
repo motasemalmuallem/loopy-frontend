@@ -1,11 +1,12 @@
-import { z } from "zod";
-import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
 import {
-  demoAccounts,
-  mockEnabled,
-  requireAdmin,
-  withDemoContactDetails,
-} from "@/features/auth/store/demoSession";
+  accounts,
+  removedUserIds,
+  addDemoAdmin as addUser,
+  updateDemoUser as editUser,
+  removeDemoUser as deleteUser,
+} from "../features/users/mocks/usersState.js";
+import { adminData as db, garmentUnits } from "@/shared/mocks/admin-data";
+import { mockEnabled, requireAdmin } from "@/features/auth/store/demoSession";
 import { getTablePageSize } from "../constants/table-page-size.js";
 
 import {
@@ -26,72 +27,26 @@ export const date = (value) =>
     : "—";
 const points = (n) => number(n) + " نقطة";
 const pounds = (n) => number(n) + " ل.س";
-const accounts = demoAccounts.map(withDemoContactDetails);
 const owner = accounts.find((a) => a.id === db.profile.id);
-const removedUserIds = new Set();
 
-const adminEmail = z.string().trim().toLowerCase().email();
-
-export async function addDemoAdmin({ name, email }) {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_USERS_PATH", {
-      method: "post",
-      data: { name, email },
-    });
-  }
+export async function addDemoAdmin(input) {
   requireAdmin();
   await mockRequest(() => undefined);
-  const normalizedEmail = adminEmail.safeParse(email);
-  const trimmedName = name?.trim();
-  if (!trimmedName) throw Error("أدخل اسم المسؤول.");
-  if (!normalizedEmail.success) throw Error("أدخل بريداً إلكترونياً صالحاً.");
-  if (accounts.some((account) => account.email === normalizedEmail.data))
-    throw Error("البريد الإلكتروني مستخدم بالفعل.");
-
-  const account = {
-    id: "admin-" + crypto.randomUUID(),
-    role: "admin",
-    name: trimmedName,
-    email: normalizedEmail.data,
-    createdAt: new Date().toISOString(),
-    sellerProfile: null,
-    phone: null,
-    city: null,
-  };
-  demoAccounts.push(account);
-  accounts.push(account);
+  return addUser(input);
 }
 
-export async function updateDemoUser({ id, name, city }) {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_USERS_PATH", {
-      method: "put",
-      data: { id, name, city },
-    });
-  }
+export async function updateDemoUser(input) {
   requireAdmin();
   await mockRequest(() => undefined);
-  const account = accounts.find((entry) => entry.id === id);
-  if (!account || removedUserIds.has(id)) throw Error("الحساب غير موجود.");
-  if (!name.trim()) throw Error("أدخل اسم المستخدم.");
-  account.name = name.trim();
-  account.city = city.trim() || null;
+  return editUser(input);
 }
 
-export async function removeDemoUser(id) {
-  if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_USERS_PATH", {
-      method: "delete",
-      params: { id },
-    });
-  }
+export async function removeDemoUser(input) {
   requireAdmin();
   await mockRequest(() => undefined);
-  const account = accounts.find((entry) => entry.id === id);
-  if (!account || removedUserIds.has(id)) throw Error("الحساب غير موجود.");
-  if (account.role === "admin") throw Error("حساب الإدارة محمي من الحذف.");
-  removedUserIds.add(id);
+  return deleteUser(input);
 }
+
 const labels = {
   new: "جديد",
   used: "مستعمل",
@@ -190,9 +145,6 @@ function productRows() {
   }));
 }
 function userRows() {
-  const sellers = new Set(
-    orders.flatMap((order) => order.items.map((item) => item.sellerId)),
-  );
   return accounts
     .filter((a) => !removedUserIds.has(a.id))
     .map((a) => ({
@@ -209,7 +161,7 @@ function userRows() {
           user: "مستخدم",
           delivery_worker: "عامل توصيل",
         }[a.role],
-        البائع: sellers.has(a.id) ? "نعم" : "لا",
+        البائع: a.sellerProfile ? "نعم" : "لا",
       },
       userProfile: {
         orders: a.id === owner.id ? orders.length : 0,
