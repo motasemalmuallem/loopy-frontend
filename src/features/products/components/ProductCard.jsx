@@ -1,18 +1,27 @@
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { ChevronLeft, Heart } from "lucide-react";
+import { motion } from "motion/react";
 import { useNavigate } from "react-router";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
 
-export function ProductCard({ product, saved, onFavorite, onDetails }) {
+export function ProductCard({
+  product,
+  saved,
+  onFavorite,
+  onDetails,
+  showActions = true,
+  scrollStyle,
+}) {
   const navigate = useNavigate();
   const canUseStorefront = useCanUseStorefront();
   const { data = [], isPending } = useCatalog();
   const catalogId = homeCatalogIds[product.id] ?? product.id;
   const catalogProduct = data.find(({ id }) => id === catalogId);
   const detailsPath = `/products/${encodeURIComponent(catalogId)}`;
+  const Card = scrollStyle ? motion.article : "article";
 
   function openDetails() {
     if (onDetails) onDetails(product);
@@ -33,7 +42,8 @@ export function ProductCard({ product, saved, onFavorite, onDetails }) {
   };
 
   return (
-    <article
+    <Card
+      style={scrollStyle}
       role="button"
       tabIndex={0}
       aria-label={`عرض تفاصيل القطعة: ${product.name}`}
@@ -74,11 +84,14 @@ export function ProductCard({ product, saved, onFavorite, onDetails }) {
           <strong>
             {catalogProduct?.price ?? product.price} <small>نقطة للشراء</small>
           </strong>
-          <button type="button" onClick={openDetails}>
-            شوف القطعة <ChevronLeft aria-hidden="true" />
-          </button>
+          {showActions && (
+            <button type="button" onClick={openDetails}>
+              شوف القطعة <ChevronLeft aria-hidden="true" />
+            </button>
+          )}
         </div>
-        {canUseStorefront &&
+        {showActions &&
+          canUseStorefront &&
           (catalogProduct ? (
             <div className="mt-3 flex flex-wrap gap-2">
               <AddToCartButton product={catalogProduct} />
@@ -90,6 +103,6 @@ export function ProductCard({ product, saved, onFavorite, onDetails }) {
             </p>
           ))}
       </div>
-    </article>
+    </Card>
   );
 }
