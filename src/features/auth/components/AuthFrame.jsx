@@ -1,10 +1,10 @@
 import { paths } from "@/routes/paths.js";
 import { Link, useLocation } from "react-router";
-import loginAsideImage from "../auth-img/Gemini_Generated_Image_k775kok775kok775 1.png";
-import registerAsideImage from "../auth-img/Gemini_Generated_Image_ayrlfdayrlfdayrl 1 (1).png";
-import otpAsideImage from "../auth-img/Gemini_Generated_Image_dmwtlfdmwtlfdmwt 1.png";
-import recoveryAsideImage from "../auth-img/سيسيي 1.png";
-import yellowMarkIcon from "../auth-img/Gemini_Generated_Image_ljmqosljmqosljmq-removebg-preview 1.png";
+import loginAsideImage from "../auth-img/sign-in.webp";
+import registerAsideImage from "../auth-img/register.webp";
+import otpAsideImage from "../auth-img/verification.webp";
+import recoveryAsideImage from "../auth-img/password-recovery.webp";
+import yellowMarkIcon from "../auth-img/wordmark-mascot.webp";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
 
@@ -77,6 +77,7 @@ export default function AuthFrame({ title, intro, children }) {
               <span className="auth-wordmark-label">Loopie</span>
               <img
                 src={yellowMarkIcon}
+                decoding="async"
                 alt=""
                 aria-hidden="true"
                 className="auth-wordmark-icon"
@@ -115,19 +116,26 @@ export default function AuthFrame({ title, intro, children }) {
           <div className="auth-art" aria-hidden="true">
             <span className="auth-art-cloud auth-art-cloud-one" />
             <span className="auth-art-cloud auth-art-cloud-two" />
-            <img
-  className="auth-combined-aside-image"
-  src={
-    isOtp
-      ? otpAsideImage
-      : isRecovery
-        ? recoveryAsideImage
-        : isRegister
-          ? registerAsideImage
-          : loginAsideImage
-  }
-  alt=""
-/>
+            <picture>
+              <source
+                media="(width > 760px)"
+                type="image/webp"
+                srcSet={
+                  isOtp
+                    ? otpAsideImage
+                    : isRecovery
+                      ? recoveryAsideImage
+                      : isRegister
+                        ? registerAsideImage
+                        : loginAsideImage
+                }
+              />
+              <img
+                className="auth-combined-aside-image"
+                alt=""
+                decoding="async"
+              />
+            </picture>
           </div>
           <div className="auth-aside-copy">
             <h2>{asideTitle}</h2>
