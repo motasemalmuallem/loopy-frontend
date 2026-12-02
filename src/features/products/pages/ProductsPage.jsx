@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { Footer } from "@/layouts/footer/Footer";
 import { SectionContainer } from "@/shared/components/SectionContainer";
@@ -8,6 +9,7 @@ import { useCatalog } from "../hooks/useCatalog";
 import { filterCatalog, initialFilters } from "../utils/filterCatalog";
 
 export default function ProductsPage() {
+  const reduceMotion = useReducedMotion();
   const [filters, setFilters] = useState(initialFilters);
   const { data = [], isPending, isError, refetch } = useCatalog();
   const invalidPrice =
@@ -25,12 +27,17 @@ export default function ProductsPage() {
       <Navbar />
       <main className="min-h-screen bg-background text-foreground">
         <SectionContainer as="div" className="space-y-4 py-6 sm:py-8">
-          <header className="pb-2">
+          <motion.header
+            initial={reduceMotion ? false : { opacity: 0.8, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+            className="pb-2"
+          >
             <p className="mb-1 flex items-center gap-2 text-label text-primary before:h-px before:w-5 before:bg-current">
               سوق لوبي
             </p>
             <h1 className="text-heading-lg text-primary">كل المنتجات</h1>
-          </header>
+          </motion.header>
           <CatalogFilters
             filters={filters}
             onChange={setFilters}

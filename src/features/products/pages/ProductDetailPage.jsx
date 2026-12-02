@@ -10,6 +10,7 @@ import {
   Shirt,
   Truck,
 } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link, useParams } from "react-router";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
 import { getProduct } from "@/features/products/api/catalog.js";
@@ -45,6 +46,11 @@ function ProductFact({ icon: Icon, label, value }) {
 }
 
 export default function ProductDetailPage() {
+  const reduceMotion = useReducedMotion();
+  const entrance = {
+    initial: reduceMotion ? false : { opacity: 0.8, y: 12 },
+    animate: { opacity: 1, y: 0 },
+  };
   const canUseStorefront = useCanUseStorefront();
   const { productId } = useParams();
   const query = useQuery({
@@ -95,7 +101,11 @@ export default function ProductDetailPage() {
           as="div"
           className="space-y-5 py-6 sm:space-y-7 sm:py-8"
         >
-          <header className="flex items-center justify-between gap-3">
+          <motion.header
+            {...entrance}
+            transition={{ duration: 0.28, ease: "easeOut" }}
+            className="flex items-center justify-between gap-3"
+          >
             <div>
               <p className="mb-1 flex items-center gap-2 text-label text-primary before:h-px before:w-5 before:bg-current">
                 سوق لوبي
@@ -109,7 +119,7 @@ export default function ProductDetailPage() {
               <ArrowRight aria-hidden="true" className="size-4" />
               العودة للمنتجات
             </Link>
-          </header>
+          </motion.header>
 
           {query.isPending ? (
             <p
@@ -133,23 +143,31 @@ export default function ProductDetailPage() {
               </Link>
             </section>
           ) : (
-            <article className="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-7">
-              <div className="relative overflow-hidden rounded-3xl border border-primary/15 bg-loopie-soft-blue lg:col-span-5">
+            <article
+              key={product.id}
+              className="grid gap-5 lg:grid-cols-12 lg:items-start lg:gap-7"
+            >
+              <motion.div
+                {...entrance}
+                transition={{ duration: 0.36, ease: "easeOut" }}
+                className="relative overflow-hidden rounded-3xl border border-primary/15 bg-loopie-soft-blue lg:col-span-5"
+              >
                 <div className="absolute start-4 top-4 z-10">
                   <Badge variant={available ? "success" : "secondary"}>
                     {available ? "متوفر" : "غير متوفر"}
                   </Badge>
                 </div>
                 {canUseStorefront && (
-                  <button
+                  <motion.button
                     type="button"
-                    className="absolute end-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-background text-muted-foreground shadow-sm motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary"
+                    whileTap={reduceMotion ? undefined : { scale: 0.9 }}
+                    className="absolute end-4 top-4 z-10 grid size-11 place-items-center rounded-full bg-background text-muted-foreground shadow-sm aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary"
                     aria-pressed={saved}
                     aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
                     onClick={() => toggleFavorite(product.id)}
                   >
                     <Heart aria-hidden="true" className="size-5" />
-                  </button>
+                  </motion.button>
                 )}
                 <div className="grid aspect-[4/3] min-h-64 place-items-center sm:min-h-80 lg:min-h-[30rem]">
                   {product.image ? (
@@ -165,9 +183,13 @@ export default function ProductDetailPage() {
                     />
                   )}
                 </div>
-              </div>
+              </motion.div>
 
-              <div className="grid gap-5 lg:col-span-7">
+              <motion.div
+                {...entrance}
+                transition={{ duration: 0.36, delay: 0.08, ease: "easeOut" }}
+                className="grid gap-5 lg:col-span-7"
+              >
                 <section className="grid gap-3 rounded-3xl border border-primary/15 bg-background p-5 sm:p-7">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <Badge variant={available ? "success" : "secondary"}>
@@ -299,7 +321,7 @@ export default function ProductDetailPage() {
                     هذه القطعة غير متوفرة حالياً للشراء أو الإيجار.
                   </p>
                 )}
-              </div>
+              </motion.div>
             </article>
           )}
         </SectionContainer>

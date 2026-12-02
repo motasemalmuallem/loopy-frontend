@@ -1,5 +1,6 @@
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { ChevronLeft, Heart, Shirt } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { Link, useNavigate } from "react-router";
 import {
   useFavoriteIds,
@@ -9,6 +10,7 @@ import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
 
 export function CatalogCard({ product }) {
+  const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const canUseStorefront = useCanUseStorefront();
   const saved = useFavoriteIds().includes(product.id);
@@ -30,20 +32,24 @@ export function CatalogCard({ product }) {
   };
 
   return (
-    <article
+    <motion.article
+      initial={reduceMotion ? false : { opacity: 0.8, y: 12 }}
+      whileInView={reduceMotion ? undefined : { opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      transition={{ duration: 0.32, ease: "easeOut" }}
       role="button"
       tabIndex={0}
       aria-label={`عرض تفاصيل القطعة: ${product.name}`}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
-      className="flex cursor-pointer flex-col rounded-3xl border border-border/50 bg-primary-foreground p-2 transition-shadow hover:shadow-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      className="group flex cursor-pointer flex-col rounded-3xl border border-border/50 bg-primary-foreground p-2 hover:border-primary/30 hover:shadow-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:transition-[border-color,box-shadow]"
     >
       <div className="relative grid aspect-4/3 place-items-center overflow-hidden rounded-2xl bg-muted">
         {product.image ? (
           <img
             src={product.image}
             alt={product.name}
-            className="size-full object-cover"
+            className="size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"
             loading="lazy"
           />
         ) : (
@@ -76,24 +82,28 @@ export function CatalogCard({ product }) {
           </bdi>{" "}
           سم
         </p>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-border/60 pt-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <strong className="text-primary">
             <bdi>{product.price}</bdi> نقطة
           </strong>
           <Link
             to={detailsPath}
-            className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-button text-primary hover:bg-muted"
+            className="inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-button text-primary hover:bg-muted motion-safe:transition-colors"
           >
-            شوف القطعة <ChevronLeft aria-hidden="true" className="size-4" />
+            شوف القطعة{" "}
+            <ChevronLeft
+              aria-hidden="true"
+              className="size-4 motion-safe:transition-transform motion-safe:group-hover:-translate-x-0.5"
+            />
           </Link>
         </div>
         {canUseStorefront && (
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2 flex flex-wrap gap-2 border-t border-dashed border-border/60 pt-3 [&>button]:min-h-11 [&>button]:flex-1 [&>button]:basis-28 [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:px-2">
             <AddToCartButton product={product} />
             <AddRentalToCart product={product} />
           </div>
         )}
       </div>
-    </article>
+    </motion.article>
   );
 }
