@@ -2,6 +2,7 @@ import earth from "@/features/home/sections/environment/assets/earth.svg";
 import leaf from "@/features/home/sections/environment/assets/leaf.svg";
 import recycle from "@/features/home/sections/environment/assets/recycle.svg";
 import illustration from "@/features/home/sections/environment/assets/new-chance-photo.svg";
+import illustrationBackdrop from "../assets/illustration-backdrop.svg";
 
 export const environmentContent = {
   badge: "فرحة صغيرة، أثر أجمل",
@@ -9,6 +10,7 @@ export const environmentContent = {
   description:
     "مع Loopie نساهم معاً في تقليل الهدر ودعم الاستدامة من خلال إعادة الاستخدام",
   illustration,
+  illustrationBackdrop,
   illustrationAlt: "لوبي يحتضن الكرة الأرضية",
   benefits: [
     { id: "reuse", label: "استخدم من جديد", icon: recycle },
