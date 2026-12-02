@@ -1,6 +1,6 @@
 import { PackageCheck, RefreshCw, ShieldCheck, Shirt } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useId, useState } from "react";
+import { motion, useInView, useReducedMotion } from "motion/react";
+import { useEffect, useId, useRef, useState } from "react";
 import clothes from "@/assets/icons/clothes.svg";
 import clean from "@/assets/icons/clean.svg";
 import teddy from "@/assets/icons/teddy.svg";
@@ -44,17 +44,19 @@ const stepDelay = 1300;
 
 export function HeroJourney({ children }) {
   const pathMask = useId();
+  const journey = useRef(null);
+  const isVisible = useInView(journey);
   const [activeStep, setActiveStep] = useState(0);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !isVisible) return;
 
     const timer = window.setInterval(() => {
       if (!document.hidden) setActiveStep((step) => (step + 1) % steps.length);
     }, stepDelay);
     return () => window.clearInterval(timer);
-  }, [reduceMotion]);
+  }, [isVisible, reduceMotion]);
 
   return (
     <section
@@ -65,6 +67,7 @@ export function HeroJourney({ children }) {
       {children}
       <div
         id="piece-journey"
+        ref={journey}
         className="relative isolate flex flex-1 items-center scroll-mt-20 lg:scroll-mt-28"
       >
         <div

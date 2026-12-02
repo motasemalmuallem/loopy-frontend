@@ -1,6 +1,9 @@
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { mockEnabled, requireAdmin } from "@/features/dashboard/session.js";
+import {
+  mockEnabled,
+  requireAdmin,
+} from "@/features/auth/store/demoSession.js";
 import {
   readMockInventory,
   saveMockInventoryUnit,
@@ -64,4 +67,8 @@ export async function saveInventoryUnit({ fields, existingId }) {
   return mockRequest(() =>
     saveMockInventoryUnit({ id, name, size }, existingId),
   );
+}
+
+export function getInitialInventory() {
+  return mockEnabled ? readMockInventory() : undefined;
 }

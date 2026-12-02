@@ -21,19 +21,19 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, Navigate } from "react-router";
-import { paths } from "@/routes/paths.js";
-import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
+import { paths } from "@/app/router/paths.js";
+import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import {
   useSession,
   withDemoContactDetails,
-} from "@/features/dashboard/session";
+} from "@/features/auth/store/demoSession";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { getRoleLabel } from "@/features/auth/utils/authRoles.js";
 import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
-import { ProductCard } from "@/features/home/sections/products/components/ProductCard";
-import { products as homeProducts } from "@/features/home/sections/products/data/products";
-import "@/features/home/sections/products/styles/products.css";
+import { ProductCard } from "@/features/products/components/ProductCard";
+import { listLegacyProductPreviews } from "@/features/products/api/legacy-product-previews.js";
+import "@/features/products/styles/home-products.css";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
 import {
   useFavoriteIds,
@@ -46,7 +46,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogTitle,
-} from "@/features/dashboard/ui/dialog";
+} from "@/shared/components/ui/dialog";
 import { useProfileData } from "../hooks/useProfileData.js";
 
 const navigation = [
@@ -151,7 +151,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
     refetch,
   } = useCatalog({ enabled: active === "favorites" });
   const [detailsProduct, setDetailsProduct] = useState(null);
-  const homeFavoriteProducts = homeProducts.filter((product) =>
+  const homeFavoriteProducts = listLegacyProductPreviews().filter((product) =>
     favoriteIds.includes(product.id),
   );
   const catalogFavorites = catalog.filter((product) =>

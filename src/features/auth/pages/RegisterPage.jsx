@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, Eye, EyeOff, LoaderCircle, UserRound } from "lucide-react";
 import { IconBrandAppleFilled } from "@tabler/icons-react";

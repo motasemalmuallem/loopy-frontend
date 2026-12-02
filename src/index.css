@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/theme.css";
-@import "./features/dashboard/dashboard.css";
+@import "./features/dashboard/styles/dashboard.css";
 
 @custom-variant hover {
   @media (hover: hover) {

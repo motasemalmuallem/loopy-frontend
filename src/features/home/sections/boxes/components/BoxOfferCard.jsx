@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { Link } from "react-router";
 import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
 import backdrop from "../assets/boxes-rect.svg";

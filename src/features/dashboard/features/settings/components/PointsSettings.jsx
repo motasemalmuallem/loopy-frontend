@@ -1,12 +1,12 @@
 import { useId } from "react";
-import { Input } from "../../../ui/input";
+import { Input } from "../../../../../shared/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "../../../ui/select";
+} from "../../../../../shared/components/ui/select";
 import { pointsSchema } from "../schemas/points.schema.js";
 
 const pointsCurrencies = {

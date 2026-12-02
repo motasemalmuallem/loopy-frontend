@@ -6,7 +6,7 @@ import {
   PackageCheck,
   Tag,
 } from "lucide-react";
-import { Button } from "@/features/dashboard/ui/button.jsx";
+import { Button } from "@/shared/components/ui/button.jsx";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/features/dashboard/ui/dialog.jsx";
+} from "@/shared/components/ui/dialog.jsx";
 
 const pointsFormat = new Intl.NumberFormat("ar-SY");
 

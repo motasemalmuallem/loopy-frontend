@@ -3,24 +3,24 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, Ruler, Send, Shirt } from "lucide-react";
-import { Button } from "../../../ui/button";
+import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
-} from "../../../ui/dialog";
-import { Input } from "../../../ui/input";
-import { Textarea } from "../../../ui/textarea";
-import { fieldClassName } from "../../../ui/field-styles";
+} from "../../../../../shared/components/ui/dialog";
+import { Input } from "../../../../../shared/components/ui/input";
+import { Textarea } from "../../../../../shared/components/ui/textarea";
+import { fieldClassName } from "../../../../../shared/components/ui/field-styles";
 import { cn } from "../../../../../lib/cn";
-import { requiresProductApproval } from "../../settings/mocks/settingsState";
+import { getProductApprovalPreference } from "../../settings/api/settings.js";
 import {
   imageTypes,
   transitions,
   validImage,
-} from "../product-rules";
+} from "../utils/product-rules";
 
 export function ProductField({ label, error, children }) {
   const id = useId();
@@ -85,7 +85,7 @@ export default function ProductForm({
   standalone = false,
 }) {
   const approvalRequired =
-    requireApproval || (!product && requiresProductApproval());
+    requireApproval || (!product && getProductApprovalPreference());
   const {
     register,
     handleSubmit,

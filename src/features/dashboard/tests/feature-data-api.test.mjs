@@ -31,7 +31,7 @@ async function startServer(mode) {
 }
 
 async function loadModules() {
-  session = await server.ssrLoadModule("/src/features/dashboard/session.js");
+  session = await server.ssrLoadModule("/src/features/auth/store/demoSession.js");
   inventoryApi = await server.ssrLoadModule(
     "/src/features/dashboard/features/inventory/api/inventory.api.js",
   );

@@ -1,14 +1,14 @@
 import { MoreHorizontal, Package } from "lucide-react";
-import { Badge } from "../../../ui/badge";
+import { Badge } from "../../../../../shared/components/ui/badge";
 import { RowActionButton } from "../../../ui/row-action-button";
 import { RecordListTable } from "../../../ui/record-list";
-import { getDashboardDirection } from "../../../dashboard-sections";
+import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "../../../ui/dropdown-menu";
+} from "../../../../../shared/components/ui/dropdown-menu";
 import {
   TableBody,
   TableCell,
@@ -16,9 +16,9 @@ import {
   TableHeader,
   TableRow,
   TableState,
-} from "../../../ui/table";
-import { transitions } from "../product-rules";
-import { productValues } from "../product-copy";
+} from "../../../../../shared/components/ui/table";
+import { transitions } from "../utils/product-rules";
+import { productValues } from "../constants/product-copy";
 
 const productColumns = [
   ["sellerId", "hidden md:table-cell"],

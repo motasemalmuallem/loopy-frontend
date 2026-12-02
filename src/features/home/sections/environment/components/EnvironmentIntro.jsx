@@ -1,4 +1,4 @@
-import badgeShape from "@/features/environment/assets/rectangle.svg";
+import badgeShape from "@/features/home/sections/environment/assets/rectangle.svg";
 
 export function EnvironmentIntro({ badge, title, description }) {
   return (

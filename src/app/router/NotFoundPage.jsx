@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { Link } from "react-router";
 
 export default function NotFoundPage() {

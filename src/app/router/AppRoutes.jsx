@@ -1,35 +1,63 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
-import LoginPage from "@/features/auth/pages/LoginPage.jsx";
-import AdminPage from "@/features/auth/pages/AdminPage.jsx";
-import ProfilePage from "@/features/profile/pages/ProfilePage.jsx";
-import RegisterPage from "@/features/auth/pages/RegisterPage.jsx";
-import ForgotPasswordPage from "@/features/auth/pages/ForgotPasswordPage.jsx";
-import VerifyOtpPage from "@/features/auth/pages/VerifyOtpPage.jsx";
-import TermsPage from "@/features/auth/pages/TermsPage.jsx";
-import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
+import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import HomePage from "@/features/home/pages/HomePage.jsx";
-import BoxOfferPage from "@/features/home/sections/boxes/pages/BoxOfferPage.jsx";
-import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
-import ProductDetailPage from "@/features/products/pages/ProductDetailPage.jsx";
-import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
-import CartPage from "@/features/cart/pages/CartPage.jsx";
-import StoryPage from "@/features/story/pages/StoryPage.jsx";
-import ContactPage from "@/features/contact/pages/ContactPage.jsx";
-import SellPiecePage from "@/features/seller/pages/SellPiecePage.jsx";
-import RequestPiecePage from "@/features/home/sections/rental-catalog/pages/RequestPiecePage.jsx";
 import {
   dashboardPath,
   dashboardSections,
-} from "@/features/dashboard/dashboard-sections";
-import ResetPasswordPage from "@/features/auth/pages/ResetPasswordPage.jsx";
-import GuestAccess from "./GuestAccess.jsx";
-import StorefrontAccess from "./StorefrontAccess.jsx";
+} from "@/features/dashboard/constants/dashboard-sections";
+import GuestAccess from "./guards/GuestAccess.jsx";
+import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 
+const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage.jsx"));
+const AccountAdminPage = lazy(
+  () => import("@/features/dashboard/pages/AccountAdminPage.jsx"),
+);
+const ProfilePage = lazy(
+  () => import("@/features/profile/pages/ProfilePage.jsx"),
+);
+const RegisterPage = lazy(
+  () => import("@/features/auth/pages/RegisterPage.jsx"),
+);
+const ForgotPasswordPage = lazy(
+  () => import("@/features/auth/pages/ForgotPasswordPage.jsx"),
+);
+const VerifyOtpPage = lazy(
+  () => import("@/features/auth/pages/VerifyOtpPage.jsx"),
+);
+const TermsPage = lazy(() => import("@/features/auth/pages/TermsPage.jsx"));
+const BoxOfferPage = lazy(
+  () => import("@/features/home/sections/boxes/pages/BoxOfferPage.jsx"),
+);
+const ProductsPage = lazy(
+  () => import("@/features/products/pages/ProductsPage.jsx"),
+);
+const ProductDetailPage = lazy(
+  () => import("@/features/products/pages/ProductDetailPage.jsx"),
+);
+const FavoritesPage = lazy(
+  () => import("@/features/favorites/pages/FavoritesPage.jsx"),
+);
+const CartPage = lazy(() => import("@/features/cart/pages/CartPage.jsx"));
+const StoryPage = lazy(() => import("@/features/story/pages/StoryPage.jsx"));
+const ContactPage = lazy(
+  () => import("@/features/contact/pages/ContactPage.jsx"),
+);
+const SellPiecePage = lazy(
+  () => import("@/features/seller/pages/SellPiecePage.jsx"),
+);
+const RequestPiecePage = lazy(
+  () =>
+    import("@/features/home/sections/rental-catalog/pages/RequestPiecePage.jsx"),
+);
+const ResetPasswordPage = lazy(
+  () => import("@/features/auth/pages/ResetPasswordPage.jsx"),
+);
+
 const DashboardLayout = lazy(
-  () => import("@/features/dashboard/pages/DashboardLayout.jsx"),
+  () => import("@/features/dashboard/layouts/DashboardLayout.jsx"),
 );
 const SectionPage = lazy(
   () => import("@/features/dashboard/pages/SectionPage.jsx"),
@@ -42,11 +70,12 @@ const Products = lazy(
   () => import("@/features/dashboard/features/products/pages/ProductsPage.jsx"),
 );
 const Inventory = lazy(
-  () => import("@/features/dashboard/features/inventory/InventoryPage.jsx"),
+  () =>
+    import("@/features/dashboard/features/inventory/pages/InventoryPage.jsx"),
 );
 const Subscriptions = lazy(
   () =>
-    import("@/features/dashboard/features/subscriptions/SubscriptionsPage.jsx"),
+    import("@/features/dashboard/features/subscriptions/pages/SubscriptionsPage.jsx"),
 );
 const DashboardUIShowcase = import.meta.env.DEV
   ? lazy(() => import("@/features/dashboard/pages/DashboardUIShowcase"))
@@ -76,7 +105,7 @@ export default function AppRoutes() {
         <Route path={paths.story} element={<StoryPage />} />
         <Route path={paths.contact} element={<ContactPage />} />
         <Route
-          path="/sell-piece"
+          path={paths.sellPiece}
           element={
             <AuthGuard roles={["user"]}>
               <SellPiecePage />
@@ -84,7 +113,7 @@ export default function AppRoutes() {
           }
         />
         <Route
-          path="/request-piece"
+          path={paths.requestPiece}
           element={
             <AuthGuard roles={["user"]}>
               <RequestPiecePage />
@@ -110,7 +139,7 @@ export default function AppRoutes() {
           path={paths.accountAdmin}
           element={
             <AuthGuard roles={["admin"]}>
-              <AdminPage />
+              <AccountAdminPage />
             </AuthGuard>
           }
         />

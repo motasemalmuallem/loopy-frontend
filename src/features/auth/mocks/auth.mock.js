@@ -1,5 +1,5 @@
 import { AxiosError } from "axios";
-import { demoAccounts } from "@/features/dashboard/session.js";
+import { demoAccounts } from "@/features/auth/store/demoSession.js";
 
 const demoPassword = "loopie123";
 const accounts = demoAccounts.map(({ id, name, email, role }) => ({

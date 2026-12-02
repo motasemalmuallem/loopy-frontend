@@ -3,8 +3,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import ProductForm from "@/features/dashboard/features/products/components/ProductForm";
-import { useSession } from "@/features/dashboard/session.js";
-import { productText } from "@/features/dashboard/features/products/product-copy";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { productText } from "@/features/dashboard/features/products/constants/product-copy";
 import PriceDecisionDialog from "@/features/seller/components/PriceDecisionDialog.jsx";
 import {
   acceptSalePriceReview,

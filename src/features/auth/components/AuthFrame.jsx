@@ -1,10 +1,10 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { Link, useLocation } from "react-router";
-import loginAsideImage from "../auth-img/sign-in.webp";
-import registerAsideImage from "../auth-img/register.webp";
-import otpAsideImage from "../auth-img/verification.webp";
-import recoveryAsideImage from "../auth-img/password-recovery.webp";
-import yellowMarkIcon from "../auth-img/wordmark-mascot.webp";
+import loginAsideImage from "../assets/sign-in.webp";
+import registerAsideImage from "../assets/register.webp";
+import otpAsideImage from "../assets/verification.webp";
+import recoveryAsideImage from "../assets/password-recovery.webp";
+import yellowMarkIcon from "../assets/wordmark-mascot.webp";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
 

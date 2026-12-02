@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
-import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import { rentalQueryKey } from "@/features/rental/api/rental-api.js";
 import { productKeys } from "../../products/api/products.keys.js";

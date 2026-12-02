@@ -1,7 +1,7 @@
 import { adminData } from "@/shared/mocks/admin-data.js";
-import { demoAccounts } from "@/features/dashboard/session.js";
+import { demoAccounts } from "@/features/auth/store/demoSession.js";
 import { productFixtureImages } from "../../products/mocks/product-fixture-images.js";
-import { createOrderSchema, orderStatus, orderStatusUpdateSchema, persistedOrdersSchema } from "../orders-schema.js";
+import { createOrderSchema, orderStatus, orderStatusUpdateSchema, persistedOrdersSchema } from "../schemas/order.schema.js";
 
 const storageKey = "loopy.admin.orders.v1";
 const initialMockOrders = structuredClone(adminData.orders);
@@ -138,7 +138,7 @@ function writeOrders(orders) {
   adminData.orders = parsed.data;
 }
 
-/** @returns {import("../orders-schema.js").OrderStatus} */
+/** @returns {import("../schemas/order.schema.js").OrderStatus} */
 function normalizeOrderStatus(status) {
   if (status === "confirmed") return "completed";
   const parsed = orderStatus.safeParse(status);

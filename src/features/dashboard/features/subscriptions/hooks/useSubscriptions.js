@@ -1,14 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { mockEnabled } from "@/features/dashboard/session.js";
-import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
-import { listSubscriptions } from "../api/subscriptions.api.js";
-import { readMockSubscriptions } from "../mocks/subscriptions.mock.js";
+import { mockEnabled } from "@/features/auth/store/demoSession.js";
+import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
+import {
+  getInitialSubscriptions,
+  listSubscriptions,
+} from "../api/subscriptions.api.js";
 
 export function useSubscriptions() {
   const query = useQuery({
     queryKey: adminQueryKeys.subscriptions,
     queryFn: listSubscriptions,
-    initialData: mockEnabled ? readMockSubscriptions : undefined,
+    initialData: getInitialSubscriptions,
     initialDataUpdatedAt: mockEnabled ? 0 : undefined,
     staleTime: 30_000,
   });

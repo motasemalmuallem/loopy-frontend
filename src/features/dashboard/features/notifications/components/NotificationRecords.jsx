@@ -9,9 +9,9 @@ import {
 import { useNavigate } from "react-router";
 import { Filter } from "@/features/dashboard/ui/select-filter";
 import { date } from "@/features/dashboard/api/admin-api";
-import { Badge } from "@/features/dashboard/ui/badge";
-import { Button } from "@/features/dashboard/ui/button";
-import { EmptyState } from "@/features/dashboard/ui/empty-state";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { EmptyState } from "@/shared/components/ui/empty-state";
 import {
   RecordListPanel,
   RecordListToolbar,
@@ -29,7 +29,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/features/dashboard/ui/table";
+} from "@/shared/components/ui/table";
 
 const icons = {
   products: Shirt,

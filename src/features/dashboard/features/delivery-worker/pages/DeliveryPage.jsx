@@ -11,14 +11,14 @@ import {
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { isMockMode } from "@/lib/api/apiConfig.js";
-import { useSession } from "@/features/dashboard/session";
-import { ContentPanel } from "../../../ui/content-panel";
-import { PageFrame } from "../../../ui/page-frame";
-import { PageHeader } from "../../../ui/page-header";
-import { SummaryMetrics } from "../../../ui/summary-metrics";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
-import { EmptyState } from "../../../ui/empty-state";
+import { useSession } from "@/features/auth/store/demoSession";
+import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { PageFrame } from "../../../../../shared/components/ui/page-frame";
+import { PageHeader } from "../../../../../shared/components/ui/page-header";
+import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { Badge } from "../../../../../shared/components/ui/badge";
+import { Button } from "../../../../../shared/components/ui/button";
+import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { Filter } from "../../../ui/select-filter";
 import {
   RecordListPanel,
@@ -33,9 +33,9 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "../../../ui/table";
+} from "../../../../../shared/components/ui/table";
 import { ProductDetails } from "../../products/components/ProductDialogs";
-import { productText } from "../../products/product-copy";
+import { productText } from "../../products/constants/product-copy";
 import {
   confirmSaleReceipt,
   listDeliveryTasks,

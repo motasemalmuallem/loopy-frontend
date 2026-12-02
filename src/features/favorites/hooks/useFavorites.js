@@ -5,7 +5,7 @@ import {
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { useSession } from "@/features/dashboard/session";
+import { useSession } from "@/features/auth/store/demoSession";
 import { useFavoritesStore } from "../store/favorites";
 
 const empty = [];

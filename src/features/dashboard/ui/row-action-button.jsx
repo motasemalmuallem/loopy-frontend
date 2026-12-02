@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { Button } from "./button";
+import { Button } from "../../../shared/components/ui/button";
 
 export function RowActionButton({ label, destructive = false, ...props }) {
   return (

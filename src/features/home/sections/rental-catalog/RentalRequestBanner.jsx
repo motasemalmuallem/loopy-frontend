@@ -1,11 +1,12 @@
+import { paths } from "@/app/router/paths.js";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session";
-import { Button } from "@/features/dashboard/ui/button";
-import teddy from "./teddy.svg";
+import { useSession } from "@/features/auth/store/demoSession";
+import { Button } from "@/shared/components/ui/button";
+import teddy from "./assets/teddy.svg";
 
 export function RentalRequestBanner() {
   const navigate = useNavigate();
@@ -19,12 +20,12 @@ export function RentalRequestBanner() {
 
   function openRequest() {
     if (signedIn) {
-      navigate("/request-piece");
+      navigate(paths.requestPiece);
       return;
     }
 
     navigate("/sign-in?reason=login-required", {
-      state: { from: { pathname: "/request-piece" } },
+      state: { from: { pathname: paths.requestPiece } },
     });
   }
 

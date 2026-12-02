@@ -3,7 +3,7 @@ import {
   listOrderProducts,
 } from "@/features/dashboard/features/orders/api/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
-import { mockEnabled, requireAdmin } from "@/features/dashboard/session";
+import { mockEnabled, requireAdmin } from "@/features/auth/store/demoSession";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 

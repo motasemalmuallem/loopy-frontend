@@ -1,6 +1,6 @@
-import { productStatus } from "../product-rules";
+import { productStatus } from "../utils/product-rules";
 import { useEffect, useState } from "react";
-import { Button } from "../../../ui/button";
+import { Button } from "../../../../../shared/components/ui/button";
 import {
   RecordListToolbar,
   RecordSearch,
@@ -8,7 +8,7 @@ import {
 } from "../../../ui/record-list";
 import { Filter } from "../../../ui/select-filter";
 import AdvancedProductFilters from "./AdvancedProductFilters";
-import { ranges } from "../product-rules";
+import { ranges } from "../utils/product-rules";
 
 function ProductSearch({ initial, resetVersion, onSearch, t }) {
   const [draft, setDraft] = useState({ initial, resetVersion, value: initial });

@@ -1,8 +1,8 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { Link } from "react-router";
 import { PackageCheck, Store } from "lucide-react";
 import logo from "@/assets/images/admin/loopie-logo-blue.png";
-import { dashboardSections } from "../dashboard-sections";
+import { dashboardSections } from "../constants/dashboard-sections";
 import {
   Sidebar,
   SidebarContent,

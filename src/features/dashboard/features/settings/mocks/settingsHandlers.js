@@ -1,5 +1,5 @@
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useSession } from "@/features/dashboard/session.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
 import { settingsSchemas } from "../schemas/settings.schema.js";
 import {
   hasSettingsReferences,

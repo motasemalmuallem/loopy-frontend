@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { Badge } from "../../../ui/badge";
-import { Button } from "../../../ui/button";
-import { Input } from "../../../ui/input";
+import { Badge } from "../../../../../shared/components/ui/badge";
+import { Button } from "../../../../../shared/components/ui/button";
+import { Input } from "../../../../../shared/components/ui/input";
 import {
   Sheet,
   SheetClose,
@@ -12,14 +12,14 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "../../../ui/sheet";
+} from "../../../../../shared/components/ui/sheet";
 import { ProductField } from "./ProductForm";
 import {
   invalidRange,
   normalizeNumericBound,
   ranges,
   validNumericBound,
-} from "../product-rules";
+} from "../utils/product-rules";
 
 const bounds = ["From", "To"];
 

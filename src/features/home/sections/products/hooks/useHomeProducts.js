@@ -3,10 +3,10 @@ import { catalogQueryKeys } from "@/features/products/hooks/useCatalog.js";
 import { listProducts } from "@/features/products/api/catalog.js";
 import { catalogMockEnabled } from "@/features/products/api/catalogConfig.js";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
-import { homeProducts } from "../mocks/home-products.mock.js";
+import { listLegacyProductPreviews } from "@/features/products/api/legacy-product-previews.js";
 
 export function mapHomeProducts(catalog) {
-  return homeProducts
+  return listLegacyProductPreviews()
     .map((product) => {
       const catalogId = homeCatalogIds[product.id];
       const catalogProduct = catalogId
@@ -29,7 +29,7 @@ export function useHomeProducts() {
   const data = query.data
     ? mapHomeProducts(query.data)
     : catalogMockEnabled && !query.isError
-      ? homeProducts
+      ? listLegacyProductPreviews()
       : undefined;
 
   return {

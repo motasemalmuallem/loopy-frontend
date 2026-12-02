@@ -13,7 +13,7 @@ import { useAuthStore } from "@/features/auth/store/authStore.js";
 import {
   readProductImage,
   validImage,
-} from "@/features/dashboard/features/products/product-rules";
+} from "@/features/dashboard/features/products/utils/product-rules";
 import { adminData } from "@/shared/mocks/admin-data.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
@@ -23,12 +23,12 @@ import {
   requireAdmin,
   requireDeliveryWorker,
   useSession,
-} from "@/features/dashboard/session.js";
+} from "@/features/auth/store/demoSession.js";
 import {
   createOrderSchema,
   orderStatusUpdateSchema,
   persistedSaleListingsSchema,
-} from "../orders-schema.js";
+} from "../schemas/order.schema.js";
 export const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
 export const saleStatusLabels = {
   pending_review: "بانتظار المراجعة",

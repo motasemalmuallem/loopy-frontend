@@ -1,4 +1,4 @@
-import { paths } from "@/routes/paths.js";
+import { paths } from "@/app/router/paths.js";
 import { ArrowLeft } from "lucide-react";
 import { Link } from "react-router";
 import "./SignInPage.css";

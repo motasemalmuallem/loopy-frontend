@@ -1,6 +1,6 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { productSchema } from "../schemas/product.schema.js";
-import { validImage } from "../product-rules.js";
+import { validImage } from "../utils/product-rules.js";
 
 const root = "/admin/products";
 const mockContract = true;
