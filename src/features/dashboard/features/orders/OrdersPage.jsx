@@ -9,7 +9,7 @@ import {
   SaleWorkflowDetails,
 } from "./components/SaleReviewDialog";
 import { useSearchParams } from "react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Check,
@@ -81,17 +81,20 @@ import {
   listDeliveryWorkers,
   rejectSaleListing,
   saleStatusLabels as listingStatusLabels,
-  createOrder,
   deleteSaleListing,
-  deleteOrder,
   listOrderProducts,
-  listPurchasableProducts,
-  listOrders,
   orderStatusLabels,
   updateSaleListing,
-  updateOrder,
 } from "./api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
+import { getTablePageSize } from "../../ui/table-page-size.js";
+import {
+  useDeletePurchaseOrder,
+  usePurchasableProducts,
+  usePurchaseOrder,
+  usePurchaseOrders,
+  useSavePurchaseOrder,
+} from "./hooks/usePurchaseOrders.js";
 import { createOrderSchema } from "./orders-schema.js";
 import ProductForm from "@/features/dashboard/features/products/components/ProductForm";
 import ProductsTable from "@/features/dashboard/features/products/components/ProductsTable";
@@ -129,7 +132,6 @@ const statusVariants = {
 };
 const emptyItem = () => ({ productId: "", quantity: 1 });
 const formatNumber = (value) => new Intl.NumberFormat("ar-SY").format(value);
-const referenceTime = Date.now();
 const formatDate = (value) =>
   new Intl.DateTimeFormat("ar-SY", {
     dateStyle: "medium",
@@ -151,6 +153,7 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   const [status, setStatus] = useState("pending");
   const [items, setItems] = useState([emptyItem()]);
   const [errors, setErrors] = useState({});
+  const attempt = useRef(null);
   const schema = createOrderSchema(products);
   const total = items.reduce((sum, item) => {
     const product = products.find((entry) => entry.id === item.productId);
@@ -205,7 +208,12 @@ function OrderForm({ products, busy, onCancel, onSave }) {
       return;
     }
     setErrors({});
-    onSave(result.data);
+    const fingerprint = JSON.stringify(result.data);
+    if (attempt.current?.fingerprint !== fingerprint)
+      attempt.current = { fingerprint, key: crypto.randomUUID() };
+    onSave(result.data, attempt.current.key, {
+      onError: (error) => setErrors(error.fields ?? {}),
+    });
   }
 
   return (
@@ -413,7 +421,7 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   );
 }
 
-function OrderDetails({ order, products }) {
+function OrderDetails({ order, products, query }) {
   return (
     <DialogContent
       dir={getDashboardDirection()}
@@ -425,6 +433,8 @@ function OrderDetails({ order, products }) {
           رقم الطلب: <bdi>{order.id}</bdi>
         </DialogDescription>
       </DialogHeader>
+      {query.isPending && <p role="status">???? ????? ?????????</p>}
+      {query.isError && <p role="alert">{query.error.message}</p>}
       <OrderSummary order={order} products={products} />
     </DialogContent>
   );
@@ -529,12 +539,27 @@ function OrderStatusForm({ order, busy, onCancel, onSave }) {
 
 export function OrdersPage() {
   const [activeTab, setActiveTab] = useState("sale");
-  const [params] = useSearchParams();
-  const [search, setSearch] = useState(() => params.get("q") ?? "");
-  const [statusFilter, setStatusFilter] = useState("all");
-  const [period, setPeriod] = useState("30");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(5);
+  const [params, setParams] = useSearchParams();
+  const search = params.get("q") ?? "";
+  const requestedStatus = params.get("status");
+  const statusFilter = Object.hasOwn(orderStatusLabels, requestedStatus) ? requestedStatus : "all";
+  const requestedDays = params.get("days");
+  const period = ["7", "30", "90"].includes(requestedDays) ? requestedDays : "30";
+  const page = Math.max(1, Number.parseInt(params.get("page"), 10) || 1);
+  const pageSize = getTablePageSize(params.get("size") ?? 5);
+
+  function updateFilters(values) {
+    setParams((previous) => {
+      const next = new URLSearchParams(previous);
+      if (!Object.hasOwn(values, "page")) next.delete("page");
+      for (const [key, value] of Object.entries(values)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      return next;
+    }, { replace: Object.hasOwn(values, "q") });
+  }
+  const setPage = (next) => updateFilters({ page: next === 1 ? null : next });
   const [listingSearch, setListingSearch] = useState("");
   const [listingStatusFilter, setListingStatusFilter] = useState("");
   const [listingStockFilter, setListingStockFilter] = useState("all");
@@ -548,21 +573,20 @@ export function OrdersPage() {
   const [deletingOrderId, setDeletingOrderId] = useState(null);
   const [deletingListingId, setDeletingListingId] = useState(null);
   const client = useQueryClient();
-  const query = useQuery({
-    queryKey: ["admin", "orders"],
-    queryFn: async () => {
-      const [orders, listings, products] = await Promise.all([
-        listOrders(),
-        listOrderProducts(),
-        listPurchasableProducts(),
-      ]);
-      return {
-        orders,
-        listings,
-        products,
-      };
-    },
+  const sales = useQuery({
+    queryKey: ["admin", "orders", "sale-listings"],
+    queryFn: listOrderProducts,
   });
+  const purchases = usePurchaseOrders({
+    q: search.trim() || undefined,
+    status: statusFilter === "all" ? undefined : statusFilter,
+    days: Number(period),
+    page,
+    size: pageSize,
+  });
+  const options = usePurchasableProducts();
+  const orderDetail = usePurchaseOrder(detailsOrder?.id);
+  const query = activeTab === "sale" ? sales : purchases;
   const refresh = () =>
     Promise.all(
       ["orders", "products", "notifications", "notification-tasks"].map((key) =>
@@ -571,7 +595,6 @@ export function OrdersPage() {
     );
   const mutationOptions = {
     onSuccess: async () => {
-      await refresh();
       setDialog(null);
       toast.success(
         dialog?.order ? "تم تحديث الطلب بنجاح." : "تم إنشاء الطلب بنجاح.",
@@ -579,11 +602,7 @@ export function OrdersPage() {
     },
     onError: (error) => toast.error(error.message),
   };
-  const saveMutation = useMutation({
-    mutationFn: ({ id, input }) =>
-      id ? updateOrder(id, input) : createOrder(input),
-    ...mutationOptions,
-  });
+  const saveMutation = useSavePurchaseOrder(mutationOptions);
   const saveListingMutation = useMutation({
     mutationFn: ({ id, input }) => updateSaleListing(id, input),
     onSuccess: async (_listing, variables) => {
@@ -595,10 +614,8 @@ export function OrdersPage() {
     },
     onError: (error) => toast.error(error.message),
   });
-  const deleteMutation = useMutation({
-    mutationFn: deleteOrder,
-    onSuccess: async () => {
-      await refresh();
+  const deleteMutation = useDeletePurchaseOrder({
+    onSuccess: () => {
       setDeletingOrderId(null);
       setPage(1);
       toast.success("تم حذف الطلب.");
@@ -641,30 +658,9 @@ export function OrdersPage() {
     },
     onError: (error) => toast.error(error.message),
   });
-  const orders = useMemo(() => {
-    const all = query.data?.orders ?? [];
-    const term = search.trim().toLocaleLowerCase();
-    const cutoff = referenceTime - Number(period) * 24 * 60 * 60 * 1000;
-    return all.filter((order) => {
-      const matchesStatus =
-        statusFilter === "all" || order.status === statusFilter;
-      const matchesPeriod = new Date(order.createdAt).getTime() >= cutoff;
-      const searchable = [
-        order.id,
-        order.customer.name,
-        order.customer.phone,
-        ...order.items.map((item) => item.name),
-      ]
-        .join(" ")
-        .toLocaleLowerCase();
-      return (
-        matchesStatus && matchesPeriod && (!term || searchable.includes(term))
-      );
-    });
-  }, [query.data, search, statusFilter, period]);
   const listings = useMemo(() => {
     const term = listingSearch.trim().toLocaleLowerCase();
-    return (query.data?.listings ?? []).filter((product) => {
+    return (sales.data ?? []).filter((product) => {
       const matchesSearch = [product.id, product.name, product.sellerName]
         .join(" ")
         .toLocaleLowerCase()
@@ -679,7 +675,7 @@ export function OrdersPage() {
         (!listingStatusFilter || product.status === listingStatusFilter)
       );
     });
-  }, [query.data, listingSearch, listingStockFilter, listingStatusFilter]);
+  }, [sales.data, listingSearch, listingStockFilter, listingStatusFilter]);
   const listingPageCount = Math.max(
     1,
     Math.ceil(listings.length / listingPageSize),
@@ -689,12 +685,8 @@ export function OrdersPage() {
     (currentListingPage - 1) * listingPageSize,
     currentListingPage * listingPageSize,
   );
-  const pageCount = Math.max(1, Math.ceil(orders.length / pageSize));
-  const currentPage = Math.min(page, pageCount);
-  const pageOrders = orders.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
+  const pageOrders = purchases.data?.rows ?? [];
+  const purchaseStats = purchases.data?.stats;
 
   return (
     <>
@@ -708,7 +700,7 @@ export function OrdersPage() {
           activeTab !== "sale" && (
             <Button
               icon={Plus}
-              disabled={!query.data}
+              disabled={!options.data}
               onClick={() => {
                 setDialog({ order: null });
               }}
@@ -719,14 +711,14 @@ export function OrdersPage() {
         }
       />
       <ContentPanel animated dir={getDashboardDirection()}>
-        {query.data && (
+        {sales.data && purchaseStats && (
           <SummaryMetrics
             label="ملخّص السوق"
             items={[
               {
                 label: "العروض المنشورة",
                 value: formatNumber(
-                  query.data.listings.filter(
+                  sales.data.filter(
                     ({ status }) => status === "published",
                   ).length,
                 ),
@@ -736,7 +728,7 @@ export function OrdersPage() {
               {
                 label: "عروض بانتظار المراجعة",
                 value: formatNumber(
-                  query.data.listings.filter(
+                  sales.data.filter(
                     ({ status }) => status === "pending_review",
                   ).length,
                 ),
@@ -745,19 +737,14 @@ export function OrdersPage() {
               {
                 label: "طلبات قيد الانتظار",
                 value: formatNumber(
-                  query.data.orders.filter(
-                    (order) => order.status === "pending",
-                  ).length,
+                  purchaseStats.pending,
                 ),
                 icon: Clock3,
               },
               {
                 label: "إجمالي النقاط",
                 value: formatNumber(
-                  query.data.orders.reduce(
-                    (total, order) => total + order.pointsSpent,
-                    0,
-                  ),
+                  purchaseStats.pointsSpent,
                 ),
                 icon: CircleDollarSign,
                 tone: "success",
@@ -794,13 +781,13 @@ export function OrdersPage() {
               <TabsTrigger value="sale">
                 معروض للبيع
                 <Badge variant="outline">
-                  {formatNumber(query.data.listings.length)}
+                  {formatNumber(sales.data?.length ?? 0)}
                 </Badge>
               </TabsTrigger>
               <TabsTrigger value="purchase">
                 مطلوب شراؤها
                 <Badge variant="outline">
-                  {formatNumber(query.data.orders.length)}
+                  {formatNumber(purchaseStats?.count ?? 0)}
                 </Badge>
               </TabsTrigger>
             </TabsList>
@@ -1034,10 +1021,7 @@ export function OrdersPage() {
                       layout="two-filters"
                       value={search}
                       placeholder="رقم الطلب أو العميل أو المنتج"
-                      onChange={(event) => {
-                        setSearch(event.target.value);
-                        setPage(1);
-                      }}
+                      onChange={(event) => updateFilters({ q: event.target.value })}
                     />
                     <Filter
                       label="الحالة"
@@ -1047,10 +1031,7 @@ export function OrdersPage() {
                         ["all", "جميع الحالات"],
                         ...Object.entries(orderStatusLabels),
                       ]}
-                      onChange={(value) => {
-                        setStatusFilter(value || "all");
-                        setPage(1);
-                      }}
+                      onChange={(value) => updateFilters({ status: value === "all" ? null : value })}
                     />
                     <Filter
                       label="الفترة"
@@ -1061,22 +1042,14 @@ export function OrdersPage() {
                         ["30", "آخر شهر"],
                         ["90", "آخر ثلاثة أشهر"],
                       ]}
-                      onChange={(value) => {
-                        setPeriod(value || "30");
-                        setPage(1);
-                      }}
+                      onChange={(value) => updateFilters({ days: value === "30" ? null : value })}
                     />
                     <RecordClearFilters
                       layout="two-filters"
                       disabled={
                         !search && statusFilter === "all" && period === "30"
                       }
-                      onClick={() => {
-                        setSearch("");
-                        setStatusFilter("all");
-                        setPeriod("30");
-                        setPage(1);
-                      }}
+                      onClick={() => updateFilters({ q: null, status: null, days: null })}
                     />
                   </RecordListToolbar>
                   <RecordListTable
@@ -1205,19 +1178,10 @@ export function OrdersPage() {
                   </RecordListTable>
                   <RecordListFooter>
                     <TablePagination
-                      data={{
-                        page: currentPage,
-                        pages: pageCount,
-                        size: pageSize,
-                        total: orders.length,
-                        rows: pageOrders,
-                      }}
+                      data={purchases.data}
                       format={formatNumber}
                       onPageChange={setPage}
-                      onSizeChange={(size) => {
-                        setPageSize(size);
-                        setPage(1);
-                      }}
+                      onSizeChange={(size) => updateFilters({ size })}
                     />
                   </RecordListFooter>
                 </RecordListPanel>
@@ -1314,7 +1278,7 @@ export function OrdersPage() {
             if (!saveMutation.isPending && !open) setDialog(null);
           }}
         >
-          {dialog && query.data && (
+          {dialog && (dialog.order || options.data) && (
             <DialogContent
               dir={getDashboardDirection()}
               className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
@@ -1331,10 +1295,10 @@ export function OrdersPage() {
                 />
               ) : (
                 <OrderForm
-                  products={query.data.products}
+                  products={options.data}
                   busy={saveMutation.isPending}
                   onCancel={() => setDialog(null)}
-                  onSave={(input) => saveMutation.mutate({ input })}
+                  onSave={(input, creationKey, callbacks) => saveMutation.mutate({ input, creationKey }, callbacks)}
                 />
               )}
             </DialogContent>
@@ -1344,8 +1308,8 @@ export function OrdersPage() {
           open={Boolean(detailsOrder)}
           onOpenChange={(open) => !open && setDetailsOrder(null)}
         >
-          {detailsOrder && query.data && (
-            <OrderDetails order={detailsOrder} products={query.data.products} />
+          {detailsOrder && (
+            <OrderDetails order={orderDetail.data ?? detailsOrder} products={options.data ?? []} query={orderDetail} />
           )}
         </Dialog>
       </ContentPanel>

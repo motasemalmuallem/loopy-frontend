@@ -1,0 +1,83 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/features/auth/authStore.js";
+import { useSession } from "@/features/dashboard/session.js";
+import { adminQueryKeys } from "@/features/dashboard/queryKeys.js";
+import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
+import { rentalQueryKey } from "@/features/rental/api/rental-api.js";
+import { productKeys } from "../../products/api/products.keys.js";
+import { createOrder, deleteOrder, getOrder, listOrders, listPurchasableProducts, updateOrder } from "../api/purchaseOrders.js";
+import { purchaseOrderKeys as keys } from "../api/purchaseOrders.keys.js";
+
+function useOrderAccount() {
+  const userId = useAuthStore((state) => state.user?.id);
+  const demoId = useSession((state) => state.account?.id);
+  return userId ?? demoId;
+}
+
+export function usePurchaseOrders(filters) {
+  const accountId = useOrderAccount();
+  return useQuery({
+    queryKey: keys.list(accountId, filters),
+    queryFn: ({ signal }) => listOrders(filters, signal),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[4] === accountId ? keepPreviousData(previous) : undefined,
+  });
+}
+
+export function usePurchaseOrder(id) {
+  const accountId = useOrderAccount();
+  return useQuery({
+    queryKey: keys.detail(accountId, id),
+    queryFn: ({ signal }) => getOrder(id, signal),
+    enabled: Boolean(id),
+  });
+}
+
+export function usePurchasableProducts() {
+  const accountId = useOrderAccount();
+  return useQuery({
+    queryKey: [...keys.options, accountId],
+    queryFn: ({ signal }) => listPurchasableProducts(signal),
+  });
+}
+
+function useRefreshOrders() {
+  const client = useQueryClient();
+  const accountId = useOrderAccount();
+  return (id) => Promise.all([
+    keys.lists,
+    keys.detail(accountId, id),
+    keys.options,
+    adminQueryKeys.report(),
+    adminQueryKeys.notifications,
+    adminQueryKeys.notificationTasks,
+    productKeys.all,
+    storefrontQueryKeys.products,
+    rentalQueryKey,
+  ].map((queryKey) => client.invalidateQueries({ queryKey })));
+}
+
+export function useSavePurchaseOrder(options) {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: ({ id, input, creationKey }) =>
+      id ? updateOrder(id, input) : createOrder(input, creationKey),
+    ...options,
+    onSuccess: async (order) => {
+      await refresh(order.id);
+      options?.onSuccess?.();
+    },
+  });
+}
+
+export function useDeletePurchaseOrder(options) {
+  const refresh = useRefreshOrders();
+  return useMutation({
+    mutationFn: deleteOrder,
+    ...options,
+    onSuccess: async (_, id) => {
+      await refresh(id);
+      options?.onSuccess?.();
+    },
+  });
+}

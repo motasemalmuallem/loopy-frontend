@@ -1,5 +1,5 @@
+import { listMockOrders } from "../../orders/mocks/purchaseState.js";
 import {
-  listOrders,
   listOrderProducts,
 } from "@/features/dashboard/features/orders/api/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
@@ -42,7 +42,7 @@ export async function listTasks() {
   requireAdmin();
   await mockRequest(() => undefined);
   return [
-    ...(await listOrders())
+    ...listMockOrders()
       .filter((order) =>
         ["pending", "processing", "completed", "cancelled"].includes(
           order.status,
