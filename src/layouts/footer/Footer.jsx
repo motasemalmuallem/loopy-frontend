@@ -24,10 +24,7 @@ export function Footer() {
           "--footer-cloud": `url("${footerCloud}")`,
         }}
       />
-      <SectionContainer
-        as="div"
-        className="w-4/5 px-0 py-16 sm:px-0 lg:py-20"
-      >
+      <SectionContainer as="div" className="w-4/5 px-0 py-16 sm:px-0 lg:py-20">
         <div className="grid gap-8 pb-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
             <Link
@@ -68,12 +65,12 @@ export function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/#request-piece" className="hover:text-primary">
+                <Link to="/request-piece" className="hover:text-primary">
                   اطلب قطعة
                 </Link>
               </li>
               <li>
-                <Link to="/#sale-request-title" className="hover:text-primary">
+                <Link to="/sell-piece" className="hover:text-primary">
                   اعرض قطعتك
                 </Link>
               </li>

@@ -21,6 +21,8 @@ import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
 import CartPage from "@/features/cart/pages/CartPage.jsx";
 import StoryPage from "@/features/story/pages/StoryPage.jsx";
 import ContactPage from "@/features/contact/pages/ContactPage.jsx";
+import SellPiecePage from "@/features/seller/pages/SellPiecePage.jsx";
+import RequestPiecePage from "@/features/home/sections/rental-catalog/pages/RequestPiecePage.jsx";
 import {
   dashboardPath,
   dashboardSections,

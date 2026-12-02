@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { useLocation } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CustomerSaleForm } from "./CustomerSaleForm";
 import { Badge } from "@/features/dashboard/ui/badge";
 import { Button } from "@/features/dashboard/ui/button";
 import { Card, CardContent } from "@/features/dashboard/ui/card";
@@ -58,8 +57,8 @@ function DeliveryForm({ onSave, pending }) {
 export function CustomerSaleRequests() {
   const account = useSession((state) => state.account);
   const enabled = mockEnabled && account?.role === "user";
-  const [editing, setEditing] = useState(false);
   const client = useQueryClient();
+  const navigate = useNavigate();
   const { hash, key } = useLocation();
   const sectionRef = useRef(null);
   useEffect(() => {
@@ -110,7 +109,7 @@ export function CustomerSaleRequests() {
         <h2 id="my-sale-requests-title" className="text-lg font-bold">
           عروضي للبيع
         </h2>
-        <Button onClick={() => setEditing(true)}>إرسال عرض للبيع</Button>
+        <Button onClick={() => navigate("/sell-piece")}>إرسال عرض للبيع</Button>
       </div>
       {query.isPending && <p role="status">جارٍ تحميل العروض…</p>}
       {query.isError && (
@@ -183,12 +182,6 @@ export function CustomerSaleRequests() {
             </Card>
           ))}
         </>
-      )}
-      {editing && (
-        <CustomerSaleForm
-          accountId={account.id}
-          onClose={() => setEditing(false)}
-        />
       )}
     </section>
   );

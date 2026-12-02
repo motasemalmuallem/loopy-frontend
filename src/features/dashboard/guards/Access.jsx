@@ -54,7 +54,10 @@ export function Login() {
     }
     if (
       account.role === "user" &&
-      (target === "/" + saleRequestHash || target === "/cart?tab=rental")
+      (target === "/" + saleRequestHash ||
+        target === "/sell-piece" ||
+        target === "/request-piece" ||
+        target === "/cart?tab=rental")
     ) {
       navigate(target, { replace: true });
       return;

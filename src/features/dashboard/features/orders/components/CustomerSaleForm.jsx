@@ -20,7 +20,7 @@ const customerFormText = (key) =>
     save: "إرسال للمراجعة",
   })[key] ?? productText(key);
 
-export function CustomerSaleForm({ accountId, onClose }) {
+export function CustomerSaleForm({ accountId, onClose, standalone = false }) {
   const client = useQueryClient();
   const authUserId = useAuthStore((state) => state.user?.id);
   const demoUserId = useSession((state) => state.account?.id);
@@ -103,6 +103,7 @@ export function CustomerSaleForm({ accountId, onClose }) {
       <ProductForm
         requireApproval
         storefront
+        standalone={standalone}
         t={customerFormText}
         onClose={onClose}
         onSave={saveSubmission}
