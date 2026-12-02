@@ -1,10 +1,10 @@
+import { soldProductUnits } from "../../orders/mocks/purchaseState.js";
 import { productSchema } from "../schemas/product.schema.js";
 import { occupiedRentalUnits } from "@/features/rental/rental-inventory";
 import { catalogMockEnabled } from "@/features/products/api/catalogConfig";
 import { productFixtureImages } from "./product-fixture-images";
 import {
   publishedSaleProducts,
-  soldProductUnits,
 } from "@/features/dashboard/features/orders/api/orders-api";
 import { requiresProductApproval } from "../../settings/mocks/settingsState";
 import { adminData } from "@/shared/mocks/admin-data";

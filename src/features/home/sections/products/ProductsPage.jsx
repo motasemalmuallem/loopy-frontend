@@ -1,8 +1,7 @@
 import { paths } from "@/routes/paths.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import useEmblaCarousel from "embla-carousel-react";
-import { X } from "lucide-react";
 import { toast } from "sonner";
 import {
   useFavoriteIds,
@@ -16,7 +15,6 @@ import "./styles/products.css";
 export default function ProductsPage() {
   const productsQuery = useHomeProducts();
   const products = productsQuery.data ?? [];
-  const [details, setDetails] = useState(null);
   const favorites = useFavoriteIds();
   const favorite = useToggleFavorite();
   const [viewport] = useEmblaCarousel({
@@ -61,21 +59,10 @@ export default function ProductsPage() {
                 product={product}
                 saved={favorites.includes(product.id)}
                 onFavorite={favorite}
-                onDetails={setDetails}
               />
             ))}
           </div>
         </div>
-        {details && (
-          <dialog open aria-label={details.name}>
-            <button aria-label="إغلاق" onClick={() => setDetails(null)}>
-              <X />
-            </button>
-            <h2>{details.name}</h2>
-            <p>{details.desc}</p>
-            <p>{details.price} نقطة / شهر</p>
-          </dialog>
-        )}
       </SectionContainer>
     </div>
   );

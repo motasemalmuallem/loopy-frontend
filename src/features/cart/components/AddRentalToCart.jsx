@@ -13,7 +13,7 @@ import { FormField } from "@/features/dashboard/ui/form";
 import { Input } from "@/features/dashboard/ui/input";
 import { useCart } from "../store/cart";
 
-export function AddRentalToCart({ product }) {
+export function AddRentalToCart({ product, disabled = false }) {
   const [open, setOpen] = useState(false);
   const addRental = useCart((state) => state.addRental);
   const monthlyPoints = product.rentalMonthlyPoints ?? product.price;
@@ -41,6 +41,7 @@ export function AddRentalToCart({ product }) {
           variant="outline"
           className="min-h-10 rounded-full border-primary/25 text-primary"
           aria-label={`استأجر القطعة: ${product.name}`}
+          disabled={disabled}
         >
           <CalendarDays aria-hidden="true" /> استأجر القطعة
         </Button>

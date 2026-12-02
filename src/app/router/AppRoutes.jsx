@@ -12,6 +12,7 @@ import AuthGuard from "@/features/auth/components/AuthGuard.jsx";
 import HomePage from "@/features/home/pages/HomePage.jsx";
 import BoxOfferPage from "@/features/home/sections/boxes/pages/BoxOfferPage.jsx";
 import ProductsPage from "@/features/products/pages/ProductsPage.jsx";
+import ProductDetailPage from "@/features/products/pages/ProductDetailPage.jsx";
 import FavoritesPage from "@/features/favorites/pages/FavoritesPage.jsx";
 import CartPage from "@/features/cart/pages/CartPage.jsx";
 import StoryPage from "@/features/story/pages/StoryPage.jsx";
@@ -68,6 +69,10 @@ export default function AppRoutes() {
         <Route path={paths.home} element={<HomePage />} />
         <Route path={paths.featuredBox} element={<BoxOfferPage />} />
         <Route path={paths.products} element={<ProductsPage />} />
+        <Route
+          path={`${paths.products}/:productId`}
+          element={<ProductDetailPage />}
+        />
         <Route path={paths.story} element={<StoryPage />} />
         <Route path={paths.contact} element={<ContactPage />} />
         <Route

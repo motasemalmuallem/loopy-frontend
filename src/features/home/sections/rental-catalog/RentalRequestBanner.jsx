@@ -2,7 +2,7 @@ import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { Plus } from "lucide-react";
 import { useNavigate } from "react-router";
-import { useAuthStore } from "@/features/auth/store/authStore";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/dashboard/session";
 import { Button } from "@/features/dashboard/ui/button";
 import teddy from "./teddy.svg";
