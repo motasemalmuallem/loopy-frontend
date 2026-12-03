@@ -3,20 +3,32 @@ import { motion, useReducedMotion } from "motion/react";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { Footer } from "@/layouts/footer/Footer";
 import { SectionContainer } from "@/shared/components/SectionContainer";
+import { Pagination } from "@/shared/components/ui/pagination";
 import { CatalogCard } from "../components/CatalogCard";
 import { CatalogFilters } from "../components/CatalogFilters";
-import { useCatalog } from "../hooks/useCatalog";
-import { filterCatalog, initialFilters } from "../utils/filterCatalog";
+import { useCatalogPage } from "../hooks/useCatalog";
+import { initialFilters } from "../utils/filterCatalog";
 
 export default function ProductsPage() {
   const reduceMotion = useReducedMotion();
   const [filters, setFilters] = useState(initialFilters);
-  const { data = [], isPending, isError, refetch } = useCatalog();
+  const [page, setPage] = useState(1);
   const invalidPrice =
     filters.minPrice !== "" &&
     filters.maxPrice !== "" &&
     Number(filters.minPrice) > Number(filters.maxPrice);
-  const products = invalidPrice ? [] : filterCatalog(data, filters);
+  const { data, isPending, isError, refetch } = useCatalogPage(
+    filters,
+    page,
+    !invalidPrice,
+  );
+  const products = data?.data ?? [];
+  const hasFilters = Object.values(filters).some(Boolean);
+
+  function changeFilters(nextFilters) {
+    setPage(1);
+    setFilters(nextFilters);
+  }
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -40,7 +52,7 @@ export default function ProductsPage() {
           </motion.header>
           <CatalogFilters
             filters={filters}
-            onChange={setFilters}
+            onChange={changeFilters}
             invalidPrice={invalidPrice}
           />
           <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
@@ -49,13 +61,13 @@ export default function ProductsPage() {
                 <>
                   عدد النتائج{" "}
                   <bdi className="font-bold text-foreground">
-                    {products.length}
+                    {data?.meta.total}
                   </bdi>
                 </>
               )}
             </p>
           </div>
-          {isPending ? (
+          {invalidPrice ? null : isPending ? (
             <p role="status">جارٍ تحميل المنتجات…</p>
           ) : isError ? (
             <div role="alert" className="rounded-surface bg-muted p-5">
@@ -68,22 +80,30 @@ export default function ProductsPage() {
                 إعادة المحاولة
               </button>
             </div>
+          ) : products.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <CatalogCard key={product.id} product={product} />
+              ))}
+            </div>
           ) : (
-            !invalidPrice &&
-            (products.length ? (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {products.map((product) => (
-                  <CatalogCard key={product.id} product={product} />
-                ))}
-              </div>
-            ) : (
-              <p className="rounded-2xl border border-dashed border-border/50 bg-muted p-6 text-center text-muted-foreground">
-                {data.length
-                  ? "ما في قطع بتطابق الفلاتر الحالية."
-                  : "ما في منتجات متاحة حالياً."}
-              </p>
-            ))
+            <p className="rounded-2xl border border-dashed border-border/50 bg-muted p-6 text-center text-muted-foreground">
+              {hasFilters
+                ? "ما في قطع بتطابق الفلاتر الحالية."
+                : "ما في منتجات متاحة حالياً."}
+            </p>
           )}
+          {!invalidPrice &&
+            !isPending &&
+            !isError &&
+            data?.meta.totalPages > 1 && (
+              <Pagination
+                numbered
+                page={page}
+                pageCount={data.meta.totalPages}
+                onPageChange={setPage}
+              />
+            )}
         </SectionContainer>
       </main>
       <Footer />

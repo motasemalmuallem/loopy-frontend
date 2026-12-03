@@ -11,8 +11,56 @@ import { listMockCatalog } from "../mocks/catalog.mock.js";
 import { homeCatalogIds } from "./catalogFixtureIds.js";
 import { catalogMockEnabled } from "./catalogConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
+import { API_BASE_URL } from "@/lib/api/apiConfig.js";
 
 const path = import.meta.env.VITE_PRODUCTS_CATALOG_PATH?.trim() || "/products";
+const queryKeys = [
+  "q",
+  "sellerId",
+  "condition",
+  "status",
+  "availability",
+  "ageFrom",
+  "ageTo",
+  "heightFrom",
+  "heightTo",
+  "dateFrom",
+  "dateTo",
+  "priceFrom",
+  "priceTo",
+  "sort",
+  "page",
+  "size",
+];
+
+function publicImage(value) {
+  if (typeof value !== "string" || !/^\/?media\//.test(value)) return value;
+  const imagePath = "/" + value.replace(/^\//, "");
+  const base = API_BASE_URL.replace(/\/+$/, "");
+  return base + imagePath;
+}
+
+function publicProduct(product) {
+  const images = product.images.map(publicImage);
+  return {
+    ...product,
+    images,
+    image: images[0],
+    buyPrice: product.price,
+    stock: product.status === "ACTIVE" ? product.availableStock : 0,
+  };
+}
+
+function publicFilters(params) {
+  return Object.fromEntries(
+    queryKeys
+      .map((key) => [
+        key,
+        key === "size" ? (params.size ?? params.limit) : params[key],
+      ])
+      .filter(([, value]) => value != null && value !== ""),
+  );
+}
 
 function catalogProduct(product) {
   return {
@@ -52,30 +100,43 @@ export async function listProducts(params = {}, signal) {
     if (params.sort === "price_desc") rows.sort((a, b) => b.price - a.price);
     return paginate(rows, params);
   };
-  const result = catalogMockEnabled
-    ? await mockRequest(loadMock)
-    : await storefrontRequest(path, {
-        params,
-        signal,
-        publicAccess: true,
-        paginated: true,
-      });
+  if (!catalogMockEnabled) {
+    const result = await storefrontRequest(path, {
+      params: publicFilters(params),
+      signal,
+      publicAccess: true,
+      paginated: true,
+    });
+    return {
+      data: result.rows.map(publicProduct),
+      meta: {
+        page: result.page,
+        limit: result.size,
+        total: result.total,
+        totalPages: result.pages,
+      },
+    };
+  }
+  const result = await mockRequest(loadMock);
   const { data, meta } = Array.isArray(result) ? { data: result } : result;
   return { data: data.map(catalogProduct), meta };
 }
 
 export async function getProduct(id, signal) {
-  const product = await storefrontRequest(
-    `${path}/${resourceId(id)}`,
-    { signal, publicAccess: true },
-    async () => {
+  if (catalogMockEnabled) {
+    return mockRequest(async () => {
       const match = (await listMockCatalog()).find((row) => row.id === id);
       if (!match || productStatuses.has(id))
         mockError("NOT_FOUND", "القطعة غير متاحة.", 404);
-      return match;
-    },
-  );
-  return catalogProduct(product);
+      return catalogProduct(match);
+    });
+  }
+  const product = await storefrontRequest(`${path}/${resourceId(id)}`, {
+    signal,
+    publicAccess: true,
+    paginated: true,
+  });
+  return publicProduct(product);
 }
 
 export async function listCatalog({ signal } = {}) {
@@ -87,6 +148,7 @@ export async function listCatalog({ signal } = {}) {
     );
   }
   return items.filter(
-    ({ stock, status }) => stock > 0 && (!status || status === "available"),
+    ({ stock, status }) =>
+      stock > 0 && (!status || status === "available" || status === "ACTIVE"),
   );
 }

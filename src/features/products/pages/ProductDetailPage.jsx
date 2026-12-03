@@ -28,8 +28,6 @@ import { Navbar } from "@/layouts/navbar/Navbar.jsx";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 import { listLegacyProductPreviews } from "@/features/products/api/legacy-product-previews.js";
 
-const pointsFormat = new Intl.NumberFormat("ar-SY");
-
 function ProductFact({ icon: Icon, label, value }) {
   return (
     <li className="flex items-start gap-3 rounded-2xl bg-background p-3">
@@ -63,7 +61,9 @@ export default function ProductDetailPage() {
   const toggleFavorite = useToggleFavorite();
   const product = query.data;
   const homeProduct = product
-    ? listLegacyProductPreviews().find(({ id }) => homeCatalogIds[id] === product.id)
+    ? listLegacyProductPreviews().find(
+        ({ id }) => homeCatalogIds[id] === product.id,
+      )
     : null;
   const saved = product ? favorites.includes(product.id) : false;
   const condition =
@@ -73,8 +73,7 @@ export default function ProductDetailPage() {
         ? "مستعمل"
         : "غير محدد";
   const purchasePrice = product?.buyPrice ?? product?.price;
-  const rentalPrice =
-    product?.rentPrice ?? product?.rentalMonthlyPoints ?? product?.price;
+  const rentalPrice = product?.rentPrice ?? product?.rentalMonthlyPoints;
   const ageRange =
     product?.minAge != null && product?.maxAge != null
       ? `${product.minAge}–${product.maxAge} شهر`
@@ -212,9 +211,7 @@ export default function ProductDetailPage() {
                       </span>
                       <strong className="mt-1 block text-heading-md text-primary">
                         <bdi>
-                          {purchasePrice == null
-                            ? "غير محدد"
-                            : pointsFormat.format(purchasePrice)}
+                          {purchasePrice == null ? "غير محدد" : purchasePrice}
                         </bdi>{" "}
                         <span className="text-label">نقطة</span>
                       </strong>
@@ -225,9 +222,7 @@ export default function ProductDetailPage() {
                       </span>
                       <strong className="mt-1 block text-heading-md text-primary">
                         <bdi>
-                          {rentalPrice == null
-                            ? "غير محدد"
-                            : pointsFormat.format(rentalPrice)}
+                          {rentalPrice == null ? "غير محدد" : rentalPrice}
                         </bdi>{" "}
                         <span className="text-label">نقطة / شهر</span>
                       </strong>
@@ -311,9 +306,12 @@ export default function ProductDetailPage() {
                     <AddToCartButton
                       product={product}
                       label="اطلب القطعة بالنقاط"
-                      disabled={!available}
+                      disabled={!available || purchasePrice == null}
                     />
-                    <AddRentalToCart product={product} disabled={!available} />
+                    <AddRentalToCart
+                      product={product}
+                      disabled={!available || rentalPrice == null}
+                    />
                   </div>
                 )}
                 {!available && (

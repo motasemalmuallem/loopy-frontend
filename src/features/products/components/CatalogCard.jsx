@@ -84,7 +84,13 @@ export function CatalogCard({ product }) {
         </p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
           <strong className="text-primary">
-            <bdi>{product.price}</bdi> نقطة
+            {product.price == null ? (
+              "غير محدد"
+            ) : (
+              <>
+                <bdi>{product.price}</bdi> نقطة
+              </>
+            )}
           </strong>
           <Link
             to={detailsPath}
@@ -99,8 +105,17 @@ export function CatalogCard({ product }) {
         </div>
         {canUseStorefront && (
           <div className="mt-2 flex flex-wrap gap-2 border-t border-dashed border-border/60 pt-3 [&>button]:min-h-11 [&>button]:flex-1 [&>button]:basis-28 [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:px-2">
-            <AddToCartButton product={product} />
-            <AddRentalToCart product={product} />
+            <AddToCartButton
+              product={product}
+              disabled={product.stock <= 0 || product.price == null}
+            />
+            <AddRentalToCart
+              product={product}
+              disabled={
+                product.stock <= 0 ||
+                (product.rentPrice ?? product.rentalMonthlyPoints) == null
+              }
+            />
           </div>
         )}
       </div>
