@@ -12,6 +12,7 @@ const iconTones = cva(
         primary: "border-accent/40 bg-accent/25 text-primary",
         success: "border-success/25 bg-success/12 text-success",
         warning: "border-warning/45 bg-warning/20 text-foreground",
+        review: "border-secondary/40 bg-secondary/20 text-foreground",
         info: "border-info/25 bg-info/12 text-info",
         neutral: "border-border-subtle bg-muted text-muted-foreground",
       },
@@ -80,13 +81,14 @@ export function StatCard({
   return (
     <Card
       variant="interactive"
+      data-stat-card
       className={cn(
         "relative min-w-0 flex-row items-center gap-3.5 px-4 py-3.5 sm:px-5 sm:py-4",
         className,
       )}
     >
       {Icon && (
-        <span aria-hidden="true" className={iconTones({ tone })}>
+        <span data-stat-icon aria-hidden="true" className={iconTones({ tone })}>
           <Icon className="size-5" />
         </span>
       )}

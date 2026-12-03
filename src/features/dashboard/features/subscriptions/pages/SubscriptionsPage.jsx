@@ -5,7 +5,7 @@ import { getInventoryAvailability } from "@/shared/inventory/inventory.js";
 import { useInventory } from "../../inventory/hooks/useInventory.js";
 import { useSubscriptions } from "../hooks/useSubscriptions.js";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   Dialog,
   DialogContent,
@@ -177,7 +177,7 @@ function ExchangeQueue({ onSelectSubscription, units, data }) {
       aria-labelledby="exchange-queue-heading"
       className="min-w-0 space-y-3"
     >
-      <h2 id="exchange-queue-heading" className="text-heading-sm">
+      <h2 id="exchange-queue-heading" className="text-heading-md text-primary">
         طلبات تبديل المقاس
       </h2>
       <RecordListPanel>
@@ -437,7 +437,7 @@ export default function SubscriptionsPage() {
           { label: "الخدمات", to: "/admin/services" },
         ]}
       />
-      <ContentPanel animated>
+      <DashboardPanel animated>
         <SummaryMetrics
           label="ملخّص الاشتراكات"
           items={[
@@ -463,6 +463,7 @@ export default function SubscriptionsPage() {
                   .length,
               ),
               icon: Ruler,
+              tone: "review",
             },
           ]}
         />
@@ -475,7 +476,7 @@ export default function SubscriptionsPage() {
           aria-labelledby="subscriptions-list-heading"
           className="min-w-0 space-y-3"
         >
-          <h2 id="subscriptions-list-heading" className="text-heading-sm">
+          <h2 id="subscriptions-list-heading" className="text-heading-md text-primary">
             قائمة الاشتراكات
           </h2>
           <RecordListPanel>
@@ -584,7 +585,7 @@ export default function SubscriptionsPage() {
             </RecordListFooter>
           </RecordListPanel>
         </section>
-      </ContentPanel>
+      </DashboardPanel>
       <Dialog
         open={Boolean(selected)}
         onOpenChange={(open) => {
