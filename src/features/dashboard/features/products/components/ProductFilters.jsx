@@ -1,4 +1,7 @@
-import { productStatus } from "../utils/product-rules";
+import {
+  productFilterStatus,
+  productFilterStatuses,
+} from "../utils/product-rules";
 import { useEffect, useState } from "react";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
@@ -52,7 +55,7 @@ export default function ProductFilters({
   const options = {
     sellerId: sellers.map((s) => [s.id, s.name]),
     condition: ["new", "used"],
-    status: productStatus.options,
+    status: productFilterStatuses,
     availability: ["in", "low", "out"],
   };
   const keys = [
@@ -60,7 +63,11 @@ export default function ProductFilters({
     ...ranges.flatMap((key) => [key + "From", key + "To"]),
     "q",
   ];
-  const active = keys.filter((key) => params.get(key));
+  const filterValue = (key) =>
+    key === "status"
+      ? productFilterStatus(params.get(key))
+      : (params.get(key) ?? "");
+  const active = keys.filter((key) => filterValue(key));
   const advancedCount = active.filter((key) => /From$|To$/.test(key)).length;
   return (
     <>
@@ -76,7 +83,7 @@ export default function ProductFilters({
             compact
             key={key}
             label={t(key)}
-            value={params.get(key) ?? ""}
+            value={filterValue(key)}
             onChange={(value) => update(key, value)}
             options={[
               ["all", t("all")],
@@ -109,7 +116,7 @@ export default function ProductFilters({
       {active.length > 0 && (
         <div className="flex flex-wrap gap-2 border-b px-4 py-3 sm:px-5">
           {active.map((key) => {
-            const value = params.get(key);
+            const value = filterValue(key);
             const label =
               key === "q"
                 ? value

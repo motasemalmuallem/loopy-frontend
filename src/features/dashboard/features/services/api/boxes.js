@@ -1,4 +1,6 @@
 import apiClient from "@/lib/api/apiClient.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { boxRequestSchema } from "../schemas/box.schema.js";
 
 const root = "/admin/boxes";
 const config = { mockContract: true };
@@ -21,15 +23,35 @@ export async function listBoxOptions(signal) {
 }
 
 async function saveBox({ image, productIds, ...values }, id) {
+  const url = id ? root + "/" + encodeURIComponent(id) : root;
+  const method = id ? "patch" : "post";
+  if (!isMockMode) {
+    const schema = id
+      ? boxRequestSchema.partial({ hours: true })
+      : boxRequestSchema;
+    const body = schema.parse({
+      ...values,
+      price: String(values.price ?? ""),
+      hours: values.hours === "" ? undefined : values.hours,
+      productIds,
+      image: typeof image === "string" ? image.trim() || undefined : image,
+    });
+    if (body.variantIds?.length !== body.productIds.length)
+      throw Error("اختاري نسخة متوفّرة لكل منتج بالصندوق.");
+    const { data } = await apiClient.request({ method, url, data: body });
+    return data;
+  }
   const body = new FormData();
-  for (const [key, value] of Object.entries(values)) body.append(key, value);
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined) body.append(key, value);
+  }
   for (const productId of productIds) body.append("productIds", productId);
   if (image?.size || image?.name) body.append("image", image);
 
   const { data } = await apiClient.request({
     ...config,
-    method: id ? "patch" : "post",
-    url: id ? root + "/" + encodeURIComponent(id) : root,
+    method,
+    url,
     data: body,
   });
   return data;

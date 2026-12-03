@@ -42,11 +42,17 @@ const config = {
     fields: [
       ["min", "من عمر (شهر)"],
       ["max", "إلى عمر (شهر)"],
+      ["minHeight", "من طول (سم، اختياري)"],
+      ["maxHeight", "إلى طول (سم، اختياري)"],
     ],
     add: "إضافة مقاس",
-    removable: true,
+    removable: false,
   },
-  delivery: { fields: [], add: "إضافة مدينة", removable: true },
+  delivery: {
+    fields: [["address", "العنوان", "text"]],
+    add: "إضافة نقطة استلام",
+    removable: false,
+  },
   plans: {
     fields: [["monthlyPrice", "السعر الشهري (ل.س)"]],
     add: "إضافة خطة اشتراك",
@@ -126,6 +132,9 @@ export function SettingsCatalog({
               onClick={() =>
                 edit({
                   id: crypto.randomUUID(),
+                  ...((kind === "sizes" || kind === "delivery") && {
+                    isNew: true,
+                  }),
                   name: "",
                   enabled: true,
                   ...(kind === "sizes" && { min: 0, max: 1 }),
@@ -154,16 +163,19 @@ export function SettingsCatalog({
               </TableHeader>
               <TableBody>
                 {data.rows.map((row) => {
-                  const linked =
-                    removable && isSettingInUse(kind, row.id);
+                  const linked = removable && isSettingInUse(kind, row.id);
                   return (
                     <TableRow key={row.id}>
                       <TableCell>
                         <bdi>{row.name}</bdi>
                       </TableCell>
-                      {fields.map(([key]) => (
+                      {fields.map(([key, , type]) => (
                         <TableCell key={key}>
-                          {number.format(row[key])}
+                          {row[key] == null
+                            ? "—"
+                            : type === "text"
+                              ? row[key]
+                              : number.format(row[key])}
                         </TableCell>
                       ))}
                       {kind === "plans" && (
@@ -270,18 +282,22 @@ export function SettingsCatalog({
                   onChange={(e) => set("name", e.target.value)}
                 />
               </label>
-              {fields.map(([key, label]) => (
+              {fields.map(([key, label, type = "number"]) => (
                 <label className="grid gap-1" key={key}>
                   {label}
                   <Input
-                    type="number"
+                    type={type}
                     min="0"
                     step="1"
                     value={editing[key] ?? ""}
                     onChange={(e) =>
                       set(
                         key,
-                        e.target.value === "" ? null : e.target.valueAsNumber,
+                        type === "text"
+                          ? e.target.value
+                          : e.target.value === ""
+                            ? null
+                            : e.target.valueAsNumber,
                       )
                     }
                   />

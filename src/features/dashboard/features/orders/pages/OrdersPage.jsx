@@ -90,13 +90,17 @@ import {
   saleStatusLabels as listingStatusLabels,
   deleteSaleListing,
   listOrderProducts,
-  orderStatusLabels,
+  orderStatusLabels as mockOrderStatusLabels,
   updateSaleListing,
 } from "../api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { sumOrderPoints } from "../api/purchaseOrders.js";
 import { getTablePageSize } from "../../../constants/table-page-size.js";
 import {
   useDeletePurchaseOrder,
+  useOrderCustomers,
+  useOrderPickupLocations,
   usePurchasableProducts,
   usePurchaseOrder,
   usePurchaseOrders,
@@ -136,6 +140,24 @@ const statusVariants = {
   pending: "warning",
   completed: "success",
   cancelled: "destructive",
+  picked_up: "success",
+};
+const orderStatusLabels = isMockMode
+  ? mockOrderStatusLabels
+  : {
+      pending: "قيد الانتظار",
+      confirmed: "مؤكّد",
+      processing: "قيد التجهيز",
+      ready_for_pickup: "جاهز للاستلام",
+      picked_up: "تم الاستلام",
+      completed: "مكتمل",
+      cancelled: "ملغي",
+    };
+const nextOrderStatus = {
+  pending: "confirmed",
+  confirmed: "processing",
+  processing: "ready_for_pickup",
+  ready_for_pickup: "picked_up",
 };
 const emptyItem = () => ({ productId: "", quantity: 1 });
 const formatNumber = (value) => new Intl.NumberFormat("ar-SY").format(value);
@@ -157,11 +179,16 @@ function FieldError({ id, children }) {
 function OrderForm({ products, busy, onCancel, onSave }) {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [status, setStatus] = useState("pending");
+  const [customerSearch, setCustomerSearch] = useState("");
+  const [customerId, setCustomerId] = useState("");
+  const customers = useOrderCustomers(customerSearch);
+  const [pickupLocationId, setPickupLocationId] = useState("");
+  const pickupLocations = useOrderPickupLocations();
+  const [status, setStatus] = useState(isMockMode ? "pending" : "confirmed");
   const [items, setItems] = useState([emptyItem()]);
   const [errors, setErrors] = useState({});
   const attempt = useRef(null);
-  const schema = createOrderSchema(products);
+  const schema = createOrderSchema(products, [], !isMockMode);
   const total = items.reduce((sum, item) => {
     const product = products.find((entry) => entry.id === item.productId);
     return sum + (product?.price ?? 0) * Number(item.quantity || 0);
@@ -198,7 +225,9 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   function submit(event) {
     event.preventDefault();
     const result = schema.safeParse({
-      customer: { name: customerName, phone: customerPhone },
+      ...(isMockMode
+        ? { customer: { name: customerName, phone: customerPhone } }
+        : { userId: customerId, pickupLocationId }),
       status,
       items,
       pointsSpent: total,
@@ -215,10 +244,21 @@ function OrderForm({ products, busy, onCancel, onSave }) {
       return;
     }
     setErrors({});
-    const fingerprint = JSON.stringify(result.data);
+    const input = isMockMode
+      ? result.data
+      : {
+          ...result.data,
+          pointsSpent: sumOrderPoints(result.data.items, products),
+          items: result.data.items.map(({ productId, quantity }) => ({
+            productId: products.find(({ id }) => id === productId).productId,
+            variantId: productId,
+            quantity,
+          })),
+        };
+    const fingerprint = JSON.stringify(input);
     if (attempt.current?.fingerprint !== fingerprint)
       attempt.current = { fingerprint, key: crypto.randomUUID() };
-    onSave(result.data, attempt.current.key, {
+    onSave(input, attempt.current.key, {
       onError: (error) => setErrors(error.fields ?? {}),
     });
   }
@@ -228,79 +268,208 @@ function OrderForm({ products, busy, onCancel, onSave }) {
       <DialogHeader>
         <DialogTitle>إضافة طلب</DialogTitle>
         <DialogDescription>
-          أدخل بيانات العميل واختر المنتجات والكميات؛ يُحسب المجموع تلقائياً
-          بالنقاط.
+          اختر العميل والمنتجات والكميات. يُحسب المجموع تلقائياً بالنقاط.
         </DialogDescription>
       </DialogHeader>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-label">
-          اسم العميل
-          <Input
-            maxLength={100}
-            value={customerName}
-            aria-invalid={Boolean(errors["customer.name"])}
-            aria-describedby={
-              errors["customer.name"] ? "order-customer-name-error" : undefined
-            }
-            onChange={(event) => {
-              setCustomerName(event.target.value);
-              clearError("customer.name");
-            }}
-          />
-          <FieldError id="order-customer-name-error">
-            {errors["customer.name"]}
-          </FieldError>
-        </label>
-        <label className="grid gap-1 text-label">
-          رقم الهاتف
-          <Input
-            type="tel"
-            maxLength={32}
-            value={customerPhone}
-            aria-invalid={Boolean(errors["customer.phone"])}
-            aria-describedby={
-              errors["customer.phone"]
-                ? "order-customer-phone-error"
-                : undefined
-            }
-            onChange={(event) => {
-              setCustomerPhone(event.target.value);
-              clearError("customer.phone");
-            }}
-          />
-          <FieldError id="order-customer-phone-error">
-            {errors["customer.phone"]}
-          </FieldError>
-        </label>
-        <label className="grid gap-1 text-label sm:col-span-2">
-          الحالة
-          <Select
-            dir={getDashboardDirection()}
-            value={status}
-            onValueChange={(value) => {
-              setStatus(value);
-              clearError("status");
-            }}
-          >
-            <SelectTrigger
-              className="w-full"
-              aria-invalid={Boolean(errors.status)}
-              aria-describedby={
-                errors.status ? "order-status-error" : undefined
-              }
+        {isMockMode ? (
+          <>
+            <label className="grid gap-1 text-label">
+              اسم العميل
+              <Input
+                maxLength={100}
+                value={customerName}
+                aria-invalid={Boolean(errors["customer.name"])}
+                aria-describedby={
+                  errors["customer.name"]
+                    ? "order-customer-name-error"
+                    : undefined
+                }
+                onChange={(event) => {
+                  setCustomerName(event.target.value);
+                  clearError("customer.name");
+                }}
+              />
+              <FieldError id="order-customer-name-error">
+                {errors["customer.name"]}
+              </FieldError>
+            </label>
+            <label className="grid gap-1 text-label">
+              رقم الهاتف
+              <Input
+                type="tel"
+                maxLength={32}
+                value={customerPhone}
+                aria-invalid={Boolean(errors["customer.phone"])}
+                aria-describedby={
+                  errors["customer.phone"]
+                    ? "order-customer-phone-error"
+                    : undefined
+                }
+                onChange={(event) => {
+                  setCustomerPhone(event.target.value);
+                  clearError("customer.phone");
+                }}
+              />
+              <FieldError id="order-customer-phone-error">
+                {errors["customer.phone"]}
+              </FieldError>
+            </label>
+          </>
+        ) : (
+          <div className="grid gap-2 sm:col-span-2">
+            <label className="grid gap-1 text-label">
+              البحث عن عميل
+              <Input
+                type="search"
+                placeholder="الاسم أو البريد الإلكتروني أو رقم الهاتف"
+                value={customerSearch}
+                maxLength={255}
+                disabled={busy}
+                onChange={(event) => {
+                  setCustomerSearch(event.target.value);
+                  setCustomerId("");
+                  clearError("userId");
+                }}
+              />
+            </label>
+            <Select
+              dir={getDashboardDirection()}
+              value={customerId}
+              disabled={busy || !customers.data?.length}
+              onValueChange={(value) => {
+                setCustomerId(value);
+                clearError("userId");
+              }}
             >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(orderStatusLabels).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <FieldError id="order-status-error">{errors.status}</FieldError>
-        </label>
+              <SelectTrigger
+                className="w-full"
+                aria-label="العميل المسجّل"
+                aria-invalid={Boolean(errors.userId)}
+                aria-describedby="order-customer-error"
+              >
+                <SelectValue placeholder="اختر العميل المسجّل" />
+              </SelectTrigger>
+              <SelectContent>
+                {customers.data?.map((user) => (
+                  <SelectItem key={user.id} value={user.id}>
+                    {[user.name, user.email ?? user.phoneNumber]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {customerSearch.trim().length >= 2 && (
+              <p role="status" className="text-sm text-muted-foreground">
+                {customers.isError
+                  ? "تعذّر البحث عن العملاء."
+                  : customers.isFetching
+                    ? "جارٍ البحث…"
+                    : customers.data?.length === 0
+                      ? "ما في حسابات نشطة مطابقة."
+                      : null}
+              </p>
+            )}
+            <FieldError id="order-customer-error">{errors.userId}</FieldError>
+          </div>
+        )}
+        {isMockMode ? (
+          <label className="grid gap-1 text-label sm:col-span-2">
+            الحالة
+            <Select
+              dir={getDashboardDirection()}
+              value={status}
+              onValueChange={(value) => {
+                setStatus(value);
+                clearError("status");
+              }}
+            >
+              <SelectTrigger
+                className="w-full"
+                aria-invalid={Boolean(errors.status)}
+                aria-describedby={
+                  errors.status ? "order-status-error" : undefined
+                }
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(mockOrderStatusLabels).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError id="order-status-error">{errors.status}</FieldError>
+          </label>
+        ) : (
+          <div className="grid gap-2 sm:col-span-2">
+            <label htmlFor="order-pickup-location" className="text-label">
+              نقطة الاستلام
+            </label>
+            <Select
+              dir={getDashboardDirection()}
+              value={pickupLocationId}
+              disabled={busy || !pickupLocations.data?.length}
+              onValueChange={(value) => {
+                setPickupLocationId(value);
+                clearError("pickupLocationId");
+              }}
+            >
+              <SelectTrigger
+                id="order-pickup-location"
+                className="w-full"
+                aria-invalid={Boolean(errors.pickupLocationId)}
+                aria-describedby={
+                  errors.pickupLocationId ? "order-pickup-error" : undefined
+                }
+              >
+                <SelectValue
+                  placeholder={
+                    pickupLocations.isPending
+                      ? "جارٍ تحميل نقاط الاستلام…"
+                      : "اختر نقطة الاستلام"
+                  }
+                />
+              </SelectTrigger>
+              <SelectContent>
+                {pickupLocations.data?.map(({ id, name, address }) => (
+                  <SelectItem key={id} value={id}>
+                    {[name, address].filter(Boolean).join(" · ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            {pickupLocations.isError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-2 text-sm text-error"
+              >
+                تعذّر تحميل نقاط الاستلام.
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => pickupLocations.refetch()}
+                >
+                  إعادة المحاولة
+                </Button>
+              </div>
+            )}
+            {pickupLocations.data?.length === 0 && (
+              <p role="status" className="text-sm text-muted-foreground">
+                ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
+              </p>
+            )}
+            <FieldError id="order-pickup-error">
+              {errors.pickupLocationId}
+            </FieldError>
+            <p className="text-sm text-muted-foreground">
+              يتأكّد الطلب عند نجاح الدفع.
+            </p>
+          </div>
+        )}
       </div>
       <fieldset className="min-w-0 space-y-3">
         <legend className="text-label font-semibold">المنتجات</legend>
@@ -474,7 +643,7 @@ function OrderSummary({ order, products }) {
         {order.items.map((item) => (
           <li
             className="flex flex-wrap justify-between gap-2"
-            key={item.productId}
+            key={item.id ?? item.productId}
           >
             <span>
               {products.find((product) => product.id === item.productId)
@@ -483,7 +652,12 @@ function OrderSummary({ order, products }) {
               {formatNumber(item.quantity)} × {formatNumber(item.unitPoints)}{" "}
               نقطة
             </span>
-            <bdi>{formatNumber(item.quantity * item.unitPoints)} نقطة</bdi>
+            <bdi>
+              {formatNumber(
+                item.subtotalPoints ?? item.quantity * item.unitPoints,
+              )}{" "}
+              نقطة
+            </bdi>
           </li>
         ))}
       </ul>
@@ -496,6 +670,9 @@ function OrderSummary({ order, products }) {
 
 function OrderStatusForm({ order, busy, onCancel, onSave }) {
   const [status, setStatus] = useState(order.status);
+  const allowed = isMockMode
+    ? Object.keys(orderStatusLabels)
+    : [order.status, nextOrderStatus[order.status]].filter(Boolean);
   return (
     <form
       className="min-w-0 space-y-4"
@@ -520,9 +697,9 @@ function OrderStatusForm({ order, busy, onCancel, onSave }) {
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {Object.entries(orderStatusLabels).map(([value, label]) => (
+          {allowed.map((value) => (
             <SelectItem value={value} key={value}>
-              {label}
+              {orderStatusLabels[value]}
             </SelectItem>
           ))}
         </SelectContent>
@@ -594,7 +771,7 @@ export function OrdersPage() {
   const purchases = usePurchaseOrders({
     q: search.trim() || undefined,
     status: statusFilter === "all" ? undefined : statusFilter,
-    days: Number(period),
+    ...(isMockMode && { days: Number(period) }),
     page,
     size: pageSize,
   });
@@ -781,7 +958,9 @@ export function OrdersPage() {
               <Package aria-hidden="true" />
               طلبات الشراء
               <Badge variant="outline">
-                {formatNumber(purchaseStats?.count ?? 0)}
+                {formatNumber(
+                  purchaseStats?.count ?? purchases.data?.total ?? 0,
+                )}
               </Badge>
             </TabsTrigger>
             <TabsTrigger value="sale">
@@ -1051,24 +1230,30 @@ export function OrdersPage() {
                           })
                         }
                       />
-                      <Filter
-                        label="الفترة"
-                        icon={CalendarDays}
-                        compact
-                        value={period}
-                        options={[
-                          ["7", "آخر أسبوع"],
-                          ["30", "آخر شهر"],
-                          ["90", "آخر ثلاثة أشهر"],
-                        ]}
-                        onChange={(value) =>
-                          updateFilters({ days: value === "30" ? null : value })
-                        }
-                      />
+                      {isMockMode && (
+                        <Filter
+                          label="الفترة"
+                          icon={CalendarDays}
+                          compact
+                          value={period}
+                          options={[
+                            ["7", "آخر أسبوع"],
+                            ["30", "آخر شهر"],
+                            ["90", "آخر ثلاثة أشهر"],
+                          ]}
+                          onChange={(value) =>
+                            updateFilters({
+                              days: value === "30" ? null : value,
+                            })
+                          }
+                        />
+                      )}
                       <RecordClearFilters
                         layout="two-filters"
                         disabled={
-                          !search && statusFilter === "all" && period === "30"
+                          !search &&
+                          statusFilter === "all" &&
+                          (!isMockMode || period === "30")
                         }
                         onClick={() =>
                           updateFilters({ q: null, status: null, days: null })
@@ -1126,12 +1311,14 @@ export function OrdersPage() {
                                     </span>
                                   )}
                                   <span className="wrap-anywhere text-sm font-semibold">
-                                    {order.items
-                                      .map(
-                                        (item) =>
-                                          `${item.name} × ${formatNumber(item.quantity)}`,
-                                      )
-                                      .join("، ")}
+                                    {order.items.length
+                                      ? order.items
+                                          .map(
+                                            (item) =>
+                                              `${item.name} × ${formatNumber(item.quantity)}`,
+                                          )
+                                          .join("، ")
+                                      : `${formatNumber(order.itemCount ?? 0)} قطعة`}
                                   </span>
                                 </div>
                               </TableCell>
@@ -1168,7 +1355,9 @@ export function OrdersPage() {
                                     statusVariants[order.status] ?? "secondary"
                                   }
                                 >
-                                  {order.status === "completed" ? (
+                                  {["completed", "picked_up"].includes(
+                                    order.status,
+                                  ) ? (
                                     <Check aria-hidden="true" />
                                   ) : order.status === "cancelled" ? (
                                     <X aria-hidden="true" />
@@ -1193,19 +1382,24 @@ export function OrdersPage() {
                                     >
                                       <Eye /> عرض التفاصيل
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      onSelect={() => setDialog({ order })}
-                                    >
-                                      <Pencil /> تعديل الطلب
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      disabled={deleteMutation.isPending}
-                                      onSelect={() =>
-                                        setDeletingOrderId(order.id)
-                                      }
-                                    >
-                                      <Trash2 /> حذف الطلب
-                                    </DropdownMenuItem>
+                                    {(isMockMode ||
+                                      nextOrderStatus[order.status]) && (
+                                      <DropdownMenuItem
+                                        onSelect={() => setDialog({ order })}
+                                      >
+                                        <Pencil /> تعديل الطلب
+                                      </DropdownMenuItem>
+                                    )}
+                                    {isMockMode && (
+                                      <DropdownMenuItem
+                                        disabled={deleteMutation.isPending}
+                                        onSelect={() =>
+                                          setDeletingOrderId(order.id)
+                                        }
+                                      >
+                                        <Trash2 /> حذف الطلب
+                                      </DropdownMenuItem>
+                                    )}
                                   </DropdownMenuContent>
                                 </DropdownMenu>
                               </TableCell>

@@ -92,8 +92,8 @@ export default function ProductsPage() {
       await mutation.mutateAsync({ type, payload });
       toast.success(t("success"));
       setModal(null);
-    } catch {
-      toast.error(t("failed"));
+    } catch (error) {
+      toast.error(error?.status && error.message ? error.message : t("failed"));
     } finally {
       lock.current = false;
     }
@@ -148,7 +148,8 @@ export default function ProductsPage() {
           items={stats.map(([key, label, icon]) => ({
             label: t(label),
             icon,
-            value: data ? number.format(data.stats[key]) : "—",
+            value:
+              data?.stats[key] == null ? "—" : number.format(data.stats[key]),
             tone:
               key === "published"
                 ? "success"
@@ -198,6 +199,9 @@ export default function ProductsPage() {
             <>
               {data.rows.length ? (
                 <ProductsTable
+                  adminImages
+                  showProductId={false}
+                  centerProductName
                   rows={data.rows}
                   sellers={data.sellers}
                   t={t}
@@ -239,6 +243,7 @@ export default function ProductsPage() {
       )}
       {modal?.action === "view" && (
         <ProductDetails
+          adminImages
           product={detail.data ?? modal.product}
           query={detail}
           sellers={data.sellers}

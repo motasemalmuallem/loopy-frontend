@@ -8,6 +8,24 @@ export const productStatus = z.enum([
   "rented",
   "archived",
 ]);
+export const productFilterStatuses = [
+  "DRAFT",
+  "ACTIVE",
+  "INACTIVE",
+  "ARCHIVED",
+];
+const legacyFilterStatuses = {
+  published: "ACTIVE",
+  unpublished: "INACTIVE",
+  archived: "ARCHIVED",
+};
+
+export function productFilterStatus(value) {
+  if (productFilterStatuses.includes(value)) return value;
+  return Object.hasOwn(legacyFilterStatuses, value)
+    ? legacyFilterStatuses[value]
+    : "";
+}
 /** @typedef {z.infer<typeof productStatus>} ProductStatus */
 export const transitions = {
   hide: { published: "unpublished" },
@@ -93,7 +111,9 @@ export function matchingProducts(products, params) {
       ["sellerId", "condition"].every(
         (key) => !params.get(key) || params.get(key) === p[key],
       ) &&
-      (!statusFilter || p.status === statusFilter) &&
+      (!statusFilter ||
+        p.status === statusFilter ||
+        productFilterStatus(p.status) === statusFilter) &&
       (!params.get("availability") ||
         stockStatus(p) === params.get("availability")) &&
       bounds.every(([key, from, to]) => {

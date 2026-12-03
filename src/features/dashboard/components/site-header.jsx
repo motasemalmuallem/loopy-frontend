@@ -1,5 +1,6 @@
 import SignOutButton from "@/features/auth/components/SignOutButton";
 import { useAuthStore } from "@/features/auth/store/authStore";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useNotifications } from "@/features/dashboard/features/notifications/hooks/useNotifications";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { Link } from "react-router";
@@ -21,8 +22,7 @@ const toolbarButton =
 export function SiteHeader({ title, dark, onTheme, worker = false }) {
   const { account } = useSession();
   const accessToken = useAuthStore((state) => state.accessToken);
-  const unread =
-    useNotifications(!worker).data?.filter((row) => !row.read).length ?? 0;
+  const unread = useNotifications(!worker).data?.unreadCount ?? 0;
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-sidebar-border bg-sidebar px-3 py-2.5 md:min-h-16 md:px-6 md:py-0">
       <a href="#dashboard-main" className="sr-only focus:not-sr-only">
@@ -33,7 +33,7 @@ export function SiteHeader({ title, dark, onTheme, worker = false }) {
         <span className="text-sm font-semibold text-foreground">{title}</span>
       </div>
       <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-        <Badge variant="warning">بيانات تجريبية</Badge>
+        {isMockMode && <Badge variant="warning">بيانات تجريبية</Badge>}
         {!worker && (
           <Button
             asChild

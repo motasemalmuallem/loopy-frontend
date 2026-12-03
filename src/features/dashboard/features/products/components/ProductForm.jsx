@@ -1,5 +1,13 @@
-import { productSchema, saleRequestProductSchema } from "../schemas/product.schema.js";
+import {
+  createAdminProductSchema,
+  productSchema,
+  saleRequestProductSchema,
+} from "../schemas/product.schema.js";
 import { useEffect, useId, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { listSizes } from "../../subscriptions/api/subscriptions.api.js";
+import { subscriptionQueryKeys } from "../../subscriptions/hooks/subscription-query-keys.js";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ImagePlus, Ruler, Send, Shirt } from "lucide-react";
@@ -16,11 +24,8 @@ import { Textarea } from "../../../../../shared/components/ui/textarea";
 import { fieldClassName } from "../../../../../shared/components/ui/field-styles";
 import { cn } from "../../../../../lib/cn";
 import { getProductApprovalPreference } from "../../settings/api/settings.js";
-import {
-  imageTypes,
-  transitions,
-  validImage,
-} from "../utils/product-rules";
+import { ProductImage } from "./ProductImage.jsx";
+import { imageTypes, transitions, validImage } from "../utils/product-rules";
 
 export function ProductField({ label, error, children }) {
   const id = useId();
@@ -84,15 +89,25 @@ export default function ProductForm({
   submitUnavailable = false,
   standalone = false,
 }) {
+  const needsSize = !product && !storefront && !requireApproval && !isMockMode;
+  const sizes = useQuery({
+    queryKey: subscriptionQueryKeys.sizes,
+    queryFn: ({ signal }) => listSizes({ signal }),
+    enabled: needsSize,
+  });
   const approvalRequired =
     requireApproval || (!product && getProductApprovalPreference());
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { dirtyFields, errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(
-      requireApproval ? saleRequestProductSchema : productSchema,
+      requireApproval
+        ? saleRequestProductSchema
+        : needsSize
+          ? createAdminProductSchema
+          : productSchema,
     ),
     defaultValues: product
       ? {
@@ -104,11 +119,17 @@ export default function ProductForm({
         }
       : {
           condition: "new",
+          ...(needsSize && { sizeId: "" }),
           stock: storefront ? 1 : 0,
           publicationStatus: approvalRequired ? "unpublished" : "published",
         },
   });
-  const [retained, setRetained] = useState(product?.images ?? []);
+  const originalImages = product?.images?.length
+    ? product.images
+    : (product?.imageDetails ?? []).map(({ storageKey }) => storageKey);
+  const [retained, setRetained] = useState(() =>
+    originalImages.map((_, index) => index),
+  );
   const [uploads, setUploads] = useState([]);
   const [imageError, setImageError] = useState(false);
   const urls = useRef(new Set());
@@ -152,12 +173,17 @@ export default function ProductForm({
     setImageError(false);
   }
   const submit = handleSubmit(async (values) => {
-    if (submitUnavailable) return;
+    if (submitUnavailable || (needsSize && !sizes.data?.length)) return;
     if (!retained.length && !uploads.length) return setImageError(true);
     await onSave({
       id: product?.id,
-      values,
-      retained,
+      values:
+        product && !storefront && !isMockMode && !dirtyFields.publicationStatus
+          ? { ...values, publicationStatus: undefined }
+          : values,
+      retained: retained.map((index) => originalImages[index]),
+      retainedIndices:
+        retained.length < originalImages.length ? retained : undefined,
       files: uploads.map((u) => u.file),
     });
   });
@@ -213,6 +239,30 @@ export default function ProductForm({
             </p>
           )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {needsSize && (
+              <ProductField
+                label="المقاس"
+                error={errors.sizeId && "اختاري مقاساً للمنتج."}
+              >
+                {(props) => (
+                  <ProductSelect
+                    {...props}
+                    {...register("sizeId")}
+                    disabled={!sizes.data?.length}
+                    options={[
+                      [
+                        "",
+                        sizes.isPending
+                          ? "جارٍ تحميل المقاسات…"
+                          : "اختاري المقاس",
+                        true,
+                      ],
+                      ...(sizes.data ?? []).map(({ id, label }) => [id, label]),
+                    ]}
+                  />
+                )}
+              </ProductField>
+            )}
             {field("condition", ProductSelect, {
               options: ["new", "used"].map((key) => [key, t(key)]),
             })}
@@ -243,6 +293,26 @@ export default function ProductForm({
               .filter((key) => !requireApproval || key !== "price")
               .map((key) => field(key, Input, { type: "number", step: "any" }))}
           </div>
+          {needsSize && sizes.isError && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center gap-2 text-sm text-error"
+            >
+              <span>تعذّر تحميل المقاسات.</span>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => sizes.refetch()}
+              >
+                إعادة المحاولة
+              </Button>
+            </div>
+          )}
+          {needsSize && sizes.isSuccess && !sizes.data.length && (
+            <p role="status" className="text-sm text-muted-foreground">
+              أضيفي مقاساً من الإعدادات قبل إضافة المنتج.
+            </p>
+          )}
           <ProductField
             label={t("images")}
             error={imageError && t("imageHint")}
@@ -277,12 +347,22 @@ export default function ProductForm({
           )}
           <div className="flex flex-wrap gap-2">
             {[...retained, ...uploads.map((u) => u.url)].map((url, index) => (
-              <div key={index} className="grid gap-1">
-                <img
-                  src={url}
-                  alt={t("images") + " " + (index + 1)}
-                  className="size-20 rounded-md object-cover"
-                />
+              <div key={url} className="grid gap-1">
+                {index < retained.length && product && !storefront ? (
+                  <ProductImage
+                    product={product}
+                    index={retained[index]}
+                    admin
+                    alt={t("images") + " " + (index + 1)}
+                    className="size-20 rounded-md object-cover"
+                  />
+                ) : (
+                  <img
+                    src={index < retained.length ? originalImages[url] : url}
+                    alt={t("images") + " " + (index + 1)}
+                    className="size-20 rounded-md object-cover"
+                  />
+                )}
                 <Button
                   type="button"
                   size="sm"
@@ -320,7 +400,11 @@ export default function ProductForm({
         </Button>
         <Button
           type="submit"
-          disabled={isSubmitting || submitUnavailable}
+          disabled={
+            isSubmitting ||
+            submitUnavailable ||
+            (needsSize && !sizes.data?.length)
+          }
           loading={isSubmitting}
         >
           {storefront && !isSubmitting && <Send aria-hidden="true" />}

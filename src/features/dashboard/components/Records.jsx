@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { cn } from "@/lib/cn.js";
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { useState } from "react";
@@ -47,7 +48,6 @@ import {
 import { ConfirmationDialog } from "../../../shared/components/ui/confirmation-dialog";
 import { RowActionButton } from "../ui/row-action-button";
 import { UserActions } from "../features/users/components/UserActions";
-import { UserDetails } from "../features/users/components/UserDetails";
 import { UsersSummary } from "../features/users/components/UsersSummary";
 import { useUsers } from "../features/users/hooks/useUsers.js";
 import { Filter } from "../ui/select-filter";
@@ -197,6 +197,16 @@ const statusStyles = {
   "بحاجة لإصلاح": "destructive",
   مرفوض: "destructive",
 };
+const userColumnClasses = {
+  ID: "hidden w-[15%] xl:table-cell",
+  "البريد الإلكتروني": "w-[44%] lg:w-[24%]",
+  "تاريخ الإنشاء": "hidden w-24 lg:table-cell",
+  الهاتف: "hidden w-24 xl:table-cell",
+  المدينة: "hidden w-20 xl:table-cell",
+  الدور: "hidden w-24 sm:table-cell",
+  البائع: "hidden w-14 lg:table-cell",
+  الإجراءات: "w-20",
+};
 export function RecordTable({
   rows,
   tab,
@@ -208,39 +218,52 @@ export function RecordTable({
   const columns = Object.keys(rows[0].fields);
   const ListTable = compact ? RecordListTable : Table;
   return (
-    <ListTable scrollLabel={`تمرير جدول ${label}`} aria-label={label}>
+    <ListTable
+      {...(userActions
+        ? { fit: true }
+        : { scrollLabel: `تمرير جدول ${label}` })}
+      aria-label={label}
+    >
       <TableHeader>
         <TableRow>
-          {["المرجع", ...columns, compact ? "الإجراءات" : "التفاصيل"].map(
-            (c) => (
-              <TableHead
-                key={c}
-                className={compact ? "text-center" : "text-start"}
-              >
-                {c}
-              </TableHead>
-            ),
-          )}
+          {[
+            userActions ? "ID" : "المرجع",
+            ...columns,
+            compact ? "الإجراءات" : "التفاصيل",
+          ].map((c) => (
+            <TableHead
+              key={c}
+              className={cn(
+                compact ? "text-center" : "text-start",
+                userActions && userColumnClasses[c],
+              )}
+            >
+              {c}
+            </TableHead>
+          ))}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <TableRow key={row.id}>
-            <TableCell>
+            <TableCell
+              className={userActions ? userColumnClasses.ID : undefined}
+            >
               <bdi
                 className={
                   compact ? "text-caption text-muted-foreground" : undefined
                 }
               >
-                {row.id}
+                {userActions ? index + 1 : row.id}
               </bdi>
             </TableCell>
             {columns.map((c, i) => (
               <TableCell
                 key={c}
-                className={
-                  userActions && c === "الاسم" ? "font-semibold" : undefined
-                }
+                className={cn(
+                  userActions && userColumnClasses[c],
+                  userActions && c === "الاسم" && "font-semibold",
+                )}
               >
                 {row.image && i === 0 && (
                   <img
@@ -271,7 +294,11 @@ export function RecordTable({
                 )}
               </TableCell>
             ))}
-            <TableCell>
+            <TableCell
+              className={
+                userActions ? userColumnClasses["الإجراءات"] : undefined
+              }
+            >
               <div
                 className={
                   compact
@@ -284,11 +311,10 @@ export function RecordTable({
                     <Link to={row.link}>فتح</Link>
                   </Button>
                 ) : userActions ? (
-                  <UserDetails row={row} />
+                  <UserActions row={row} />
                 ) : (
                   <RecordDetail row={row} tab={tab} compact={compact} />
                 )}
-                {userActions && <UserActions row={row} />}
               </div>
             </TableCell>
           </TableRow>

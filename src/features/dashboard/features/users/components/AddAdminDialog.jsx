@@ -1,13 +1,7 @@
-import { useId, useState } from "react";
-import {
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-  UserPlus,
-  UserRound,
-} from "lucide-react";
+import { useState } from "react";
+import { Mail, UserPlus, UserRound } from "lucide-react";
 import { toast } from "sonner";
+import { adminInputSchema } from "../schemas/users.schema.js";
 import { useCreateAdmin } from "../hooks/useUsers.js";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
@@ -22,66 +16,29 @@ import {
 } from "../../../../../shared/components/ui/dialog";
 import { Input } from "../../../../../shared/components/ui/input";
 
-function PasswordField({ label, name, placeholder, disabled }) {
-  const id = useId();
-  const [visible, setVisible] = useState(false);
-  const toggleLabel = `${visible ? "إخفاء" : "إظهار"} ${label}`;
-
-  return (
-    <div className="grid gap-1.5 text-label">
-      <label htmlFor={id}>{label}</label>
-      <div className="relative">
-        <Input
-          id={id}
-          name={name}
-          type={visible ? "text" : "password"}
-          icon={LockKeyhole}
-          placeholder={placeholder}
-          autoComplete="new-password"
-          className="pe-12"
-          required
-          disabled={disabled}
-        />
-        <button
-          type="button"
-          className="absolute inset-y-0 end-0 grid w-10 place-items-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:-outline-offset-2"
-          aria-label={toggleLabel}
-          aria-controls={id}
-          onClick={() => setVisible(!visible)}
-        >
-          {visible ? (
-            <EyeOff size={16} aria-hidden="true" />
-          ) : (
-            <Eye size={16} aria-hidden="true" />
-          )}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function AddAdminDialog() {
   const [open, setOpen] = useState(false);
-  const [passwordError, setPasswordError] = useState("");
+  const [validationError, setValidationError] = useState("");
   const addAdmin = useCreateAdmin(() => {
     setOpen(false);
-    toast.success("تمت إضافة حساب الإدارة التجريبي.");
+    toast.success("تمت إضافة حساب الإدارة.");
   });
 
   function submit(event) {
     event.preventDefault();
     if (addAdmin.isPending) return;
     const fields = new FormData(event.currentTarget);
-    const password = fields.get("password");
-    if (!password.trim() || password.length < 8) {
-      setPasswordError("يجب أن تتكون كلمة المرور من ٨ أحرف على الأقل.");
+    const result = adminInputSchema.safeParse({
+      name: fields.get("name").trim() || undefined,
+      email: fields.get("email"),
+    });
+    if (!result.success) {
+      setValidationError(
+        "أدخل بريداً إلكترونياً صالحاً واسماً من حرفين إلى ١٠٠ حرف إذا اخترت إدخاله.",
+      );
       return;
     }
-    if (password !== fields.get("confirmPassword")) {
-      setPasswordError("كلمتا المرور غير متطابقتين.");
-      return;
-    }
-    addAdmin.mutate({ name: fields.get("name"), email: fields.get("email") });
+    addAdmin.mutate(result.data);
   }
 
   return (
@@ -91,7 +48,7 @@ export function AddAdminDialog() {
         if (addAdmin.isPending) return;
         if (nextOpen) {
           addAdmin.reset();
-          setPasswordError("");
+          setValidationError("");
         }
         setOpen(nextOpen);
       }}
@@ -105,23 +62,22 @@ export function AddAdminDialog() {
       >
         <DialogHeader>
           <DialogTitle>إضافة أدمن</DialogTitle>
-          <DialogDescription>
-            أدخل بيانات حساب الإدارة التجريبي.
-          </DialogDescription>
+          <DialogDescription>أدخل بيانات حساب الإدارة.</DialogDescription>
         </DialogHeader>
         <form
           className="grid gap-4"
           onSubmit={submit}
-          onChange={() => setPasswordError("")}
+          onChange={() => setValidationError("")}
         >
           <label className="grid gap-1.5 text-label">
-            الاسم
+            الاسم (اختياري)
             <Input
               name="name"
               icon={UserRound}
               placeholder="مثال: ريم حسن"
               autoComplete="name"
-              required
+              minLength={2}
+              maxLength={100}
               disabled={addAdmin.isPending}
             />
           </label>
@@ -137,21 +93,9 @@ export function AddAdminDialog() {
               disabled={addAdmin.isPending}
             />
           </label>
-          <PasswordField
-            label="كلمة المرور"
-            name="password"
-            placeholder="٨ أحرف على الأقل"
-            disabled={addAdmin.isPending}
-          />
-          <PasswordField
-            label="تأكيد كلمة المرور"
-            name="confirmPassword"
-            placeholder="أعد إدخال كلمة المرور"
-            disabled={addAdmin.isPending}
-          />
-          {(passwordError || addAdmin.isError) && (
+          {(validationError || addAdmin.isError) && (
             <p role="alert" className="text-label text-error">
-              {passwordError || addAdmin.error?.message}
+              {validationError || addAdmin.error?.message}
             </p>
           )}
           <DialogFooter className="mt-0">

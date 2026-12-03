@@ -1,5 +1,5 @@
 import { Boxes, Eye, Package, Percent } from "lucide-react";
-import { number } from "@/features/dashboard/api/admin-api";
+import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
   Dialog,
@@ -71,7 +71,7 @@ export function BoxRecords({ query }) {
           "العمر",
           "المقاس",
           "مناسب لـ",
-          "المدة",
+          "المدة / الانتهاء",
           "السعر بعد الخصم",
           "الإجراءات",
         ]}
@@ -79,20 +79,32 @@ export function BoxRecords({ query }) {
           <TableRow key={box.id}>
             <TableCell className="font-semibold">
               <div className="inline-flex items-center gap-2">
-                <img
-                  src={box.image}
-                  alt=""
-                  className="size-10 rounded-md object-cover"
-                />
+                {box.image && (
+                  <img
+                    src={box.image}
+                    alt=""
+                    className="size-10 rounded-md object-cover"
+                  />
+                )}
                 {box.name}
               </div>
             </TableCell>
             <TableCell>
-              <bdi>{box.age}</bdi> شهر
+              {box.age == null ? (
+                "—"
+              ) : (
+                <>
+                  <bdi>{box.age}</bdi> شهر
+                </>
+              )}
             </TableCell>
             <TableCell>{number(box.height)} سم</TableCell>
             <TableCell>{boxAudiences[box.audience]}</TableCell>
-            <TableCell>{number(box.hours)} ساعة</TableCell>
+            <TableCell>
+              {box.hours == null
+                ? date(box.endsAt)
+                : `${number(box.hours)} ساعة`}
+            </TableCell>
             <TableCell>{number(box.finalPrice)} ل.س</TableCell>
             <TableCell>
               <div className="inline-flex items-center gap-1">
@@ -127,21 +139,29 @@ function BoxDetails({ box }) {
             تفاصيل السعر والقطع ضمن الصندوق.
           </DialogDescription>
         </DialogHeader>
-        <img
-          src={box.image}
-          alt=""
-          className="aspect-video w-full rounded-surface object-cover"
-        />
+        {box.image && (
+          <img
+            src={box.image}
+            alt=""
+            className="aspect-video w-full rounded-surface object-cover"
+          />
+        )}
         <p>
           <s className="text-muted-foreground">{number(box.price)} ل.س</s>{" "}
           <strong>{number(box.finalPrice)} ل.س</strong> · خصم{" "}
           {number(box.discount)}٪
         </p>
-        <ul className="list-inside list-disc text-label">
-          {box.products.map((product) => (
-            <li key={product.id}>{product.name}</li>
-          ))}
-        </ul>
+        {box.products?.length ? (
+          <ul className="list-inside list-disc text-label">
+            {box.products.map((product) => (
+              <li key={product.id}>{product.name}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-label">
+            عدد المنتجات: {number(box.productIds?.length ?? 0)}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

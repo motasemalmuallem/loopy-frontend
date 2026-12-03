@@ -34,7 +34,7 @@ export default function NotificationsPage() {
   const completed = tasks.data?.filter((task) => task.completed).length;
   const values = notifications.data &&
     tasks.data && {
-      unread: notifications.data.filter((row) => !row.read).length,
+      unread: notifications.data.unreadCount,
       pending: tasks.data.length - completed,
       completed,
     };
@@ -57,10 +57,13 @@ export default function NotificationsPage() {
             <TabsTrigger value="tasks">المهام</TabsTrigger>
           </TabsList>
           <TabsContent value="notifications" className="min-w-0 space-y-3 pt-3">
-            <DashboardSectionHeading title="قائمة الإشعارات" description="راجع التنبيهات واقرأ الإشعارات الجديدة." />
+            <DashboardSectionHeading
+              title="قائمة الإشعارات"
+              description="راجع التنبيهات واقرأ الإشعارات الجديدة."
+            />
             {notifications.data ? (
               <NotificationRecords
-                records={notifications.data}
+                records={notifications.data.rows}
                 markRead={markRead}
               />
             ) : (
@@ -68,7 +71,10 @@ export default function NotificationsPage() {
             )}
           </TabsContent>
           <TabsContent value="tasks" className="min-w-0 space-y-3 pt-3">
-            <DashboardSectionHeading title="قائمة المهام" description="تابع المهام المعلّقة والمكتملة." />
+            <DashboardSectionHeading
+              title="قائمة المهام"
+              description="تابع المهام المعلّقة والمكتملة."
+            />
             {tasks.data ? (
               <NotificationRecords records={tasks.data} tasks />
             ) : (
