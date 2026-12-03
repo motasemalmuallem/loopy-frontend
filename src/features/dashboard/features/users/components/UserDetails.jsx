@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Eye, Package, ShoppingBag, Store, UserRound } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
@@ -12,14 +13,17 @@ import {
 } from "../../../../../shared/components/ui/dialog";
 import { RowActionButton } from "../../../ui/row-action-button";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { useUser } from "../hooks/useUsers.js";
 
 export function UserDetails({ row }) {
-  const { fields, userProfile } = row;
+  const [open, setOpen] = useState(false);
+  const query = useUser(row.id, open);
+  const { fields, userProfile } = query.data ?? row;
   const admin = fields["الدور"] === "مسؤول";
   const worker = fields["الدور"] === "عامل توصيل";
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <RowActionButton
           icon={Eye}
@@ -42,6 +46,8 @@ export function UserDetails({ row }) {
           </div>
         </DialogHeader>
 
+        {query.isPending && <p role="status">جارٍ تحميل التفاصيل…</p>}
+        {query.isError && <p role="alert">{query.error.message}</p>}
         <section className="space-y-2">
           <h3 className="text-label">بيانات الحساب</h3>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-surface border bg-muted/40 p-4">
@@ -83,19 +89,28 @@ export function UserDetails({ row }) {
             items={[
               {
                 label: "طلبات مؤكدة",
-                value: number(userProfile.orders),
+                value:
+                  userProfile?.orders == null
+                    ? "—"
+                    : number(userProfile.orders),
                 icon: ShoppingBag,
                 tone: "primary",
               },
               {
                 label: "قطع معروضة",
-                value: number(userProfile.listings),
+                value:
+                  userProfile?.listings == null
+                    ? "—"
+                    : number(userProfile.listings),
                 icon: Store,
                 tone: "success",
               },
               {
                 label: "اشتراكات",
-                value: number(userProfile.subscriptions),
+                value:
+                  userProfile?.subscriptions == null
+                    ? "—"
+                    : number(userProfile.subscriptions),
                 icon: Package,
               },
             ]}

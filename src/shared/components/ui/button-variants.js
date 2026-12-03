@@ -4,6 +4,10 @@ export const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-xl text-button whitespace-nowrap transition-[color,background-color,border-color,box-shadow,transform] duration-150 ease-out enabled:cursor-pointer enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/25 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
+      shadow: {
+        default: "",
+        soft: "",
+      },
       variant: {
         default:
           "bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 hover:shadow-sm",
@@ -36,12 +40,25 @@ export const buttonVariants = cva(
       {
         variant: ["storefront", "storefrontSecondary"],
         className:
-          "cursor-pointer shadow-lg shadow-foreground/25 hover:shadow-xl hover:shadow-foreground/35 focus-visible:shadow-xl focus-visible:shadow-foreground/35 motion-safe:transition-[color,background-color,border-color,box-shadow,translate,scale] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-95",
+          "cursor-pointer shadow-lg hover:shadow-xl focus-visible:shadow-xl motion-safe:transition-[color,background-color,border-color,box-shadow,translate,scale] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-95",
+      },
+      {
+        variant: ["storefront", "storefrontSecondary"],
+        shadow: "default",
+        className:
+          "shadow-foreground/25 hover:shadow-foreground/35 focus-visible:shadow-foreground/35",
+      },
+      {
+        variant: ["storefront", "storefrontSecondary"],
+        shadow: "soft",
+        className:
+          "shadow-foreground/20 hover:shadow-foreground/30 focus-visible:shadow-foreground/30",
       },
     ],
     defaultVariants: {
       variant: "default",
       size: "default",
+      shadow: "default",
     },
   },
 );

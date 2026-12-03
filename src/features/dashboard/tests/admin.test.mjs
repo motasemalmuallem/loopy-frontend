@@ -60,11 +60,11 @@ test("reports, pagination, masked search and task filters use source records", a
   const people = await query("users", { q: "+963900000001" });
   assert.equal(people.total, 1);
   assert(!JSON.stringify(people.rows).includes("+963900000001"));
-  assert.equal(people.rows[0].fields["البائع"], "لا");
+  assert.equal(people.rows[0].fields["البائع"], "نعم");
   const sellers = await query("users", { البائع: "نعم" });
   assert.deepEqual(
     sellers.rows.map(({ id }) => id),
-    ["user-2"],
+    ["user-1", "user-2"],
   );
   const first = await query("products"),
     second = await query("products", { page: "2" });
@@ -78,24 +78,34 @@ test("reports, pagination, masked search and task filters use source records", a
       (await query("notifications", { view: "pending" })).total,
   );
 });
-test("adding a demo admin requires a valid, unique email", async () => {
+test("the users API validates email, supports filters, and protects admins from deletion", async () => {
   session.enterDemo("admin-demo");
   const name = "مسؤول جديد";
-  await assert.rejects(api.addDemoAdmin({ name, email: "" }), /صالحاً/);
-  await api.addDemoAdmin({ name, email: " New-Admin@Example.com " });
+  const users = await server.ssrLoadModule(
+    "/src/features/dashboard/features/users/api/users.js",
+  );
+  await assert.rejects(users.createAdmin({ name, email: "" }), { status: 422 });
+  const created = await users.createAdmin({
+    name,
+    email: " New-Admin@Example.com ",
+  });
   await assert.rejects(
-    api.addDemoAdmin({ name, email: "new-admin@example.com" }),
-    /مستخدم بالفعل/,
+    users.createAdmin({ name, email: "new-admin@example.com" }),
+    { status: 409 },
   );
-  const { rows } = await api.listRecords(
-    "users",
-    new URLSearchParams({ q: "new-admin@example.com" }),
-  );
+  const { rows } = await users.listUsers({
+    q: "new-admin@example.com",
+    role: "admin",
+    seller: false,
+  });
   assert.equal(rows.length, 1);
-  assert.equal(rows[0].fields["البريد الإلكتروني"], "new-admin@example.com");
-  assert.equal(rows[0].fields["الدور"], "مسؤول");
-  assert.equal(rows[0].fields["البائع"], "لا");
-  assert.notEqual(rows[0].fields["تاريخ الإنشاء"], "—");
+  assert.equal(rows[0].email, "new-admin@example.com");
+  assert.equal(rows[0].role, "admin");
+  assert.equal(rows[0].sellerProfile, null);
+  assert.ok(rows[0].createdAt);
+  await assert.rejects(users.deleteUser(created.id), { status: 409 });
+  await users.updateUser({ id: created.id, name, city: "Damascus" });
+  assert.equal((await users.getUser(created.id)).city, "Damascus");
 });
 test("a rental occupies one unit until return inspection is complete", async () => {
   const rentals = {

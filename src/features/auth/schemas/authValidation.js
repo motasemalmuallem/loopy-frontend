@@ -118,6 +118,9 @@ export function getAuthError(error, mode, identifierType) {
     }
     return "تعذر الاتصال بخدمة المصادقة. تحقق من اتصالك بالإنترنت ثم حاول مجدداً.";
   }
+  if (mode === "verify" && [400, 401, 422].includes(status)) {
+    return `تعذّر تأكيد الرمز. تحقق منه أو اطلب رمزاً جديداً.${detail}`;
+  }
   if (status === 401) {
     return mode === "register"
       ? "تعذر التحقق من بيانات التسجيل. يرجى مراجعتها والمحاولة مجدداً."

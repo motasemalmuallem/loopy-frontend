@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Coins, ReceiptText, Wallet } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
@@ -8,6 +9,8 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
+  DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
@@ -97,39 +100,84 @@ export function CartCheckout({ cart, blocked, disabled }) {
           تأكيد الطلب
         </Button>
       </DialogTrigger>
-      <DialogContent dir="rtl">
-        <DialogTitle>مراجعة الطلب</DialogTitle>
-        <DialogDescription>
-          راجعي مجموع النقاط قبل تأكيد الطلب.
-        </DialogDescription>
-        {preview.isPending && <p role="status">جارٍ تحميل الملخص…</p>}
+      <DialogContent
+        dir="rtl"
+        className="space-y-5 rounded-3xl border-primary/15 p-5 sm:space-y-6! sm:p-7"
+      >
+        <DialogHeader className="mb-0 space-y-3">
+          <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+            <ReceiptText aria-hidden="true" className="size-6" />
+          </span>
+          <div className="space-y-1">
+            <DialogTitle className="text-heading-md text-primary">
+              مراجعة الطلب
+            </DialogTitle>
+            <DialogDescription>
+              راجعي مجموع النقاط قبل تأكيد الطلب.
+            </DialogDescription>
+          </div>
+        </DialogHeader>
+        {preview.isPending && (
+          <p role="status" className="rounded-2xl bg-muted p-4 text-sm">
+            جارٍ تحميل الملخص…
+          </p>
+        )}
         {summary && (
-          <div className="grid gap-2">
-            <p>
-              النقاط التي ستُخصم <bdi>{summary.total}</bdi> نقطة
-            </p>
-            <p>
-              رصيدك الحالي <bdi>{balance}</bdi> نقطة
-            </p>
+          <div className="grid gap-3">
+            <dl className="grid grid-cols-2 gap-3">
+              <div className="space-y-2 rounded-2xl border border-primary/15 bg-loopie-soft-blue p-3 sm:p-4">
+                <Coins aria-hidden="true" className="size-5 text-primary" />
+                <dt className="text-sm text-muted-foreground">
+                  النقاط التي ستُخصم
+                </dt>
+                <dd className="text-lg font-bold text-primary">
+                  <bdi>{summary.total}</bdi>{" "}
+                  <span className="text-sm">نقطة</span>
+                </dd>
+              </div>
+              <div className="space-y-2 rounded-2xl border border-warning/25 bg-warning/10 p-3 sm:p-4">
+                <Wallet aria-hidden="true" className="size-5 text-foreground" />
+                <dt className="text-sm text-muted-foreground">رصيدك الحالي</dt>
+                <dd className="text-lg font-bold">
+                  <bdi>{balance}</bdi> <span className="text-sm">نقطة</span>
+                </dd>
+              </div>
+            </dl>
             {shortage > 0 && (
-              <p role="alert" className="text-destructive">
+              <p
+                role="alert"
+                className="rounded-xl border border-warning/25 bg-warning/10 px-4 py-3 text-sm text-warning-foreground"
+              >
                 ينقصك <bdi>{shortage}</bdi> نقطة لإتمام الطلب.
               </p>
             )}
             {unavailable && (
-              <p role="alert" className="text-destructive">
+              <p
+                role="alert"
+                className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
+              >
                 أزيلي العناصر غير المتاحة من السلة قبل التأكيد.
               </p>
             )}
           </div>
         )}
-        {changed && <p role="alert">تغيّرت السلة. حدّثي الملخص قبل التأكيد.</p>}
+        {changed && (
+          <p
+            role="alert"
+            className="rounded-xl bg-warning/10 px-4 py-3 text-sm text-warning-foreground"
+          >
+            تغيّرت السلة. حدّثي الملخص قبل التأكيد.
+          </p>
+        )}
         {error && (
-          <p role="alert" className="text-destructive">
+          <p
+            role="alert"
+            className="rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
+          >
             {error.message}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
+        <DialogFooter className="mb-0! gap-3 border-t border-border/60 pt-4 sm:flex-wrap [&>button]:min-h-11 [&>a]:min-h-11">
           {confirmation.isPending ? (
             <Button type="button" variant="outline" disabled>
               شحن نقاط
@@ -158,7 +206,7 @@ export function CartCheckout({ cart, blocked, disabled }) {
           >
             {confirmation.isPending ? "جارٍ التأكيد…" : "تأكيد وخصم النقاط"}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

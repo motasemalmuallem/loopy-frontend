@@ -1,6 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 import { LayoutGrid } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
+import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { useEffect, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -65,14 +66,12 @@ export default function HomeProductsSection() {
         className="scroll-mt-20 home-section-spacing max-md:flex max-md:flex-col lg:scroll-mt-28"
         id="products"
       >
-        <div className="section-head">
+        <div className="section-head flex flex-col max-sm:items-start! gap-3 sm:flex-row justify-between">
           <div>
             <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>
             <h2>قطع حلوة… ناطرة صغيرك</h2>
             <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
           </div>
-        </div>
-        <div className="mb-5 flex max-md:order-last max-md:mt-3 max-md:mb-0 max-md:justify-center">
           <Button
             asChild
             variant="storefront"
@@ -85,14 +84,16 @@ export default function HomeProductsSection() {
             </Link>
           </Button>
         </div>
+        <div className="mb-5 flex max-md:order-last max-md:mt-3 max-md:mb-0 max-md:justify-center">
+        </div>
         <div className="carousel-viewport" ref={viewport} aria-label="قطع لوبي">
           <div className="carousel" ref={carousel}>
             {products.map((product, index) => (
               <ProductCard
                 key={product.id}
                 product={product}
-                saved={favorites.includes(product.id)}
-                onFavorite={favorite}
+                saved={favorites.includes(homeCatalogIds[product.id] ?? product.id)}
+                onFavorite={(id) => favorite(homeCatalogIds[id] ?? id)}
                 showActions={false}
                 scrollStyle={
                   reduceMotion

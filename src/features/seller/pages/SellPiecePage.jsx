@@ -1,5 +1,6 @@
-import { ArrowRight } from "lucide-react";
-import { Link, useNavigate } from "react-router";
+import { useEffect } from "react";
+import { motion } from "motion/react";
+import { useNavigate } from "react-router";
 import clothesIcon from "@/assets/icons/clothes.svg";
 import { CustomerSaleForm } from "@/features/dashboard/features/orders/components/CustomerSaleForm.jsx";
 import { Footer } from "@/layouts/footer/Footer.jsx";
@@ -8,6 +9,11 @@ import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 
 export default function SellPiecePage() {
   const navigate = useNavigate();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, []);
+
   const content = <CustomerSaleForm standalone onClose={() => navigate("/")} />;
 
   return (
@@ -15,32 +21,132 @@ export default function SellPiecePage() {
       <Navbar />
       <main
         dir="rtl"
-        className="min-h-screen overflow-x-clip bg-background font-sans text-foreground"
+        className="home-palette home-motion overflow-x-clip bg-linear-to-br from-loopie-blue-100/25 via-background to-background font-sans text-foreground"
       >
-        <SectionContainer as="div" className="grid gap-5 py-5 sm:gap-6 sm:py-8">
-          <Link
-            to="/"
-            className="inline-flex min-h-10 items-center gap-2 justify-self-start rounded-full border border-primary/20 px-4 text-sm text-primary hover:bg-loopie-soft-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            <ArrowRight aria-hidden="true" className="size-4" />
-            العودة للرئيسية
-          </Link>
+        <style>{`
+          .sell-piece-scope :is(button, a, [role="button"], label, input, textarea, select, img, h1, h2, p, li) {
+            transition:
+              transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 180ms ease,
+              border-color 180ms ease,
+              background-color 180ms ease,
+              color 180ms ease;
+          }
+          .sell-piece-scope :is(button, a, [role="button"], label, input, textarea, select, img, h1, h2, p, li):active {
+            transform: scale(0.985);
+          }
+          .sell-piece-scope :is(button, [role="button"]) {
+            border-radius: 9999px;
+            box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.08);
+          }
+          .sell-piece-scope :is(button, [role="button"]):hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.12);
+          }
+          .sell-piece-scope :is(button, [role="button"]):active:not(:disabled) {
+            transform: translateY(0) scale(0.975);
+          }
+          .sell-piece-scope :is(button[type="submit"], .btn-primary, [data-variant="primary"], [data-variant="default"]) {
+            background: linear-gradient(
+              135deg,
+              color-mix(in oklab, var(--primary, #2563eb) 92%, var(--loopie-blue-100, #dbeafe) 8%),
+              color-mix(in oklab, var(--primary, #2563eb) 84%, var(--loopie-pink-100, #fce7f3) 16%)
+            );
+            color: var(--primary-foreground, #ffffff);
+            border-color: transparent;
+          }
+          .sell-piece-scope :is(button[type="button"], button:not([type="submit"]), button[data-variant="outline"], [data-variant="outline"], [data-variant="secondary"]) {
+            background-color: #fef3c7 !important;
+            color: #78350f !important;
+            border: 1px solid #fde68a !important;
+            box-shadow: 0 1px 4px rgb(15 23 42 / 0.05);
+          }
+          .sell-piece-scope :is(button[type="button"], button:not([type="submit"]), button[data-variant="outline"], [data-variant="outline"], [data-variant="secondary"]):hover:not(:disabled) {
+            background-color: #fde68a !important;
+            color: #451a03 !important;
+            border-color: #fcd34d !important;
+          }
+          .sell-piece-scope :is(input, textarea, select) {
+            background-color: color-mix(in oklab, var(--background, #ffffff) 96%, transparent) !important;
+            border-color: color-mix(in oklab, var(--border, #e2e8f0) 80%, transparent);
+            box-shadow: 0 2px 9px -2px rgb(15 23 42 / 0.06);
+          }
+          .sell-piece-scope :is(input, textarea, select):hover {
+            border-color: color-mix(in oklab, var(--primary, #2563eb) 28%, var(--border, #e2e8f0) 72%);
+            box-shadow: 0 4px 13px -2px rgb(15 23 42 / 0.08);
+          }
+          .sell-piece-scope :is(button, a, [role="button"], input, textarea, select):focus-visible {
+            outline: 2px solid color-mix(in oklab, var(--ring, #3b82f6) 70%, transparent);
+            outline-offset: 2px;
+            box-shadow:
+              0 0 0 3.5px color-mix(in oklab, var(--ring, #3b82f6) 16%, transparent),
+              0 5px 14px -3px rgb(15 23 42 / 0.11);
+          }
+          .soft-sell-section > section,
+          .soft-sell-section > form > section,
+          .soft-sell-section > div > section,
+          .soft-sell-section > form,
+          .soft-sell-section [data-slot="card"] {
+            border-radius: 1.5rem;
+            border-color: color-mix(in oklab, var(--border, #e2e8f0) 75%, transparent);
+            background-color: color-mix(in oklab, var(--background, #ffffff) 97%, transparent);
+            box-shadow: 0 6px 24px -10px rgb(15 23 42 / 0.07);
+          }
+          .soft-sell-section :is(section > header, form > header, [data-slot="card-header"]) {
+            border-bottom-color: color-mix(in oklab, var(--border, #e2e8f0) 65%, transparent);
+            background: linear-gradient(
+              to left,
+              color-mix(in oklab, var(--loopie-pink-100, #fce7f3) 22%, transparent),
+              color-mix(in oklab, var(--background, #ffffff) 94%, transparent) 55%,
+              color-mix(in oklab, var(--loopie-blue-100, #dbeafe) 26%, transparent)
+            );
+          }
+          .soft-sell-section :is(section footer, form footer, [data-slot="card-footer"]) {
+            border-top-color: color-mix(in oklab, var(--border, #e2e8f0) 65%, transparent);
+            background: linear-gradient(
+              to left,
+              color-mix(in oklab, var(--loopie-blue-100, #dbeafe) 14%, transparent),
+              color-mix(in oklab, var(--background, #ffffff) 96%, transparent)
+            );
+          }
+        `}</style>
 
-          <header className="space-y-1 text-center sm:text-start">
-            <h1 className="text-heading-md font-extrabold text-foreground sm:text-heading-lg lg:text-heading-xl">
-              اعرض قطعتك
-            </h1>
-            <p className="text-sm text-muted-foreground sm:text-base">
-              صغرت على صغيرك؟ يمكن تكون بداية حكاية حلوة لغيره.
-            </p>
-          </header>
+        <SectionContainer
+          as="div"
+          className="sell-piece-scope grid gap-5 pt-4 pb-0 sm:gap-6 sm:pt-6 sm:pb-0"
+        >
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <header className="space-y-1 text-center sm:text-start">
+              <h1 className="text-heading-md font-extrabold text-foreground sm:text-heading-lg lg:text-heading-xl">
+                اعرض قطعتك
+              </h1>
+              <p className="text-sm text-muted-foreground sm:text-base">
+                صغرت على صغيرك؟ يمكن تكون بداية حكاية حلوة لغيره.
+              </p>
+            </header>
+          </motion.div>
 
           <div className="grid min-w-0 items-start gap-6 sm:gap-8 lg:grid-cols-12">
-            <aside className="min-w-0 space-y-3 text-center sm:space-y-4 sm:text-start lg:col-span-5">
+            <motion.aside
+              initial={{ opacity: 0, x: 12 }}
+              animate={{ opacity: 1, x: 0 }}
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.992 }}
+              transition={{
+                duration: 0.35,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="min-w-0 space-y-3 rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/65 via-loopie-gold-100/40 to-loopie-pink-100/50 p-5 text-center shadow-surface transition-shadow duration-200 hover:shadow-md focus-within:ring-2 focus-within:ring-ring/25 sm:space-y-4 sm:p-6 sm:text-start lg:col-span-5"
+            >
               <img
                 src={clothesIcon}
                 alt="شخصية Loopie"
-                className="mx-auto h-28 w-auto max-w-full object-contain sm:h-36 lg:mx-0 lg:h-44"
+                className="mx-auto h-28 w-auto max-w-full object-contain transition-transform duration-300 ease-out hover:scale-[1.03] sm:h-36 lg:mx-0 lg:h-44"
               />
               <h2 className="text-heading-sm font-extrabold text-foreground sm:text-heading-md lg:text-heading-lg">
                 من قطعة قديمة… لفرحة جديدة.
@@ -53,9 +159,21 @@ export default function SellPiecePage() {
                 <li>اذكر أي ملاحظات أو عيوب بصراحة.</li>
                 <li>التوفّر والتقييم بيتأكدوا بعد المراجعة.</li>
               </ul>
-            </aside>
+            </motion.aside>
 
-            <div className="min-w-0 w-full lg:col-span-7">{content}</div>
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -1.5 }}
+              whileTap={{ scale: 0.995 }}
+              transition={{
+                duration: 0.38,
+                ease: [0.22, 1, 0.36, 1],
+              }}
+              className="soft-sell-section mb-0 w-full min-w-0 rounded-3xl transition-shadow duration-200 focus-within:shadow-xs lg:col-span-7"
+            >
+              {content}
+            </motion.div>
           </div>
         </SectionContainer>
       </main>

@@ -1,5 +1,6 @@
 import { CalendarDays, ShoppingCart } from "lucide-react";
 import { useState } from "react";
+import { cn } from "@/lib/cn.js";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -12,7 +13,13 @@ import { FormField } from "@/shared/components/ui/form";
 import { Input } from "@/shared/components/ui/input";
 import { useAddCartItem } from "../hooks/useCart.js";
 
-export function AddRentalToCart({ product, disabled = false }) {
+export function AddRentalToCart({
+  product,
+  disabled = false,
+  label = "استأجر القطعة",
+  className,
+  variant = "outline",
+}) {
   const [open, setOpen] = useState(false);
   const { add, disabled: adding } = useAddCartItem();
 
@@ -34,12 +41,18 @@ export function AddRentalToCart({ product, disabled = false }) {
       <DialogTrigger asChild>
         <Button
           type="button"
-          variant="outline"
-          className="min-h-10 rounded-full border-primary/25 text-primary"
-          aria-label={`استأجر القطعة: ${product.name}`}
+          variant={variant}
+          size={variant === "storefrontSecondary" ? "lg" : undefined}
+          shadow={variant === "storefrontSecondary" ? "soft" : undefined}
+          className={cn(
+            variant === "outline" &&
+              "min-h-10 rounded-full border-primary/25 text-primary",
+            className,
+          )}
+          aria-label={`${label}: ${product.name}`}
           disabled={disabled || adding}
         >
-          <CalendarDays aria-hidden="true" /> استأجر القطعة
+          <CalendarDays aria-hidden="true" /> {label}
         </Button>
       </DialogTrigger>
       <DialogContent

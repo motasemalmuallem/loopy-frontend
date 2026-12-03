@@ -1,3 +1,4 @@
+import { getAuthReturnTo } from "../utils/authReturnTo.js";
 import { paths } from "@/app/router/paths.js";
 import { ArrowLeft, Clock, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +17,9 @@ import { normalizeDigits } from "../utils/normalizeDigits.js";
 const OTP_LENGTH = 6;
 
 function formatCountdown(seconds) {
-  return `00:${String(seconds).padStart(2, "0")}`;
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((part) => String(part).padStart(2, "0"))
+    .join(":");
 }
 
 export default function VerifyOtpPage() {
@@ -42,7 +45,9 @@ export default function VerifyOtpPage() {
     (_, index) => code[index]?.trim() ?? "",
   );
   const busy = isSubmitting || resend.isPending;
-  const [secondsLeft, setSecondsLeft] = useState(59);
+  const [secondsLeft, setSecondsLeft] = useState(
+    verification?.retryAfterSeconds ?? 59,
+  );
   const [notice, setNotice] = useState("");
   const inputs = useRef([]);
 
@@ -70,7 +75,16 @@ export default function VerifyOtpPage() {
   async function submitCode({ code }) {
     setNotice("");
     try {
-      await verify.mutateAsync({ challengeId: verification.id, code });
+      const session = await verify.mutateAsync({
+        challengeId: verification.id,
+        code,
+      });
+      if (session?.accessToken) {
+        navigate(getAuthReturnTo(location.state?.from, session.user?.role), {
+          replace: true,
+        });
+        return;
+      }
       navigate(paths.signIn + "?verified=1", {
         replace: true,
         state: { from: location.state?.from },
@@ -83,11 +97,12 @@ export default function VerifyOtpPage() {
   async function resendCode() {
     setNotice("");
     try {
-      setVerification(
-        await resend.mutateAsync({ challengeId: verification.id }),
-      );
+      const challenge = await resend.mutateAsync({
+        challengeId: verification.id,
+      });
+      setVerification(challenge);
+      setSecondsLeft(challenge.retryAfterSeconds ?? 59);
       setValue("code", "");
-      setSecondsLeft(59);
     } catch (error) {
       setNotice(getAuthError(error, "verify"));
     }

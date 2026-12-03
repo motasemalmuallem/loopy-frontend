@@ -50,7 +50,7 @@ export default function HomePage() {
           <EnvironmentSection />
         </HomeScrollReveal>
       </main>
-      <Footer />
+      <Footer storyButtonShadow="soft" />
     </div>
   );
 }

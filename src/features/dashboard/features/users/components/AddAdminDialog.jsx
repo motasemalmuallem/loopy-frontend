@@ -1,5 +1,4 @@
 import { useId, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
   EyeOff,
@@ -9,7 +8,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { toast } from "sonner";
-import { addDemoAdmin } from "@/features/dashboard/api/admin-api";
+import { useCreateAdmin } from "../hooks/useUsers.js";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
@@ -64,14 +63,9 @@ function PasswordField({ label, name, placeholder, disabled }) {
 export function AddAdminDialog() {
   const [open, setOpen] = useState(false);
   const [passwordError, setPasswordError] = useState("");
-  const client = useQueryClient();
-  const addAdmin = useMutation({
-    mutationFn: addDemoAdmin,
-    onSuccess: async () => {
-      await client.invalidateQueries({ queryKey: ["admin", "users"] });
-      setOpen(false);
-      toast.success("تمت إضافة حساب الإدارة التجريبي.");
-    },
+  const addAdmin = useCreateAdmin(() => {
+    setOpen(false);
+    toast.success("تمت إضافة حساب الإدارة التجريبي.");
   });
 
   function submit(event) {

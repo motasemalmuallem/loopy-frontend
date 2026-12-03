@@ -64,7 +64,7 @@ const requestFields = [
 ];
 
 const requestInputClass =
-  "rounded-xl border-primary/25 bg-loopie-soft-blue placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/25";
+  "rounded-xl border-primary/25 bg-background/80 placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-primary/25";
 
 export default function PieceRequestForm({ onCancel, onSubmitted }) {
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -122,9 +122,9 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
   return (
     <section
       dir="rtl"
-      className="overflow-hidden rounded-3xl border border-primary/15 bg-background text-foreground"
+      className="overflow-hidden rounded-3xl border border-primary/20 bg-background/90 text-foreground shadow-lg shadow-loopie-blue-100/20 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500 motion-safe:transition-[border-color,box-shadow,transform] motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-xl hover:shadow-loopie-pink-300/20"
     >
-      <header className="grid gap-2 border-b border-primary/15 bg-loopie-soft-blue px-5 py-5 sm:px-7">
+      <header className="grid gap-2 border-b border-primary/15 bg-linear-to-l from-loopie-pink-100/40 via-loopie-gold-100/25 to-loopie-blue-100/50 px-5 py-5 sm:px-7">
         <h1 className="flex items-center gap-2 text-heading-lg text-primary">
           <Shirt aria-hidden="true" className="size-5 shrink-0" />
           اطلب قطعتك
@@ -148,7 +148,7 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
           <div className="sm:col-span-2">
             <FormField label="صورة القطعة">
               {(id) => (
-                <div className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-loopie-soft-blue px-3 text-sm text-primary focus-within:ring-2 focus-within:ring-primary">
+                <div className="relative flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-background/80 px-3 text-sm text-primary hover:border-primary/70 hover:bg-background focus-within:ring-2 focus-within:ring-primary motion-safe:transition-[border-color,background-color,box-shadow] motion-safe:duration-200 motion-safe:ease-out">
                   <ImagePlus aria-hidden="true" className="size-5 shrink-0" />
                   <bdi className="truncate">
                     {photoName || "اختار صورة من جهازك"}
@@ -181,15 +181,15 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
             </FormField>
           </div>
         </div>
-        <footer className="flex flex-col gap-3 border-t border-primary/15 bg-background px-5 py-4 sm:flex-row sm:items-center sm:px-7">
+        <footer className="flex flex-col gap-3 border-t border-primary/15 bg-linear-to-l from-loopie-blue-100/20 via-background to-loopie-gold-100/20 px-5 py-4 sm:flex-row sm:items-center sm:px-7">
           <p className="text-xs text-muted-foreground sm:me-auto">
             طلب تجريبي للمراجعة. ممكن يتواصل معك فريق لوبي بخصوصه عند تفعيل
             الإرسال.
           </p>
           <Button
             type="button"
-            variant="outline"
-            className="rounded-full border-primary/25 text-primary"
+            variant="storefrontSecondary"
+            className="rounded-full"
             disabled={submitting}
             onClick={onCancel}
           >
@@ -197,6 +197,7 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
           </Button>
           <Button
             type="submit"
+            variant="storefront"
             className="rounded-full"
             disabled={submitting || checkingAccount}
             loading={submitting}
