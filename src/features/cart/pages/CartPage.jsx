@@ -1,4 +1,6 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { CheckoutReceipt } from "@/features/checkout/components/CheckoutReceipt.jsx";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import {
   CalendarDays,
   ChevronLeft,
@@ -21,7 +23,11 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
-import { clearCart, removeCartItem } from "../api/commerce.js";
+import {
+  clearCart,
+  removeCartItem,
+  updateCartQuantity,
+} from "../api/commerce.js";
 import { CartItems } from "../components/CartItems.jsx";
 import { CartSummary } from "../components/CartSummary.jsx";
 import { useCartMutation, useCartQuery } from "../hooks/useCart.js";
@@ -33,19 +39,25 @@ const tabCountClass =
 
 export default function CartPage() {
   const [search, setSearch] = useSearchParams();
+  const receiptId = isMockMode ? null : search.get("checkout");
   const query = useCartQuery();
-  const remove = useCartMutation(removeCartItem);
+  const remove = useCartMutation((line) =>
+    removeCartItem(line.itemId, line.id),
+  );
   const clear = useCartMutation(clearCart);
+  const updateQuantity = useCartMutation(updateCartQuantity);
   const cart = query.data;
   const purchases =
     cart?.items.filter(({ itemType }) => itemType !== "rent") ?? [];
   const rentals =
     cart?.items.filter(({ itemType }) => itemType === "rent") ?? [];
   const unavailable = Boolean(
+    cart?.hasUnavailable ||
     cart?.unavailableItems?.length ||
     cart?.items.some(({ unavailableCode }) => unavailableCode),
   );
-  const editing = remove.isPending || clear.isPending;
+  const editing =
+    remove.isPending || clear.isPending || updateQuantity.isPending;
   const errorToast = (error) => toast.error(error.message);
 
   const activeTab =
@@ -59,6 +71,18 @@ export default function CartPage() {
     const next = new URLSearchParams(search);
     next.set("tab", value);
     setSearch(next, { replace: true });
+  }
+
+  function showReceipt(id) {
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id) next.set("checkout", id);
+        else next.delete("checkout");
+        return next;
+      },
+      { replace: true },
+    );
   }
 
   return (
@@ -109,6 +133,12 @@ export default function CartPage() {
               </TabsTrigger>
             </TabsList>
 
+            {receiptId && (
+              <CheckoutReceipt
+                id={receiptId}
+                onClose={() => showReceipt(null)}
+              />
+            )}
             {query.isPending && (
               <LoadingIndicator
                 label="جارٍ تحميل السلة…"
@@ -163,6 +193,12 @@ export default function CartPage() {
                       onRemove={(id) =>
                         remove.mutate(id, { onError: errorToast })
                       }
+                      onQuantityChange={(line, quantity) =>
+                        updateQuantity.mutate(
+                          { line, quantity },
+                          { onError: errorToast },
+                        )
+                      }
                     />
                   ) : (
                     <p className="rounded-2xl border border-dashed border-primary/20 bg-background/70 p-6 text-center text-sm text-muted-foreground">
@@ -204,6 +240,7 @@ export default function CartPage() {
                 <CartSummary
                   cart={cart}
                   blocked={unavailable}
+                  onCheckoutComplete={showReceipt}
                   disabled={editing || query.isError}
                   mixed={purchases.length > 0 && rentals.length > 0}
                 />

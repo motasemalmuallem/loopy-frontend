@@ -1,11 +1,24 @@
-import { CalendarDays, Package, Shirt, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  Minus,
+  Package,
+  Plus,
+  Shirt,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 
 const pointsFormat = new Intl.NumberFormat("ar-SY", {
   maximumFractionDigits: 18,
 });
 
-export function CartItems({ lines, unavailableItems, onRemove, disabled }) {
+export function CartItems({
+  lines,
+  unavailableItems,
+  onRemove,
+  onQuantityChange,
+  disabled,
+}) {
   if (!lines.length) {
     return (
       <p className="rounded-2xl border border-primary/15 p-5 text-muted-foreground">
@@ -54,7 +67,7 @@ export function CartItems({ lines, unavailableItems, onRemove, disabled }) {
               <h3 className="text-sm font-extrabold wrap-anywhere sm:text-base">
                 {name}
               </h3>
-              {line.itemType === "rent" && (
+              {line.itemType === "rent" && line.rentalDays != null && (
                 <p className="mt-1 flex flex-wrap items-center gap-1 text-caption text-muted-foreground sm:text-sm">
                   <CalendarDays
                     aria-hidden="true"
@@ -64,9 +77,39 @@ export function CartItems({ lines, unavailableItems, onRemove, disabled }) {
                 </p>
               )}
               {line.quantity != null && (
-                <p className="mt-1 text-caption text-muted-foreground">
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
                   الكمية <bdi>{line.quantity}</bdi>
-                </p>
+                  {line.kind === "sale" && line.selection?.variantId && (
+                    <>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`تقليل كمية ${name}`}
+                        disabled={disabled || line.quantity <= 1}
+                        onClick={() =>
+                          onQuantityChange(line, line.quantity - 1)
+                        }
+                      >
+                        <Minus aria-hidden="true" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label={`زيادة كمية ${name}`}
+                        disabled={
+                          disabled || unavailable || line.quantity >= 1000
+                        }
+                        onClick={() =>
+                          onQuantityChange(line, line.quantity + 1)
+                        }
+                      >
+                        <Plus aria-hidden="true" />
+                      </Button>
+                    </>
+                  )}
+                </div>
               )}
               {line.points != null && (
                 <p className="mt-1 font-bold text-primary">
@@ -87,7 +130,7 @@ export function CartItems({ lines, unavailableItems, onRemove, disabled }) {
               className="size-10 shrink-0 rounded-full border-error/25 bg-background text-error hover:border-error/55 hover:bg-error/10 hover:text-error sm:size-11"
               aria-label={`حذف ${name}`}
               disabled={disabled}
-              onClick={() => onRemove(line.itemId)}
+              onClick={() => onRemove(line)}
             >
               <Trash2 aria-hidden="true" />
             </Button>
