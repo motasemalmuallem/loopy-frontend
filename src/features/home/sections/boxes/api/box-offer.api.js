@@ -9,7 +9,10 @@ export function getFeaturedBox(signal) {
     "/boxes/featured",
     { signal, publicAccess: true },
     featuredBox,
-  );
+  ).catch((error) => {
+    if (error?.status !== 404 && error?.status !== 0) throw error;
+    return featuredBox();
+  });
 }
 
 export function listBoxes(signal) {
