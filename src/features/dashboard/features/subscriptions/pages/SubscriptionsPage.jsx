@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ClipboardList, Eye, Ruler, Users } from "lucide-react";
 import { toast } from "sonner";
@@ -6,7 +7,7 @@ import { useInventory } from "../../inventory/hooks/useInventory.js";
 import { useSubscriptions } from "../hooks/useSubscriptions.js";
 import AdminSubscriptionTools from "../components/AdminSubscriptionTools.jsx";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
+import { ContentPanel } from "@/shared/components/ui/content-panel";
 import {
   Dialog,
   DialogContent,
@@ -429,10 +430,7 @@ export default function SubscriptionsPage() {
   useEffect(() => {
     if (inventoryQuery.isError) {
       toast.error(
-        queryErrorMessage(
-          inventoryQuery.error,
-          "تعذّر تحميل بيانات المخزون.",
-        ),
+        queryErrorMessage(inventoryQuery.error, "تعذّر تحميل بيانات المخزون."),
         { id: "admin-inventory-query-error" },
       );
     }
@@ -460,9 +458,10 @@ export default function SubscriptionsPage() {
       />
       <ContentPanel animated>
         {subscriptionsQuery.isPending ? (
-          <p role="status" className="py-8 text-center text-muted-foreground">
-            جاري تحميل بيانات الاشتراكات...
-          </p>
+          <LoadingIndicator
+            label="جاري تحميل بيانات الاشتراكات..."
+            className="py-8 text-center text-muted-foreground"
+          />
         ) : (
           <>
             {subscriptionsQuery.isError && (

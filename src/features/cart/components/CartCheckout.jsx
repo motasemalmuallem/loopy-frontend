@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Coins, CreditCard, ReceiptText, Wallet } from "lucide-react";
@@ -123,9 +124,10 @@ export function CartCheckout({ cart, blocked, disabled }) {
           </div>
         </DialogHeader>
         {preview.isPending && (
-          <p role="status" className="rounded-2xl bg-muted p-4 text-sm">
-            جارٍ تحميل الملخص…
-          </p>
+          <LoadingIndicator
+            label="جارٍ تحميل الملخص…"
+            className="rounded-2xl bg-muted p-4 text-sm"
+          />
         )}
         {summary && (
           <div className="grid gap-3">

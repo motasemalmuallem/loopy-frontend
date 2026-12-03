@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Link } from "react-router";
 import { Button } from "../../../../../shared/components/ui/button";
 import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
@@ -9,7 +10,11 @@ import {
   SheetTitle,
 } from "../../../../../shared/components/ui/sheet";
 import { ProductBadge } from "./ProductsTable";
-import { productDate, productTimestamp, productValues } from "../constants/product-copy";
+import {
+  productDate,
+  productTimestamp,
+  productValues,
+} from "../constants/product-copy";
 
 function ProductActivity({ activity, t }) {
   return (
@@ -110,7 +115,7 @@ export function ProductDetails({
               ))}
           </dl>
           {children}
-          {query?.isPending && <p role="status">{t("loading")}</p>}
+          {query?.isPending && <LoadingIndicator label={t("loading")} />}
           {query?.isError && (
             <div role="alert">
               <p>{t("loadError")}</p>

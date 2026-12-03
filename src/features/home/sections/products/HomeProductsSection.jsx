@@ -1,4 +1,5 @@
 import { Button } from "@/shared/components/ui/button";
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { LayoutGrid } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
@@ -94,6 +95,9 @@ export default function HomeProductsSection() {
             </Button>
           </div>
         </div>
+        {productsQuery.isPending && (
+          <LoadingIndicator label="جارٍ تحميل المنتجات…" />
+        )}
         <div className="home-products min-w-0 font-sans">
           <div
             className="carousel-viewport"

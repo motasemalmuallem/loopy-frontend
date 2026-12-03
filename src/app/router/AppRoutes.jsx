@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
@@ -94,7 +95,7 @@ function LegacyDashboard() {
 
 export default function AppRoutes() {
   return (
-    <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
+    <Suspense fallback={<LoadingIndicator label="جارٍ التحميل…" />}>
       <Routes>
         <Route element={<StorefrontTransition />}>
           <Route path={paths.home} element={<HomePage />} />

@@ -1,13 +1,7 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
-import {
-  CalendarDays,
-  Clock3,
-  LoaderCircle,
-  Package,
-  RefreshCw,
-  Shirt,
-} from "lucide-react";
+import { CalendarDays, Clock3, Package, RefreshCw, Shirt } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -66,18 +60,7 @@ function getIdempotencyAttempt(attempt, values) {
 }
 
 function LoadingState() {
-  return (
-    <div
-      className="flex items-center justify-center gap-3 py-8 text-muted-foreground"
-      role="status"
-    >
-      <LoaderCircle
-        aria-hidden="true"
-        className="size-5 motion-safe:animate-spin"
-      />
-      جارٍ تحميل الاشتراكات...
-    </div>
-  );
+  return <LoadingIndicator label="جارٍ تحميل الاشتراكات..." />;
 }
 
 function QueryError({ query, message }) {
@@ -576,9 +559,10 @@ export default function ProfileSubscriptions({ userId }) {
           </p>
         )}
         {selectedPlan && catalogLoading && (
-          <p role="status" className="text-sm text-muted-foreground">
-            جارٍ تحميل بيانات الطفل والمقاس ونقطة الاستلام...
-          </p>
+          <LoadingIndicator
+            label="جارٍ تحميل بيانات الطفل والمقاس ونقطة الاستلام..."
+            className="text-sm text-muted-foreground"
+          />
         )}
         {selectedPlan && catalogAvailable && (
           <form

@@ -1,5 +1,5 @@
 import { cn } from "@/lib/cn.js";
-import { Spinner } from "./spinner";
+import { LoadingIndicator } from "../LoopieMascot/LoadingIndicator.jsx";
 
 function Table({ className, scrollLabel, ...props }) {
   return (
@@ -115,10 +115,11 @@ function TableState({ colSpan, loading = false, children, className }) {
           className,
         )}
       >
-        <span role="status" className="inline-flex items-center gap-2">
-          {loading && <Spinner />}
-          {children ?? (loading ? "جارٍ التحميل…" : "لا توجد نتائج مطابقة.")}
-        </span>
+        {loading ? (
+          <LoadingIndicator label={children ?? undefined} />
+        ) : (
+          <span role="status">{children ?? "لا توجد نتائج مطابقة."}</span>
+        )}
       </TableCell>
     </TableRow>
   );

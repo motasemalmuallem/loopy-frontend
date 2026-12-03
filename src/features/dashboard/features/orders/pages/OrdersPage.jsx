@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,7 +54,6 @@ import {
 import { EmptyState } from "@/shared/components/ui/empty-state.jsx";
 import { Input } from "@/shared/components/ui/input.jsx";
 import { ConfirmationDialog } from "@/shared/components/ui/confirmation-dialog.jsx";
-import { Skeleton } from "@/shared/components/ui/skeleton.jsx";
 import { PageHeader } from "@/shared/components/ui/page-header.jsx";
 import {
   RecordClearFilters,
@@ -440,7 +440,7 @@ function OrderDetails({ order, products, query }) {
           رقم الطلب: <bdi>{order.id}</bdi>
         </DialogDescription>
       </DialogHeader>
-      {query.isPending && <p role="status">جارٍ تحميل التفاصيل…</p>}
+      {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
       {query.isError && <p role="alert">{query.error.message}</p>}
       <OrderSummary order={order} products={products} />
     </DialogContent>
@@ -730,10 +730,7 @@ export function OrdersPage() {
           )
         }
       />
-      <DashboardPanel
-        animated
-        dir={getDashboardDirection()}
-      >
+      <DashboardPanel animated dir={getDashboardDirection()}>
         {sales.data && purchaseStats && (
           <SummaryMetrics
             label="ملخّص السوق"
@@ -744,8 +741,7 @@ export function OrdersPage() {
                 value: formatNumber(purchaseStats.count),
                 icon: Package,
                 tone: "primary",
-                className:
-                  "h-full px-3 sm:px-4",
+                className: "h-full px-3 sm:px-4",
               },
               {
                 label: "عروض بانتظار المراجعة",
@@ -755,24 +751,21 @@ export function OrdersPage() {
                 ),
                 icon: ShieldCheck,
                 tone: "review",
-                className:
-                  "h-full px-3 sm:px-4",
+                className: "h-full px-3 sm:px-4",
               },
               {
                 label: "طلبات قيد الانتظار",
                 value: formatNumber(purchaseStats.pending),
                 icon: Clock3,
                 tone: "warning",
-                className:
-                  "h-full px-3 sm:px-4",
+                className: "h-full px-3 sm:px-4",
               },
               {
                 label: "إجمالي النقاط",
                 value: formatNumber(purchaseStats.pointsSpent),
                 icon: CircleDollarSign,
                 tone: "success",
-                className:
-                  "h-full px-3 sm:px-4",
+                className: "h-full px-3 sm:px-4",
               },
             ]}
           />
@@ -783,9 +776,7 @@ export function OrdersPage() {
           onValueChange={setActiveTab}
           className="space-y-4"
         >
-          <TabsList
-            aria-label="التنقل بين العروض والطلبات"
-          >
+          <TabsList aria-label="التنقل بين العروض والطلبات">
             <TabsTrigger value="purchase">
               <Package aria-hidden="true" />
               طلبات الشراء
@@ -813,10 +804,7 @@ export function OrdersPage() {
                 }
               />
             ) : (
-              <div role="status" className="space-y-2">
-                جارٍ تحميل الطلبات…
-                <Skeleton className="h-20" />
-              </div>
+              <LoadingIndicator label="جارٍ تحميل الطلبات…" />
             )
           ) : (
             <>
@@ -1392,7 +1380,7 @@ export function OrdersPage() {
                       }
                     />
                   ) : (
-                    <p role="status">جارٍ تحميل المنتجات المتاحة…</p>
+                    <LoadingIndicator label="جارٍ تحميل المنتجات المتاحة…" />
                   )}
                 </>
               )}

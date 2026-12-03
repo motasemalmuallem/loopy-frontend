@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { Pencil, Plus, Save, X } from "lucide-react";
@@ -116,9 +117,10 @@ function PlanManager({ plans, sizes, sizesQuery, mutations }) {
     <section className="space-y-3">
       <h3 className="text-heading-sm">إدارة خطط الاشتراك</h3>
       {sizesQuery.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          جارٍ تحميل دليل المقاسات...
-        </p>
+        <LoadingIndicator
+          label="جارٍ تحميل دليل المقاسات..."
+          className="text-sm text-muted-foreground"
+        />
       ) : sizesQuery.isError ? (
         <div
           className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 p-4 text-sm text-error"

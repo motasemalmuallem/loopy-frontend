@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   ArrowDownLeft,
@@ -7,7 +8,6 @@ import {
   CircleHelp,
   Clock3,
   Heart,
-  LoaderCircle,
   Mail,
   MapPin,
   Menu,
@@ -175,18 +175,7 @@ function QueryError({ query, message }) {
 }
 
 function LoadingState() {
-  return (
-    <div
-      className="flex items-center justify-center gap-3 py-12 text-muted-foreground"
-      role="status"
-    >
-      <LoaderCircle
-        aria-hidden="true"
-        className="size-5 motion-safe:animate-spin"
-      />
-      جارٍ تحميل البيانات...
-    </div>
-  );
+  return <LoadingIndicator label="جارٍ تحميل البيانات..." />;
 }
 
 function ProfileSection({
@@ -729,15 +718,8 @@ function ProfileContent({ demoAccount }) {
     return (
       <>
         <Navbar />
-        <main
-          className="flex items-center justify-center gap-3 p-8 text-muted-foreground"
-          role="status"
-        >
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-5 motion-safe:animate-spin"
-          />
-          <span>جارٍ تحميل حسابك...</span>
+        <main>
+          <LoadingIndicator className="min-h-48" label="جارٍ تحميل حسابك..." />
         </main>
       </>
     );
@@ -844,11 +826,12 @@ function ProfileContent({ demoAccount }) {
                       <Wallet aria-hidden="true" className="size-5 shrink-0" />
                       رصيد نقاطي
                     </h2>
-                    <p className="mt-2 text-3xl font-extrabold tabular-nums text-foreground sm:text-4xl">
+                    <div className="mt-2 text-3xl font-extrabold tabular-nums text-foreground sm:text-4xl">
                       {data.wallet.isPending ? (
-                        <span
-                          className="inline-block h-9 w-28 animate-pulse rounded-lg bg-primary/10"
-                          aria-label="جارٍ تحميل الرصيد"
+                        <LoadingIndicator
+                          compact
+                          className="items-start"
+                          label="جارٍ تحميل الرصيد"
                         />
                       ) : balance == null ? (
                         "—"
@@ -858,7 +841,7 @@ function ProfileContent({ demoAccount }) {
                           <span className="text-base font-semibold">نقطة</span>
                         </>
                       )}
-                    </p>
+                    </div>
                     <p className="mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
                       استخدمي نقاطك لشراء القطع واستمتعي بتجربة Loopie الدائرية.
                     </p>

@@ -1,5 +1,6 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
-import { LoaderCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { RefreshCw, ShieldAlert } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession.js";
@@ -29,10 +30,7 @@ export default function AuthGuard({ children, roles = ["user", "admin"] }) {
   if (isRestoring || (accessToken && isLoading)) {
     return (
       <main className="profile-page">
-        <div className="profile-state" role="status">
-          <LoaderCircle aria-hidden="true" className="auth-spinner" />
-          <span>جارٍ التحقق من جلستك...</span>
-        </div>
+        <LoadingIndicator className="min-h-48" label="جارٍ التحقق من جلستك..." />
       </main>
     );
   }

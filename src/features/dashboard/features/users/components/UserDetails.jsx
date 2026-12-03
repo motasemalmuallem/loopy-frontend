@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useState } from "react";
 import { Eye, Package, ShoppingBag, Store, UserRound } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
@@ -46,7 +47,7 @@ export function UserDetails({ row }) {
           </div>
         </DialogHeader>
 
-        {query.isPending && <p role="status">جارٍ تحميل التفاصيل…</p>}
+        {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
         {query.isError && <p role="alert">{query.error.message}</p>}
         <section className="space-y-2">
           <h3 className="text-label">بيانات الحساب</h3>

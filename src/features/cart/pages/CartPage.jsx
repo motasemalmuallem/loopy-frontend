@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import {
   CalendarDays,
   ChevronLeft,
@@ -109,12 +110,10 @@ export default function CartPage() {
             </TabsList>
 
             {query.isPending && (
-              <p
-                role="status"
+              <LoadingIndicator
+                label="جارٍ تحميل السلة…"
                 className="rounded-3xl border border-primary/15 bg-primary-foreground/50 p-8 text-center text-muted-foreground"
-              >
-                جارٍ تحميل السلة…
-              </p>
+              />
             )}
             {query.isError && (
               <div

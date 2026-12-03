@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownUp, LayoutGrid, List } from "lucide-react";
 import { Navbar } from "@/layouts/navbar/Navbar";
@@ -134,9 +135,10 @@ export default function ProductsPage() {
               </div>
             </div>
             {invalidPrice ? null : isPending ? (
-              <p role="status" className="rounded-2xl bg-loopie-soft-blue p-5">
-                جارٍ تحميل المنتجات…
-              </p>
+              <LoadingIndicator
+                label="جارٍ تحميل المنتجات…"
+                className="rounded-2xl bg-loopie-soft-blue p-5"
+              />
             ) : isError ? (
               <div role="alert" className="rounded-2xl bg-loopie-soft-blue p-5">
                 <p>تعذّر تحميل المنتجات.</p>
