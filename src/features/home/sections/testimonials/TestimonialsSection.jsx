@@ -35,18 +35,20 @@ export function TestimonialsSection() {
           tabIndex={0}
           className="mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 home-testimonials-scroll sm:gap-4 lg:grid lg:grid-cols-3 lg:gap-6"
         >
-          {exampleTestimonials.map(({ initial, title, quote }) => (
+          {exampleTestimonials.map(({ avatar, title, quote }) => (
             <figure
               key={title}
               className="w-11/12 shrink-0 snap-start rounded-2xl border border-loopie-blue-200 bg-background p-4 sm:w-2/5 sm:p-5 lg:w-auto"
             >
               <figcaption className="flex items-center gap-3">
-                <span
-                  aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center rounded-full bg-loopie-pink-100/55 text-sm font-bold text-foreground"
-                >
-                  {initial}
-                </span>
+                <img
+                  src={avatar}
+                  alt=""
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  className="size-11 shrink-0 rounded-full bg-loopie-pink-100/55 object-contain"
+                />
                 <div>
                   <p className="text-sm font-bold">{title}</p>
                   <span

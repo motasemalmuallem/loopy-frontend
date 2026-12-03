@@ -189,7 +189,8 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
           <Button
             type="button"
             variant="storefrontSecondary"
-            className="rounded-full"
+            size="lg"
+            shadow="soft"
             disabled={submitting}
             onClick={onCancel}
           >
@@ -198,7 +199,8 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
           <Button
             type="submit"
             variant="storefront"
-            className="rounded-full"
+            size="lg"
+            shadow="soft"
             disabled={submitting || checkingAccount}
             loading={submitting}
           >
