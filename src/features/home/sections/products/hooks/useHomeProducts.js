@@ -23,11 +23,20 @@ export function useHomeProducts() {
   const query = useQuery({
     queryKey: catalogQueryKeys.featured,
     queryFn: async ({ signal }) =>
-      (await listProducts({ featured: true, limit: 6 }, signal)).data,
+      (
+        await listProducts(
+          catalogMockEnabled
+            ? { featured: true, limit: 6 }
+            : { status: "ACTIVE", sort: "date-desc", page: 1, size: 6 },
+          signal,
+        )
+      ).data,
     staleTime: 60_000,
   });
   const data = query.data
-    ? mapHomeProducts(query.data)
+    ? catalogMockEnabled
+      ? mapHomeProducts(query.data)
+      : query.data
     : catalogMockEnabled && !query.isError
       ? listLegacyProductPreviews()
       : undefined;

@@ -14,10 +14,9 @@ import {
 import { CatalogHero } from "../components/CatalogHero";
 import { CatalogCard } from "../components/CatalogCard";
 import { CatalogFilters } from "../components/CatalogFilters";
-import { useCatalog } from "../hooks/useCatalog";
-import { filterCatalog, initialFilters } from "../utils/filterCatalog";
+import { useCatalogPage } from "../hooks/useCatalog";
+import { initialFilters } from "../utils/filterCatalog";
 
-const pageSize = 8;
 const views = [
   ["grid", "عرض الشبكة", LayoutGrid],
   ["list", "عرض القائمة", List],
@@ -28,18 +27,17 @@ export default function ProductsPage() {
   const [view, setView] = useState("grid");
   const [page, setPage] = useState(1);
   const results = useRef(null);
-  const { data = [], isPending, isError, refetch } = useCatalog();
   const invalidPrice =
     filters.minPrice !== "" &&
     filters.maxPrice !== "" &&
     Number(filters.minPrice) > Number(filters.maxPrice);
-  const products = invalidPrice ? [] : filterCatalog(data, filters);
-  const pageCount = Math.ceil(products.length / pageSize);
-  const currentPage = Math.min(page, Math.max(1, pageCount));
-  const visibleProducts = products.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
+  const { data, isPending, isError, refetch } = useCatalogPage(
+    filters,
+    page,
+    !invalidPrice,
   );
+  const products = data?.data ?? [];
+  const pageCount = data?.meta.totalPages ?? 0;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -75,7 +73,7 @@ export default function ProductsPage() {
                   <>
                     عرض{" "}
                     <bdi className="font-bold text-primary">
-                      {products.length}
+                      {data?.meta.total}
                     </bdi>{" "}
                     منتج
                   </>
@@ -135,7 +133,7 @@ export default function ProductsPage() {
                 </div>
               </div>
             </div>
-            {isPending ? (
+            {invalidPrice ? null : isPending ? (
               <p role="status" className="rounded-2xl bg-loopie-soft-blue p-5">
                 جارٍ تحميل المنتجات…
               </p>
@@ -152,7 +150,7 @@ export default function ProductsPage() {
               </div>
             ) : (
               !invalidPrice &&
-              (visibleProducts.length ? (
+              (products.length ? (
                 <>
                   <div
                     className={
@@ -161,7 +159,7 @@ export default function ProductsPage() {
                         : "grid gap-3"
                     }
                   >
-                    {visibleProducts.map((product, index) => (
+                    {products.map((product, index) => (
                       <CatalogCard
                         key={product.id}
                         product={product}
@@ -174,7 +172,7 @@ export default function ProductsPage() {
                   {pageCount > 1 && (
                     <Pagination
                       numbered
-                      page={currentPage}
+                      page={page}
                       pageCount={pageCount}
                       onPageChange={(next) => {
                         setPage(next);
@@ -185,7 +183,7 @@ export default function ProductsPage() {
                 </>
               ) : (
                 <p className="rounded-2xl border border-dashed border-border/50 bg-loopie-soft-blue p-6 text-center text-muted-foreground">
-                  {data.length
+                  {Object.values(filters).some(Boolean)
                     ? "ما في قطع بتطابق الفلاتر الحالية."
                     : "ما في منتجات متاحة حالياً."}
                 </p>

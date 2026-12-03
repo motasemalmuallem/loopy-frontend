@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
 import { initialFilters } from "../utils/filterCatalog";
+import { catalogMockEnabled } from "../api/catalogConfig";
 
 const fieldClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-border/35 bg-background px-3 text-sm font-normal text-foreground transition-colors hover:border-primary/60";
@@ -80,26 +81,28 @@ export function CatalogFilters({ filters, onChange, invalidPrice }) {
           forceMount
           className="hidden data-[state=open]:block lg:block"
         >
-          <fieldset className="border-t border-border/15 px-4 py-4">
-            <legend className="sr-only">نوع العرض</legend>
-            <p aria-hidden="true" className="mb-3 text-label">
-              نوع العرض
-            </p>
-            <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
-              {offerTypes.map(([value, label, Icon]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={filters.offer === value}
-                  onClick={() => onChange({ ...filters, offer: value })}
-                  className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-primary/25 px-2 text-button text-primary hover:bg-loopie-soft-blue aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:justify-start lg:gap-2 lg:px-3"
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          {catalogMockEnabled && (
+            <fieldset className="border-t border-border/15 px-4 py-4">
+              <legend className="sr-only">نوع العرض</legend>
+              <p aria-hidden="true" className="mb-3 text-label">
+                نوع العرض
+              </p>
+              <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
+                {offerTypes.map(([value, label, Icon]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filters.offer === value}
+                    onClick={() => onChange({ ...filters, offer: value })}
+                    className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-primary/25 px-2 text-button text-primary hover:bg-loopie-soft-blue aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:justify-start lg:gap-2 lg:px-3"
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div className="grid gap-4 border-t border-border/15 p-4">
             <label className="grid gap-1 text-label">
               حالة القطعة

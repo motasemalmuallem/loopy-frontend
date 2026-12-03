@@ -285,7 +285,7 @@ export function ProductDetails({ product }) {
               <AddToCartButton
                 product={product}
                 label="شراء الآن"
-                disabled={!available}
+                disabled={!available || purchasePrice == null}
                 variant="storefront"
               />
             )}
@@ -293,7 +293,7 @@ export function ProductDetails({ product }) {
               <AddRentalToCart
                 product={product}
                 label="استئجار الآن"
-                disabled={!available}
+                disabled={!available || rentalPrice == null}
                 variant="storefrontSecondary"
               />
             )}

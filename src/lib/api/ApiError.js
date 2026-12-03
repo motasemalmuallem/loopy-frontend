@@ -10,12 +10,13 @@ const codes = {
 };
 
 export class ApiError extends Error {
-  constructor({ status, code, message, fields, cause }) {
+  constructor({ status, code, message, fields, requestId, cause }) {
     super(message, { cause });
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     if (fields) this.fields = fields;
+    if (requestId) this.requestId = requestId;
     // Keep the response available to existing consumers during migration.
     if (cause?.response) this.response = cause.response;
   }
@@ -35,6 +36,9 @@ export async function toApiError(error) {
   }
   const detail = payload?.error ?? payload;
   const fields = detail?.fields;
+  const message = [detail?.message, payload?.detail, error?.message].find(
+    (value) => typeof value === "string" && value.trim(),
+  );
 
   return new ApiError({
     status,
@@ -42,11 +46,8 @@ export async function toApiError(error) {
       detail?.code ??
       codes[status] ??
       (status ? "REQUEST_FAILED" : "NETWORK_ERROR"),
-    message:
-      detail?.message ??
-      payload?.detail ??
-      error?.message ??
-      "تعذّر إتمام الطلب.",
+    message: message ?? "تعذّر إتمام الطلب.",
+    requestId: payload?.requestId ?? error?.response?.headers?.["x-request-id"],
     fields:
       fields && typeof fields === "object" && !Array.isArray(fields)
         ? fields

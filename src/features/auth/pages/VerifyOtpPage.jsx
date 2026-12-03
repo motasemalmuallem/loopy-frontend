@@ -1,4 +1,3 @@
-import { getAuthReturnTo } from "../utils/authReturnTo.js";
 import { paths } from "@/app/router/paths.js";
 import { ArrowLeft, Clock, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -13,12 +12,13 @@ import {
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 
 import { normalizeDigits } from "../utils/normalizeDigits.js";
+import { getAuthReturnTo } from "../utils/authReturnTo.js";
 
 const OTP_LENGTH = 6;
 
 function formatCountdown(seconds) {
   return [Math.floor(seconds / 60), seconds % 60]
-    .map((part) => String(part).padStart(2, "0"))
+    .map((value) => String(value).padStart(2, "0"))
     .join(":");
 }
 
@@ -46,7 +46,7 @@ export default function VerifyOtpPage() {
   );
   const busy = isSubmitting || resend.isPending;
   const [secondsLeft, setSecondsLeft] = useState(
-    verification?.retryAfterSeconds ?? 59,
+    verification?.retryAfterSeconds ?? 0,
   );
   const [notice, setNotice] = useState("");
   const inputs = useRef([]);
@@ -76,18 +76,11 @@ export default function VerifyOtpPage() {
     setNotice("");
     try {
       const session = await verify.mutateAsync({
-        challengeId: verification.id,
+        challengeId: verification.challengeId,
         code,
       });
-      if (session?.accessToken) {
-        navigate(getAuthReturnTo(location.state?.from, session.user?.role), {
-          replace: true,
-        });
-        return;
-      }
-      navigate(paths.signIn + "?verified=1", {
+      navigate(getAuthReturnTo(location.state?.from, session.user?.role), {
         replace: true,
-        state: { from: location.state?.from },
       });
     } catch (error) {
       setNotice(getAuthError(error, "verify"));
@@ -97,12 +90,12 @@ export default function VerifyOtpPage() {
   async function resendCode() {
     setNotice("");
     try {
-      const challenge = await resend.mutateAsync({
-        challengeId: verification.id,
+      const next = await resend.mutateAsync({
+        challengeId: verification.challengeId,
       });
-      setVerification(challenge);
-      setSecondsLeft(challenge.retryAfterSeconds ?? 59);
+      setVerification(next);
       setValue("code", "");
+      setSecondsLeft(next.retryAfterSeconds);
     } catch (error) {
       setNotice(getAuthError(error, "verify"));
     }
@@ -120,7 +113,7 @@ export default function VerifyOtpPage() {
     }
   }
 
-  if (!verification?.id) {
+  if (!verification?.challengeId) {
     return (
       <AuthFrame
         title="تأكيد الحساب"

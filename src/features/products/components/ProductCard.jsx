@@ -17,11 +17,21 @@ export function ProductCard({
 }) {
   const navigate = useNavigate();
   const canUseStorefront = useCanUseStorefront();
-  const { data = [], isPending } = useCatalog();
+  const { data = [], isPending } = useCatalog({
+    enabled: showActions || product.photo != null,
+  });
   const catalogId = homeCatalogIds[product.id] ?? product.id;
   const catalogProduct = data.find(({ id }) => id === catalogId);
   const detailsPath = `/products/${encodeURIComponent(catalogId)}`;
   const Card = scrollStyle ? motion.article : "article";
+  const condition =
+    { new: "جديد", used: "مستعمل" }[product.condition] ?? product.condition;
+  const age =
+    product.age ??
+    (product.minAge != null && product.maxAge != null
+      ? `${product.minAge}–${product.maxAge} شهر`
+      : null);
+  const price = catalogProduct?.price ?? product.price;
 
   function openDetails() {
     if (onDetails) onDetails(product);
@@ -52,12 +62,21 @@ export function ProductCard({
       className="product-card cursor-pointer border border-loopie-pink-200/70"
     >
       <div className="product-art">
-        <div
-          className={"product-photo p" + product.photo}
-          role="img"
-          aria-label={product.name}
-        />
-        <span className="pill">{product.condition}</span>
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="absolute inset-0 size-full object-cover"
+            loading="lazy"
+          />
+        ) : product.photo != null ? (
+          <div
+            className={"product-photo p" + product.photo}
+            role="img"
+            aria-label={product.name}
+          />
+        ) : null}
+        <span className="pill">{condition}</span>
         {canUseStorefront && (
           <button
             type="button"
@@ -78,11 +97,17 @@ export function ProductCard({
       <div className="product-info">
         <h3>{product.name}</h3>
         <p className="meta">
-          {product.age} <span aria-hidden="true">·</span> {product.category}
+          {[age, product.category].filter(Boolean).join(" · ")}
         </p>
         <div className="product-bottom">
           <strong>
-            {catalogProduct?.price ?? product.price} <small>نقطة للشراء</small>
+            {price == null ? (
+              "غير محدد"
+            ) : (
+              <>
+                <bdi>{price}</bdi> <small>نقطة للشراء</small>
+              </>
+            )}
           </strong>
           {showActions && (
             <button type="button" onClick={openDetails}>

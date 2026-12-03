@@ -2,10 +2,11 @@ import apiClient from "@/lib/api/apiClient.js";
 import { AUTH_API_BASE_URL, authMockMode } from "@/lib/api/apiConfig.js";
 import { ApiError } from "@/lib/api/ApiError.js";
 import { useAuthStore } from "../store/authStore.js";
+import { normalizeRole } from "../utils/authRoles.js";
 
 import { authEndpoints } from "./authEndpoints.js";
 
-const authTransport = authMockMode
+export const authTransport = authMockMode
   ? { mockContract: true }
   : {
       baseURL: AUTH_API_BASE_URL,
@@ -78,7 +79,14 @@ function readAuthPayload(responseData, { requireAccessToken = true } = {}) {
   return {
     accessToken,
     refreshToken: tokens.refreshToken ?? tokens.refresh_token ?? null,
-    user: payload.user ?? null,
+    user: payload.user
+      ? {
+          ...payload.user,
+          fullName: payload.user.fullName ?? payload.user.name,
+          phone: payload.user.phone ?? payload.user.phoneNumber ?? null,
+          role: normalizeRole(payload.user.role),
+        }
+      : null,
   };
 }
 
@@ -96,26 +104,6 @@ function saveAuthPayload(payload, { preserveExisting = false } = {}) {
   return session;
 }
 
-function identifierPayload(identifier, identifierType) {
-  const field =
-    !authMockMode && identifierType === "phone"
-      ? "phoneNumber"
-      : identifierType;
-  return { [field]: identifier };
-}
-
-function readChallenge(data, previousId) {
-  const challenge = data?.data ?? data;
-  const id = challenge?.challengeId ?? previousId;
-  if (!id) throw new Error("Missing OTP challenge.");
-  return {
-    id,
-    channel: challenge?.channel,
-    expiresAt: challenge?.expiresAt,
-    retryAfterSeconds: challenge?.retryAfterSeconds,
-  };
-}
-
 function readStoredRefreshToken() {
   try {
     return sessionStorage.getItem(refreshTokenKey);
@@ -126,21 +114,21 @@ function readStoredRefreshToken() {
 
 export async function signIn(identifier, password, identifierType) {
   requireAuthApiBase();
+  const isPhone = identifierType === "phone";
   const response = await apiClient.post(
-    authMockMode
-      ? authEndpoints.signIn
-      : identifierType === "email"
-        ? authEndpoints.loginEmail
-        : authEndpoints.loginPhone,
+    isPhone ? authEndpoints.signInPhone : authEndpoints.signInEmail,
     {
-      ...identifierPayload(identifier, identifierType),
+      [isPhone ? "phoneNumber" : "email"]: identifier,
       password,
     },
     authRequestConfig,
   );
 
-  if (!authMockMode) return { verification: readChallenge(response.data) };
-  return saveAuthPayload(readAuthPayload(response.data));
+  const payload = response.data?.data ?? response.data;
+  if (payload?.requiresOtp === true && payload.challengeId) {
+    return { verification: payload };
+  }
+  return saveAuthPayload(readAuthPayload(payload));
 }
 
 export async function registerAccount({
@@ -153,13 +141,12 @@ export async function registerAccount({
   const response = await apiClient.post(
     authEndpoints.register,
     {
-      [authMockMode ? "fullName" : "name"]: fullName,
-      ...identifierPayload(identifier, identifierType),
+      name: fullName,
+      [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
       password,
     },
     authRequestConfig,
   );
-  if (!authMockMode) return { session: null };
   const payload = readAuthPayload(response.data, { requireAccessToken: false });
 
   if (payload.accessToken) {
@@ -168,8 +155,7 @@ export async function registerAccount({
 
   return {
     session: null,
-    user: payload.user,
-    verification: (response.data?.data ?? response.data)?.verification,
+    user: payload.user ?? response.data?.data ?? response.data,
   };
 }
 
@@ -238,20 +224,21 @@ export async function getCurrentUser(signal) {
   return apiClient.get(authEndpoints.me, { ...authTransport, signal });
 }
 
-function clearLocalSession() {
+export function clearLocalSession() {
   storeRefreshToken(null);
   useAuthStore.getState().clearSession();
 }
 
 export async function signOut() {
+  const { accessToken } = useAuthStore.getState();
   try {
     requireAuthApiBase();
-    const { refreshToken } = useAuthStore.getState();
-    await apiClient.post(
-      authEndpoints.signOut,
-      authMockMode && refreshToken ? { refreshToken } : undefined,
-      authTransport,
-    );
+    await apiClient.post(authEndpoints.signOut, undefined, {
+      ...authRequestConfig,
+      headers: accessToken
+        ? { Authorization: `Bearer ${accessToken}` }
+        : undefined,
+    });
     return null;
   } catch (error) {
     return error;
@@ -265,22 +252,15 @@ async function submitAuthAction(endpoint, payload) {
   const response = await apiClient.post(endpoint, payload, authRequestConfig);
   return response.data?.data ?? response.data;
 }
-export const requestPasswordReset = (payload) =>
-  submitAuthAction(authEndpoints.forgotPassword, payload);
+export const requestPasswordReset = ({ identifier, identifierType }) =>
+  submitAuthAction(authEndpoints.forgotPassword, {
+    [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
+  });
 export const resetPassword = (payload) =>
   submitAuthAction(authEndpoints.resetPassword, payload);
 export async function verifyAccount(payload) {
   const result = await submitAuthAction(authEndpoints.verify, payload);
-  if (authMockMode) return result;
-  const session = readAuthPayload(result);
-  if (!session.refreshToken) throw new Error("Missing refresh token.");
-  return saveAuthPayload(session);
+  return saveAuthPayload(readAuthPayload(result));
 }
-
-export async function resendVerification(payload) {
-  const result = await submitAuthAction(
-    authEndpoints.resendVerification,
-    payload,
-  );
-  return authMockMode ? result : readChallenge(result, payload.challengeId);
-}
+export const resendVerification = (payload) =>
+  submitAuthAction(authEndpoints.resendVerification, payload);

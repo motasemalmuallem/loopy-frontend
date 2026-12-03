@@ -21,6 +21,7 @@ before(async () => {
   };
   server = await createServer({
     mode: "production",
+    envDir: false,
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
