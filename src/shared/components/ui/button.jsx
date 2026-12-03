@@ -7,6 +7,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  shadow,
   asChild = false,
   loading = false,
   icon: Icon,
@@ -24,6 +25,7 @@ function Button({
         buttonVariants({
           variant,
           size,
+          shadow,
           className,
         }),
       )}

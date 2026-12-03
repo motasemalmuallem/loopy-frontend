@@ -1,5 +1,16 @@
 @reference "../../index.css";
 
+@keyframes rental-mascot-float {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  50% {
+    translate: 0 -0.375rem;
+  }
+}
+
 .home-auth-actions {
   display: flex;
   align-items: center;
@@ -43,11 +54,21 @@
 }
 
 @layer components {
+  .rental-mascot-float {
+    @variant motion-safe {
+      animation: rental-mascot-float 4s ease-in-out infinite;
+    }
+  }
+
   .home-first-screen {
     min-height: calc(100svh - var(--spacing) * 16 - 1px);
 
     @variant lg {
       min-height: calc(100svh - var(--spacing) * 24 - 1px);
+    }
+
+    @variant 2xl {
+      min-height: min(calc(100svh - var(--spacing) * 24 - 1px), 52rem);
     }
   }
 

@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generator: Adobe Illustrator 27.9.0, SVG Export Plug-In . SVG Version: 6.00 Build 0)  -->
-<svg version="1.1" id="Layer_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+<svg version="1.1" class="loopie-brand-icon" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
 	 viewBox="660 810 1740 1710" style="enable-background:new 0 0 3061.42 3061.42;" xml:space="preserve">
 <style type="text/css">
-	.st0{fill:#FFF8EE;}
-	.st1{fill:#606060;}
-	.st2{fill:#F4B13B;}
-	.st3{fill:#93CBDF;}
-	.st4{fill:#1479AF;}
-	.st5{fill:#EF7B8E;}
-	.st6{fill:#036FAF;}
+	.loopie-brand-icon .st0{fill:#FFF8EE;}
+	.loopie-brand-icon .st1{fill:#606060;}
+	.loopie-brand-icon .st2{fill:#F4B13B;}
+	.loopie-brand-icon .st3{fill:#93CBDF;}
+	.loopie-brand-icon .st4{fill:#1479AF;}
+	.loopie-brand-icon .st5{fill:#EF7B8E;}
+	.loopie-brand-icon .st6{fill:#036FAF;}
 </style>
 <g>
 	<path class="st6" d="M681.69,1930.79c0.82,46.83,4.18,80.44,13.76,113.18c38.53,131.69,120.67,223.51,250.31,270.46
@@ -87,7 +87,7 @@
 		c11.2-49.53,28.96-96.54,53.88-140.81c27.44-48.75,61.08-92.37,106.04-126.32c19.25-14.54,39.26-28.15,64.08-31.59
 		c18-2.5,36.19,6.64,43.29,21.56c7.34,15.42,3.21,32.47-11.1,45.85c-5.29,4.95-11.45,8.6-17.87,11.84
 		c-95.21,48.07-153.95,125.22-181.33,227.39C1616.89,1253.12,1616.33,1253.54,1602.72,1252.23z"/>
-	<path class="st4" d="M1537.35,2141.15c-49.97-0.38-87.97-31.02-94.92-76.52c-1.87-12.25,3.8-19.46,16.11-20.04
+	<path class="st4 loopie-brand-mouth" d="M1537.35,2141.15c-49.97-0.38-87.97-31.02-94.92-76.52c-1.87-12.25,3.8-19.46,16.11-20.04
 		c51.52-2.43,103.06-4.47,154.55-7.27c23.22-1.26,28.45,5.2,23.92,28.77C1628.28,2111.6,1588.06,2141.53,1537.35,2141.15z"/>
 	<path class="st3" d="M1900.15,2066.63c-15.51,0.44-29.37-4.54-41.86-13.37c-28.64-20.23-30.6-59.41-4.24-82.39
 		c27.11-23.63,71.03-22.26,96.56,3.03c21.9,21.68,21.17,54.15-1.7,74.69C1935.04,2061.04,1918.81,2067.12,1900.15,2066.63z"/>

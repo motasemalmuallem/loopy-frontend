@@ -39,6 +39,7 @@ export function BoxOfferCard({ offer }) {
         <Button
           asChild
           variant="storefront"
+          shadow="soft"
           size="lg"
           className="w-fit max-sm:justify-self-center"
         >
