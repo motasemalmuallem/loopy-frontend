@@ -10,6 +10,7 @@ import {
 import GuestAccess from "./guards/GuestAccess.jsx";
 import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
+import StorefrontTransition from "./StorefrontTransition.jsx";
 
 const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage.jsx"));
 const AccountAdminPage = lazy(
@@ -95,44 +96,46 @@ export default function AppRoutes() {
   return (
     <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
       <Routes>
-        <Route path={paths.home} element={<HomePage />} />
-        <Route path={paths.featuredBox} element={<BoxOfferPage />} />
-        <Route path={paths.products} element={<ProductsPage />} />
-        <Route
-          path={`${paths.products}/:productId`}
-          element={<ProductDetailPage />}
-        />
-        <Route path={paths.story} element={<StoryPage />} />
-        <Route path={paths.contact} element={<ContactPage />} />
-        <Route
-          path={paths.sellPiece}
-          element={
-            <AuthGuard roles={["user"]}>
-              <SellPiecePage />
-            </AuthGuard>
-          }
-        />
-        <Route
-          path={paths.requestPiece}
-          element={
-            <AuthGuard roles={["user"]}>
-              <RequestPiecePage />
-            </AuthGuard>
-          }
-        />
-        <Route path={paths.terms} element={<TermsPage />} />
-        <Route element={<StorefrontAccess />}>
-          <Route path={paths.favorites} element={<FavoritesPage />} />
+        <Route element={<StorefrontTransition />}>
+          <Route path={paths.home} element={<HomePage />} />
+          <Route path={paths.featuredBox} element={<BoxOfferPage />} />
+          <Route path={paths.products} element={<ProductsPage />} />
           <Route
-            path={paths.cart}
+            path={`${paths.products}/:productId`}
+            element={<ProductDetailPage />}
+          />
+          <Route path={paths.story} element={<StoryPage />} />
+          <Route path={paths.contact} element={<ContactPage />} />
+          <Route
+            path={paths.sellPiece}
             element={
               <AuthGuard roles={["user"]}>
-                <CartPage />
+                <SellPiecePage />
               </AuthGuard>
             }
           />
-          <Route path={paths.profile} element={<ProfilePage />} />
-          <Route path={paths.account} element={<ProfilePage />} />
+          <Route
+            path={paths.requestPiece}
+            element={
+              <AuthGuard roles={["user"]}>
+                <RequestPiecePage />
+              </AuthGuard>
+            }
+          />
+          <Route path={paths.terms} element={<TermsPage />} />
+          <Route element={<StorefrontAccess />}>
+            <Route path={paths.favorites} element={<FavoritesPage />} />
+            <Route
+              path={paths.cart}
+              element={
+                <AuthGuard roles={["user"]}>
+                  <CartPage />
+                </AuthGuard>
+              }
+            />
+            <Route path={paths.profile} element={<ProfilePage />} />
+            <Route path={paths.account} element={<ProfilePage />} />
+          </Route>
         </Route>
         <Route element={<GuestAccess />}>
           <Route path={paths.login} element={<LoginPage />} />

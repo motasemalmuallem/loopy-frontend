@@ -3,8 +3,9 @@ import { LayoutGrid } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
+import Autoplay from "embla-carousel-autoplay";
 import {
   useReducedMotion,
   useScroll,
@@ -47,10 +48,20 @@ export default function HomeProductsSection() {
   const second = useCardScrollStyle(revealProgress, 0.18);
   const third = useCardScrollStyle(revealProgress, 0.32);
   const cardStyles = [first, second, third];
-  const [viewport] = useEmblaCarousel({
-    direction: "rtl",
-    align: "start",
-  });
+  const autoplay = useMemo(
+    () =>
+      Autoplay({
+        active: !reduceMotion,
+        delay: 3600,
+        stopOnMouseEnter: true,
+        stopOnInteraction: false,
+      }),
+    [reduceMotion],
+  );
+  const [viewport] = useEmblaCarousel(
+    { direction: "rtl", align: "start", loop: true },
+    [autoplay],
+  );
 
   useEffect(() => {
     if (productsQuery.isError) {
@@ -61,50 +72,55 @@ export default function HomeProductsSection() {
   }, [productsQuery.error, productsQuery.isError]);
 
   return (
-    <div className="home-products font-sans" dir="rtl">
-      <SectionContainer
-        className="scroll-mt-20 home-section-spacing max-md:flex max-md:flex-col lg:scroll-mt-28"
-        id="products"
-      >
-        <div className="section-head flex flex-col max-sm:items-start! gap-3 sm:flex-row justify-between">
-          <div>
-            <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>
-            <h2>قطع حلوة… ناطرة صغيرك</h2>
-            <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
+    <section id="products" dir="rtl" className="scroll-mt-20 lg:scroll-mt-28">
+      <SectionContainer as="div" className="home-section-spacing">
+        <div className="home-products min-w-0 font-sans">
+          <div className="section-head flex flex-col max-sm:items-start! gap-3 sm:flex-row justify-between">
+            <div>
+              <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>
+              <h2>قطع حلوة… ناطرة صغيرك</h2>
+              <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
+            </div>
+            <Button
+              asChild
+              variant="storefront"
+              size="lg"
+              className="home-products-more"
+            >
+              <Link to={paths.products}>
+                <LayoutGrid aria-hidden="true" />
+                عرض المزيد
+              </Link>
+            </Button>
           </div>
-          <Button
-            asChild
-            variant="storefront"
-            size="lg"
-            className="home-products-more"
+        </div>
+        <div className="home-products min-w-0 font-sans">
+          <div
+            className="carousel-viewport"
+            ref={viewport}
+            aria-label="قطع لوبي"
           >
-            <Link to={paths.products}>
-              <LayoutGrid aria-hidden="true" />
-              عرض المزيد
-            </Link>
-          </Button>
-        </div>
-        <div className="mb-5 flex max-md:order-last max-md:mt-3 max-md:mb-0 max-md:justify-center">
-        </div>
-        <div className="carousel-viewport" ref={viewport} aria-label="قطع لوبي">
-          <div className="carousel" ref={carousel}>
-            {products.map((product, index) => (
-              <ProductCard
-                key={product.id}
-                product={product}
-                saved={favorites.includes(homeCatalogIds[product.id] ?? product.id)}
-                onFavorite={(id) => favorite(homeCatalogIds[id] ?? id)}
-                showActions={false}
-                scrollStyle={
-                  reduceMotion
-                    ? undefined
-                    : cardStyles[index % cardStyles.length]
-                }
-              />
-            ))}
+            <div className="carousel" ref={carousel}>
+              {products.map((product, index) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  saved={favorites.includes(
+                    homeCatalogIds[product.id] ?? product.id,
+                  )}
+                  onFavorite={(id) => favorite(homeCatalogIds[id] ?? id)}
+                  showActions={false}
+                  scrollStyle={
+                    reduceMotion
+                      ? undefined
+                      : cardStyles[index % cardStyles.length]
+                  }
+                />
+              ))}
+            </div>
           </div>
         </div>
       </SectionContainer>
-    </div>
+    </section>
   );
 }

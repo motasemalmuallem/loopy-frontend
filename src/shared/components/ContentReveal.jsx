@@ -8,7 +8,7 @@ const sideEntrances = {
 const resting = { opacity: 1, x: 0, y: 0 };
 const viewport = { once: true, amount: "some" };
 
-export function HomeReveal({
+export function ContentReveal({
   children,
   className,
   immediate = false,

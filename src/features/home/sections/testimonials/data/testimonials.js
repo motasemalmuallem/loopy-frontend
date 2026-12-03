@@ -1,16 +1,19 @@
+import boyAvatar from "../assets/testimonial-boy.webp";
+import girlAvatar from "../assets/testimonial-girl.webp";
+
 export const exampleTestimonials = [
   {
-    initial: "م",
+    avatar: boyAvatar,
     title: "سهولة وراحة",
     quote: "ابني بيكبر بسرعة، وحلو يكون فيني أعطي القطع اللي صغرت عليه فرصة تانية وألاقي قياسه الجديد بنفس المكان.",
   },
   {
-    initial: "ر",
+    avatar: girlAvatar,
     title: "اختيار على ذوقك",
     quote: "عجبتني فكرة أختار لبسة للمناسبة من غير ما أشتري شي رح ينلبس مرة وحدة. هيك بقدر جرّب ستايل جديد كمان.",
   },
   {
-    initial: "س",
+    avatar: girlAvatar,
     title: "فرحة بتكمل",
     quote: "أحلى شي إنو القطعة اللي حبّتها بنتي ممكن تفرّح طفل تاني. وبالنقاط بقدر اختارلها شي يناسب مرحلتها الجاية.",
   },

@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Coins, ReceiptText, Wallet } from "lucide-react";
+import { Coins, CreditCard, ReceiptText, Wallet } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
@@ -94,10 +94,15 @@ export function CartCheckout({ cart, blocked, disabled }) {
       <DialogTrigger asChild>
         <Button
           type="button"
+          variant="storefront"
+          size="lg"
+          shadow="soft"
+          icon={CreditCard}
+          className="w-full"
           disabled={disabled || blocked || !cart.items.length}
           onClick={loadPreview}
         >
-          تأكيد الطلب
+          مراجعة وإتمام الطلب
         </Button>
       </DialogTrigger>
       <DialogContent

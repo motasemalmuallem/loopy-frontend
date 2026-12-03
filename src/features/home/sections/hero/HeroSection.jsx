@@ -1,7 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 import { CircleHelp, Heart, Shirt } from "lucide-react";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { HomeReveal } from "../../components/HomeReveal";
+import { ContentReveal } from "@/shared/components/ContentReveal";
 import { HeroJourney } from "./HeroJourney";
 
 export function HeroSection() {
@@ -12,7 +12,7 @@ export function HeroSection() {
           as="div"
           className="grid gap-6 pt-6 pb-14 sm:pt-8 sm:pb-16 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16 lg:pb-20 2xl:pt-12"
         >
-          <HomeReveal immediate from="right" delay={0.1} duration={0.75}>
+          <ContentReveal immediate from="right" delay={0.1} duration={0.75}>
             <p className="mb-4 flex items-center gap-3 text-sm font-bold text-primary before:h-px before:w-6 before:bg-current lg:text-base">
               صغار بيكبروا... وحكايات بتكمل
             </p>
@@ -23,8 +23,8 @@ export function HeroSection() {
               ملابس بتكبر مع طفلك،
               <span className="block text-primary">والفرحة بتكمل.</span>
             </h1>
-          </HomeReveal>
-          <HomeReveal
+          </ContentReveal>
+          <ContentReveal
             immediate
             from="left"
             delay={0.22}
@@ -62,7 +62,7 @@ export function HeroSection() {
               />
               بحب منختارها، وبعناية منوصّلها.
             </p>
-          </HomeReveal>
+          </ContentReveal>
         </SectionContainer>
       </div>
     </HeroJourney>
