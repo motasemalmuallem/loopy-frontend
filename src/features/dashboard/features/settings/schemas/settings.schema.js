@@ -8,8 +8,20 @@ const price = z.number().int().nonnegative().safe();
 const month = z.number().int().min(0).max(216);
 const named = z.object({ id, name, enabled });
 const size = named
-  .extend({ min: month, max: month })
-  .refine((row) => row.max > row.min);
+  .extend({
+    name: name.max(50),
+    min: month,
+    max: month,
+    minHeight: z.number().int().min(1).max(300).nullish(),
+    maxHeight: z.number().int().min(1).max(300).nullish(),
+  })
+  .refine((row) => row.max > row.min)
+  .refine(
+    (row) =>
+      row.minHeight == null ||
+      row.maxHeight == null ||
+      row.minHeight <= row.maxHeight,
+  );
 const unique = (schema) =>
   z
     .array(schema)
@@ -21,17 +33,16 @@ const unique = (schema) =>
 export const settingsSchemas = {
   general: z.object({
     name,
-    email: z.union([z.literal(""), z.string().trim().email()]),
-    phone: z
-      .string()
-      .trim()
-      .regex(/^(?:|\+?[0-9 ()-]{6,20})$/),
+    email: z.string().trim().email(),
+    phone: z.string().trim().max(30),
     language: z.enum(["ar", "en"]),
   }),
-  marketplace: z.object({ approval: z.boolean() }),
+  marketplace: z.object({ approval: z.literal(true) }),
   points: pointsSchema,
   sizes: unique(size),
-  delivery: unique(named),
+  delivery: unique(
+    named.extend({ address: z.string().trim().min(1).max(500) }),
+  ),
   family: z.object({
     plans: unique(
       named.extend({ monthlyPrice: price, sizes: z.array(id).min(1) }),

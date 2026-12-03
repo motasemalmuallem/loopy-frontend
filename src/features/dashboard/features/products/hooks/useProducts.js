@@ -51,16 +51,19 @@ export function useProductMutation() {
   return useMutation({
     mutationFn: ({ type, payload }) =>
       type === "save" ? saveProduct(payload) : changeProduct(payload),
-    onSuccess: (product) =>
-      Promise.all(
+    onSettled: (product, _error, { payload }) => {
+      const id = product?.id ?? payload.id;
+      if (!id) return;
+      return Promise.all(
         [
           productKeys.lists,
-          productKeys.detail(accountId, product.id),
+          productKeys.detail(accountId, id),
           adminQueryKeys.report(),
           storefrontQueryKeys.products,
           rentalQueryKey,
         ].map((queryKey) => client.invalidateQueries({ queryKey })),
-      ),
+      );
+    },
   });
 }
 

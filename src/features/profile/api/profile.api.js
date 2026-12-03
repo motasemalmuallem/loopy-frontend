@@ -55,7 +55,7 @@ const transactionLabels = {
 };
 
 export async function getMyWallet(signal) {
-  const [{ balance }, { data }] = await Promise.all([
+  const [wallet, transactionsPage] = await Promise.all([
     getWallet(signal),
     listWalletTransactions(undefined, signal).catch((error) => {
       if (error.status === 404 || error.status === 501) return { data: [] };
@@ -63,21 +63,29 @@ export async function getMyWallet(signal) {
     }),
   ]);
 
-  const transactions = data
-    .filter(({ type }) => Object.hasOwn(transactionLabels, type))
-    .map((entry) => ({
+  const rows = transactionsPage.rows ?? transactionsPage.data;
+  const transactions = rows.map((entry) => {
+    const type = entry.kind ?? entry.type;
+    const amount = Number(entry.deltaPoints ?? entry.amount);
+    return {
       ...entry,
       type:
-        entry.type === "sale_receipt" || entry.type === "trade_in"
+        type === "sale_receipt" || type === "trade_in"
           ? "sell_reward"
-          : entry.type === "market_order"
+          : type === "market_order"
             ? "purchase"
-            : entry.type,
-      label: transactionLabels[entry.type],
-      direction: entry.direction ?? (entry.amount > 0 ? "credit" : "debit"),
-      amount: Math.abs(entry.amount),
+            : type,
+      label: Object.hasOwn(transactionLabels, type)
+        ? transactionLabels[type]
+        : "حركة نقاط",
+      direction: entry.direction ?? (amount > 0 ? "credit" : "debit"),
+      amount: Math.abs(amount),
       referenceId: entry.referenceId ?? entry.reference,
-    }));
+    };
+  });
 
-  return { balance, transactions };
+  return {
+    balance: Number(wallet.balancePoints ?? wallet.balance),
+    transactions,
+  };
 }

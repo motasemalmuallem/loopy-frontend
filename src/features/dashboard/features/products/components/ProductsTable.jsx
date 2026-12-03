@@ -1,4 +1,5 @@
-import { MoreHorizontal, Package } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
+import { ProductImage } from "./ProductImage";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import { RowActionButton } from "../../../ui/row-action-button";
 import { RecordListTable } from "../../../ui/record-list";
@@ -53,6 +54,9 @@ export default function ProductsTable({
   extraColumns = [],
   showPrice = true,
   showActionsLabel = false,
+  showProductId = true,
+  centerProductName = false,
+  adminImages = false,
   emptyMessage,
   label = t("listings"),
 }) {
@@ -63,7 +67,13 @@ export default function ProductsTable({
     <RecordListTable scrollLabel={label} aria-label={label}>
       <TableHeader>
         <TableRow>
-          <TableHead className="ps-3 text-start sm:ps-4">{t("name")}</TableHead>
+          <TableHead
+            className={
+              centerProductName ? "text-center" : "ps-3 text-start sm:ps-4"
+            }
+          >
+            {t("name")}
+          </TableHead>
           {columns.map(([key, style]) => (
             <TableHead key={key} className={style}>
               {t(key)}
@@ -93,21 +103,19 @@ export default function ProductsTable({
           );
           return (
             <TableRow key={product.id}>
-              <TableCell className="ps-3 sm:ps-4">
+              <TableCell
+                className={centerProductName ? undefined : "ps-3 sm:ps-4"}
+              >
                 <button
                   type="button"
-                  className="flex max-w-full items-center gap-2 text-start hover:text-primary focus-visible:outline-ring"
+                  className={`flex max-w-full items-center gap-2 hover:text-primary focus-visible:outline-ring ${centerProductName ? "mx-auto text-center" : "text-start"}`}
                   onClick={() => onAction("view", product)}
                 >
-                  {product.images?.[0] ? (
-                    <img
-                      src={product.images[0]}
-                      alt=""
-                      className="hidden size-10 shrink-0 rounded-md object-cover sm:block"
-                    />
-                  ) : (
-                    <Package className="hidden size-8 sm:block" aria-hidden />
-                  )}
+                  <ProductImage
+                    product={product}
+                    admin={adminImages}
+                    className="hidden size-10 shrink-0 rounded-md object-cover sm:block"
+                  />
                   <span className="min-w-0">
                     <span
                       className="block max-w-32 truncate font-medium sm:max-w-40 2xl:max-w-52"
@@ -115,9 +123,11 @@ export default function ProductsTable({
                     >
                       {name}
                     </span>
-                    <bdi className="block text-xs text-muted-foreground">
-                      {product.id}
-                    </bdi>
+                    {showProductId && (
+                      <bdi className="block text-xs text-muted-foreground">
+                        {product.id}
+                      </bdi>
+                    )}
                   </span>
                 </button>
               </TableCell>

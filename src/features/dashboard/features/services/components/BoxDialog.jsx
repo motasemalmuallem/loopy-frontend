@@ -1,5 +1,6 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useState } from "react";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
@@ -76,22 +77,41 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
   const [ageId, setAgeId] = useState(box?.ageId ?? "");
   const [height, setHeight] = useState(String(box?.height ?? ""));
   const [selected, setSelected] = useState(box?.productIds ?? []);
+  const [selectedVariants, setSelectedVariants] = useState({});
   const options = useBoxOptions();
   const ages = options.data?.ages ?? [];
+  const availableProducts = options.data?.products ?? [];
   const hasCurrentAge = box && ages.some((entry) => entry.id === box.ageId);
   const age = ages.find((entry) => entry.id === ageId);
-  const eligible = matchingBoxProducts(
-    options.data?.products ?? [],
-    age,
-    Number(height),
-  );
+  const eligible = matchingBoxProducts(availableProducts, age, Number(height));
+  const variantsByProduct = new Map();
+  for (const variant of eligible) {
+    const variants = variantsByProduct.get(variant.id) ?? [];
+    if (!variants.some(({ variantId }) => variantId === variant.variantId)) {
+      variants.push(variant);
+    }
+    variantsByProduct.set(variant.id, variants);
+  }
   const sameSize = box?.ageId === ageId && box.height === Number(height);
+  const currentProducts =
+    box?.products ??
+    box?.productIds.map(
+      (id) =>
+        availableProducts.find((product) => product.id === id) ?? {
+          id,
+          name: id,
+        },
+    ) ??
+    [];
+  const eligibleProducts = [...variantsByProduct.values()].map(
+    ([product]) => product,
+  );
   const products = sameSize
     ? [
-        ...box.products,
-        ...eligible.filter(({ id }) => !box.productIds.includes(id)),
+        ...currentProducts,
+        ...eligibleProducts.filter(({ id }) => !box.productIds.includes(id)),
       ]
-    : eligible;
+    : eligibleProducts;
   const selectedIds = selected.filter((id) =>
     products.some((product) => product.id === id),
   );
@@ -99,8 +119,28 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
     sameSize &&
     selectedIds.length === box.productIds.length &&
     box.productIds.every((id) => selectedIds.includes(id));
+  function variantFor(id) {
+    const variants = variantsByProduct.get(id) ?? [];
+    const choice = selectedVariants[id];
+    if (choice && variants.some(({ variantId }) => variantId === choice))
+      return choice;
+    const saved = sameSize
+      ? box.variantIds?.[box.productIds.indexOf(id)]
+      : undefined;
+    if (
+      saved &&
+      (keepsCurrentProducts ||
+        variants.some(({ variantId }) => variantId === saved))
+    )
+      return saved;
+    return variants.length === 1 ? variants[0].variantId : undefined;
+  }
+  const variantIds = isMockMode ? undefined : selectedIds.map(variantFor);
   const canSave =
     selectedIds.length >= 3 &&
+    (!variantIds ||
+      (variantIds.every(Boolean) &&
+        new Set(variantIds).size === selectedIds.length)) &&
     (keepsCurrentProducts ||
       selectedIds.every((id) => eligible.some((product) => product.id === id)));
 
@@ -109,7 +149,7 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
     if (mutation.isPending || !canSave) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     mutation.mutate(
-      { ...values, productIds: selectedIds },
+      { ...values, productIds: selectedIds, variantIds },
       { onSuccess: onSaved },
     );
   }
@@ -128,7 +168,7 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               defaultValue={box?.name}
               placeholder="مثال: صندوق الشتاء"
               required
-              maxLength={100}
+              maxLength={isMockMode ? 100 : 120}
             />
           </label>
           <label className="grid gap-1 text-label">
@@ -136,8 +176,14 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
             <Input
               name="price"
               defaultValue={box?.price}
-              type="number"
-              min="1"
+              type={isMockMode ? "number" : "text"}
+              min={isMockMode ? 1 : undefined}
+              inputMode="decimal"
+              pattern={
+                isMockMode
+                  ? undefined
+                  : "(?:0|[1-9][0-9]{0,29})(?:[.][0-9]{1,18})?"
+              }
               placeholder="مثال: ٥٠٠٠"
               required
             />
@@ -150,6 +196,7 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               type="number"
               min="1"
               max="99"
+              step={isMockMode ? 1 : "any"}
               placeholder="مثال: ١٠"
               required
             />
@@ -161,8 +208,10 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               defaultValue={box?.hours}
               type="number"
               min="1"
+              max="8760"
+              step={isMockMode ? 1 : "any"}
               placeholder="مثال: ٢٤"
-              required
+              required={!box || isMockMode}
             />
           </label>
           <label className="grid gap-1 text-label">
@@ -178,11 +227,13 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
             >
               <option value="">اختر الفئة العمرية</option>
               {box && !hasCurrentAge && (
-                <option value={box.ageId}>{box.age} شهر</option>
+                <option value={box.ageId}>
+                  {box.age == null ? "الفئة العمرية الحالية" : `${box.age} شهر`}
+                </option>
               )}
               {ages.map((entry) => (
                 <option key={entry.id} value={entry.id}>
-                  {entry.name} شهر
+                  {entry.name}
                 </option>
               ))}
             </select>
@@ -193,6 +244,8 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               name="height"
               type="number"
               min="1"
+              max="300"
+              step={isMockMode ? 1 : "any"}
               placeholder="مثال: ٩٠"
               required
               value={height}
@@ -218,7 +271,7 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
           <label className="grid min-w-0 gap-1 text-label">
             {box ? "استبدال الصورة (اختياري)" : "صورة الصندوق"}
             <span className="flex items-center gap-2">
-              {box && (
+              {box?.image && (
                 <img
                   src={box.image}
                   alt="الصورة الحالية"
@@ -227,10 +280,12 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               )}
               <Input
                 name="image"
-                type="file"
+                type={isMockMode ? "file" : "text"}
                 className="min-w-0"
                 accept="image/jpeg,image/png,image/webp,image/gif"
-                required={!box}
+                required={isMockMode && !box}
+                maxLength={isMockMode ? undefined : 500}
+                placeholder={isMockMode ? undefined : "رابط صورة (اختياري)"}
               />
             </span>
           </label>
@@ -248,42 +303,77 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               <p>ما في منتجات متاحة لهالعمر والمقاس.</p>
             ) : (
               products.map((product) => (
-                <label
+                <div
                   key={product.id}
                   className="flex items-center gap-2 text-label"
                 >
-                  <input
-                    type="checkbox"
-                    checked={selectedIds.includes(product.id)}
-                    disabled={
-                      selectedIds.length === 4 &&
-                      !selectedIds.includes(product.id)
-                    }
-                    onChange={(event) =>
-                      setSelected(
-                        event.target.checked
-                          ? [...selectedIds, product.id]
-                          : selectedIds.filter((id) => id !== product.id),
-                      )
-                    }
-                  />
-                  {product.name}
-                </label>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(product.id)}
+                      disabled={
+                        selectedIds.length === 4 &&
+                        !selectedIds.includes(product.id)
+                      }
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? [...selectedIds, product.id]
+                            : selectedIds.filter((id) => id !== product.id),
+                        )
+                      }
+                    />
+                    {product.name}
+                  </label>
+                  {!isMockMode &&
+                    selectedIds.includes(product.id) &&
+                    (variantsByProduct.get(product.id)?.length ?? 0) > 1 && (
+                      <select
+                        className="h-9 min-w-0 rounded-md border bg-background px-2"
+                        aria-label={`نسخة ${product.name}`}
+                        value={variantFor(product.id) ?? ""}
+                        onChange={(event) =>
+                          setSelectedVariants({
+                            ...selectedVariants,
+                            [product.id]: event.target.value,
+                          })
+                        }
+                      >
+                        <option value="" disabled>
+                          اختاري نسخة
+                        </option>
+                        {variantsByProduct
+                          .get(product.id)
+                          .map((variant, index) => (
+                            <option
+                              key={variant.variantId}
+                              value={variant.variantId}
+                            >
+                              {variant.label ??
+                                `نسخة ${index + 1} · ${variant.price} نقطة · متاح ${variant.availableStock}`}
+                            </option>
+                          ))}
+                      </select>
+                    )}
+                </div>
               ))
             )}
             <p className="text-sm text-muted-foreground">
               {selectedIds.length >= 3 && !canSave
-                ? "لتغيير القطع، اختر منتجات متاحة ومناسبة للعمر والمقاس."
+                ? "اختاري نسخة متوفّرة لكل منتج ومناسبة للعمر والمقاس."
                 : "اختر ٣ أو ٤ قطع."}
             </p>
           </fieldset>
         </fieldset>
-        {mutation.isError && (
-          <p role="alert" className="text-label text-error">
-            {mutation.error.message}
-          </p>
-        )}
       </div>
+      {mutation.isError && (
+        <p
+          role="alert"
+          className="mt-3 shrink-0 text-sm text-error wrap-anywhere"
+        >
+          {mutation.error.message}
+        </p>
+      )}
       <DialogFooter className="mt-3 shrink-0 border-t pt-4">
         <Button
           type="button"

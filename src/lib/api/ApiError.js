@@ -34,11 +34,18 @@ export async function toApiError(error) {
       payload = undefined;
     }
   }
-  const detail = payload?.error ?? payload;
+  const detail =
+    payload?.error ??
+    (typeof payload?.message === "object" ? payload.message : payload);
   const fields = detail?.fields;
-  const message = [detail?.message, payload?.detail, error?.message].find(
-    (value) => typeof value === "string" && value.trim(),
-  );
+  const message = [
+    detail?.message,
+    payload?.message,
+    payload?.detail,
+    error?.message,
+  ]
+    .flat()
+    .find((value) => typeof value === "string" && value.trim());
 
   return new ApiError({
     status,

@@ -1,10 +1,8 @@
 import { listMockOrders } from "../../orders/mocks/purchaseState.js";
-import {
-  listOrderProducts,
-} from "@/features/dashboard/features/orders/api/orders-api";
+import { listOrderProducts } from "@/features/dashboard/features/orders/api/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
 import { mockEnabled, requireAdmin } from "@/features/auth/store/demoSession";
-import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import apiClient from "@/lib/api/apiClient.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 /** @typedef {{id:string, title:string, reference:string, type:string, completed:boolean, timestamp:string, href?:string}} Task */
@@ -21,10 +19,13 @@ export function readIds(accountId) {
 
 export async function markRead({ accountId, ids }) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_NOTIFICATIONS_PATH", {
-      method: "patch",
-      data: { accountId, ids },
-    });
+    const uniqueIds = [...new Set(ids)];
+    for (let start = 0; start < uniqueIds.length; start += 100) {
+      await apiClient.post("/admin/notifications/read", {
+        ids: uniqueIds.slice(start, start + 100),
+      });
+    }
+    return;
   }
   requireAdmin();
   await mockRequest(() => undefined);
@@ -37,7 +38,8 @@ export async function markRead({ accountId, ids }) {
 /** @returns {Promise<Task[]>} */
 export async function listTasks() {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_TASKS_PATH");
+    const { data } = await apiClient.get("/admin/tasks");
+    return data;
   }
   requireAdmin();
   await mockRequest(() => undefined);
@@ -90,16 +92,16 @@ export async function listTasks() {
 
 export async function listNotifications(accountId) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_NOTIFICATIONS_PATH", {
-      params: { accountId },
-    });
+    const { data } = await apiClient.get("/admin/notifications");
+    return data;
   }
   const tasks = await listTasks();
   const read = new Set(readIds(accountId));
-  return tasks.map((task) => ({
+  const rows = tasks.map((task) => ({
     ...task,
     timestamp: task.timestamp || asOf,
     description: task.type + " · " + task.reference,
     read: read.has(task.id),
   }));
+  return { rows, unreadCount: rows.filter((row) => !row.read).length };
 }

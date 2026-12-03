@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 export const pointsSchema = z.object({
-  currency: z.enum(["SYP", "USD"]),
-  valuePerPoint: z
+  currency: z.literal("SYP"),
+  valuePerPoint: z.literal("1"),
+  minimumTopup: z
     .string()
     .trim()
     .transform((value) =>
@@ -12,9 +13,6 @@ export const pointsSchema = z.object({
         )
         .replaceAll("٫", "."),
     )
-    .refine(
-      (value) =>
-        /^(?:\d{1,9}(?:\.\d{1,6})?|\.\d{1,6})$/.test(value) &&
-        Number(value) > 0,
-    ),
+    .pipe(z.string().regex(/^(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/)),
+  shamCashQrUrl: z.string().trim().min(1).max(300).optional(),
 });

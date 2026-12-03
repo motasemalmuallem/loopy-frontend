@@ -22,6 +22,9 @@ const withRanges = (schema) =>
     });
 
 export const productSchema = withRanges(productFields);
+export const createAdminProductSchema = withRanges(
+  productFields.extend({ sizeId: z.uuid() }),
+);
 export const saleRequestProductSchema = withRanges(
   productFields.omit({ price: true, publicationStatus: true }),
 );

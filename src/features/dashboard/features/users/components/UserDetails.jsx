@@ -1,6 +1,5 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
-import { useState } from "react";
-import { Eye, Package, ShoppingBag, Store, UserRound } from "lucide-react";
+import { Package, ShoppingBag, Store, UserRound } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Badge } from "../../../../../shared/components/ui/badge";
@@ -10,29 +9,23 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "../../../../../shared/components/ui/dialog";
-import { RowActionButton } from "../../../ui/row-action-button";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { useUser } from "../hooks/useUsers.js";
 
-export function UserDetails({ row }) {
-  const [open, setOpen] = useState(false);
+export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
   const query = useUser(row.id, open);
   const { fields, userProfile } = query.data ?? row;
   const admin = fields["الدور"] === "مسؤول";
   const worker = fields["الدور"] === "عامل توصيل";
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <RowActionButton
-          icon={Eye}
-          label="عرض"
-          aria-label={`عرض تفاصيل ${row.id}`}
-        />
-      </DialogTrigger>
-      <DialogContent dir={getDashboardDirection()} className="max-w-2xl">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        dir={getDashboardDirection()}
+        className="max-w-2xl"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
         <DialogHeader className="flex items-center gap-3 space-y-0 border-b pb-4">
           <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
             <UserRound className="size-5" aria-hidden="true" />

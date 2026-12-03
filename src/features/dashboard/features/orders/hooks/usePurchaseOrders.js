@@ -10,6 +10,10 @@ import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import { rentalQueryKey } from "@/features/rental/api/rental-api.js";
 import { productKeys } from "../../products/api/products.keys.js";
+import { listUsers } from "../../users/api/users.js";
+import { listPickupLocations } from "../../subscriptions/api/subscriptions.api.js";
+import { subscriptionQueryKeys } from "../../subscriptions/hooks/subscription-query-keys.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import {
   createOrder,
   deleteOrder,
@@ -24,6 +28,30 @@ function useOrderAccount() {
   const userId = useAuthStore((state) => state.user?.id);
   const demoId = useSession((state) => state.account?.id);
   return userId ?? demoId;
+}
+
+export function useOrderCustomers(search) {
+  const accountId = useOrderAccount();
+  const q = search.trim();
+  return useQuery({
+    queryKey: [...keys.options, "customers", accountId, q],
+    queryFn: ({ signal }) =>
+      listUsers({ q, role: "user", page: 1, size: 20 }, signal),
+    enabled: !isMockMode && Boolean(accountId) && q.length >= 2,
+    select: ({ rows }) =>
+      rows.filter(
+        ({ role, status }) =>
+          role === "user" && status?.toUpperCase() === "ACTIVE",
+      ),
+  });
+}
+
+export function useOrderPickupLocations() {
+  return useQuery({
+    queryKey: subscriptionQueryKeys.pickupLocations,
+    queryFn: ({ signal }) => listPickupLocations({ signal }),
+    enabled: !isMockMode,
+  });
 }
 
 export function usePurchaseOrders(filters) {

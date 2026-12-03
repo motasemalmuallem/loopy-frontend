@@ -10,6 +10,7 @@ import {
   SheetTitle,
 } from "../../../../../shared/components/ui/sheet";
 import { ProductBadge } from "./ProductsTable";
+import { ProductImage } from "./ProductImage";
 import {
   productDate,
   productTimestamp,
@@ -49,6 +50,7 @@ export function ProductDetails({
   onClose,
   renderStatus,
   showPrice = true,
+  adminImages = false,
   children,
   description = t("details"),
 }) {
@@ -77,10 +79,15 @@ export function ProductDetails({
         </SheetHeader>
         <div className="grid gap-5 px-4 pb-6">
           <div className="grid grid-cols-2 gap-2">
-            {product.images?.map((src, index) => (
-              <img
+            {(product.images?.length
+              ? product.images
+              : (product.imageDetails ?? [])
+            ).map((_, index) => (
+              <ProductImage
                 key={index}
-                src={src}
+                product={product}
+                index={index}
+                admin={adminImages}
                 alt={product.name + " " + (index + 1)}
                 className="aspect-square w-full rounded-surface bg-muted object-contain"
               />

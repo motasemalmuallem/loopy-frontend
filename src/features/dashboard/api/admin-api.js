@@ -14,6 +14,7 @@ import {
   deliverBox,
 } from "@/features/dashboard/features/subscriptions/utils/fulfillment";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import apiClient from "@/lib/api/apiClient.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 
 export const asOf = db.adminDashboard.asOf;
@@ -347,9 +348,44 @@ function periodOrders(days) {
 }
 export async function report(days = 30) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_REPORT_PATH", {
+    const { data } = await apiClient.get("/admin/overview", {
       params: { days },
     });
+    const serviceLabels = {
+      rentals: "الإيجارات",
+      subscriptions: "الاشتراكات",
+      bundles: "الصناديق",
+    };
+    return {
+      ...data,
+      recent: data.recent.map((order) => ({
+        id: order.id,
+        fields: {
+          العميل: order.customer,
+          الكمية: number(order.quantity),
+          التاريخ: date(order.createdAt),
+          المجموع: order.totalPoints + " نقطة",
+          الحالة: status(order.status.toLowerCase()),
+        },
+        link: "/admin/orders?" + new URLSearchParams({ q: order.id }),
+      })),
+      tasks: data.tasks
+        .filter((task) => !task.completed)
+        .map((task) => ({
+          id: task.id,
+          reference: task.reference,
+          link: task.href,
+          fields: { المهمة: task.title, الحالة: "معلّقة" },
+        })),
+      conditions: data.conditions.map(([condition, count]) => [
+        labels[condition.toLowerCase()] ?? condition,
+        count,
+      ]),
+      services: data.services.map(({ type, count }) => [
+        serviceLabels[type],
+        count,
+      ]),
+    };
   }
   requireAdmin();
   await mockRequest(() => undefined);

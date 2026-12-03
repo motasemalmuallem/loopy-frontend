@@ -15,7 +15,7 @@ export const saleListingStatus = z.enum([
   "rejected",
 ]);
 
-export function createOrderSchema(products, lineSnapshots = []) {
+export function createOrderSchema(products, lineSnapshots = [], live = false) {
   const productById = new Map(products.map((product) => [product.id, product]));
   const snapshotById = new Map(
     lineSnapshots.map((item) => [item.productId, item]),
@@ -23,25 +23,32 @@ export function createOrderSchema(products, lineSnapshots = []) {
 
   return z
     .object({
-      customer: z.object({
-        name: z
-          .string()
-          .trim()
-          .min(1, "أدخل اسم العميل.")
-          .max(100, "يجب ألا يتجاوز اسم العميل 100 حرف."),
-        phone: z
-          .string()
-          .trim()
-          .min(1, "أدخل رقم هاتف العميل.")
-          .max(32, "رقم الهاتف طويل جداً.")
-          .regex(/^(?:$|\+?[0-9\s()-]+)$/, "أدخل رقم هاتف صحيحاً.")
-          .refine((phone) => {
-            if (!phone) return true;
-            const digits = phone.replace(/\D/g, "").length;
-            return digits >= 7 && digits <= 15;
-          }, "أدخل رقم هاتف صحيحاً يتضمن 7 إلى 15 رقماً."),
-      }),
-      status: orderStatus,
+      ...(live
+        ? {
+            userId: z.uuid({ error: "اختر عميلاً مسجّلاً ونشطاً." }),
+            pickupLocationId: z.uuid({ error: "اختر نقطة استلام مفعّلة." }),
+          }
+        : {
+            customer: z.object({
+              name: z
+                .string()
+                .trim()
+                .min(1, "أدخل اسم العميل.")
+                .max(100, "يجب ألا يتجاوز اسم العميل 100 حرف."),
+              phone: z
+                .string()
+                .trim()
+                .min(1, "أدخل رقم هاتف العميل.")
+                .max(32, "رقم الهاتف طويل جداً.")
+                .regex(/^(?:$|\+?[0-9\s()-]+)$/, "أدخل رقم هاتف صحيحاً.")
+                .refine((phone) => {
+                  if (!phone) return true;
+                  const digits = phone.replace(/\D/g, "").length;
+                  return digits >= 7 && digits <= 15;
+                }, "أدخل رقم هاتف صحيحاً يتضمن 7 إلى 15 رقماً."),
+            }),
+          }),
+      status: live ? z.literal("confirmed") : orderStatus,
       items: z
         .array(
           z.object({
@@ -49,13 +56,18 @@ export function createOrderSchema(products, lineSnapshots = []) {
             quantity: z.coerce
               .number()
               .int("يجب أن تكون الكمية عدداً صحيحاً.")
-              .min(1, "يجب أن تكون الكمية واحداً على الأقل."),
+              .min(1, "يجب أن تكون الكمية واحداً على الأقل.")
+              .max(live ? 1000 : Number.MAX_SAFE_INTEGER),
           }),
         )
-        .min(1, "أضف منتجاً واحداً على الأقل."),
+        .min(1, "أضف منتجاً واحداً على الأقل.")
+        .max(live ? 100 : Number.MAX_SAFE_INTEGER),
       pointsSpent: z.coerce
         .number()
-        .int("يجب أن يكون المجموع عدداً صحيحاً.")
+        .refine(
+          (value) => live || Number.isInteger(value),
+          "يجب أن يكون المجموع عدداً صحيحاً.",
+        )
         .nonnegative("لا يمكن أن يكون المجموع سالباً."),
     })
     .superRefine((order, context) => {
