@@ -1,18 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { mockEnabled } from "@/features/auth/store/demoSession.js";
 import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
-import {
-  getInitialSubscriptions,
-  listSubscriptions,
-} from "../api/subscriptions.api.js";
+import { listSubscriptions } from "../api/subscriptions.api.js";
 
 export function useSubscriptions() {
-  const query = useQuery({
+  return useQuery({
     queryKey: adminQueryKeys.subscriptions,
-    queryFn: listSubscriptions,
-    initialData: getInitialSubscriptions,
-    initialDataUpdatedAt: mockEnabled ? 0 : undefined,
+    queryFn: ({ signal }) => listSubscriptions({ signal }),
     staleTime: 30_000,
   });
-  return query.isError ? { ...query, data: undefined } : query;
 }

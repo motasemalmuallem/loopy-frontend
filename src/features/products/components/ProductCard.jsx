@@ -6,6 +6,7 @@ import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 
 export function ProductCard({
   product,
@@ -122,9 +123,15 @@ export function ProductCard({
               <AddToCartButton product={catalogProduct} />
               <AddRentalToCart product={catalogProduct} />
             </div>
+          ) : isPending ? (
+            <LoadingIndicator
+              compact
+              className="mt-3"
+              label="جارٍ التحقق من التوفر…"
+            />
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
-              {isPending ? "جارٍ التحقق من التوفر…" : "القطعة غير متوفّرة حالياً."}
+              القطعة غير متوفّرة حالياً.
             </p>
           ))}
       </div>

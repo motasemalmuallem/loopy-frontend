@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import AuthFrame from "../components/AuthFrame.jsx";
 import { PasswordField } from "../components/AuthFields.jsx";
+import { OtpFields } from "../components/OtpFields.jsx";
 import {
   getAuthError,
   resetPasswordSchema,
@@ -21,11 +23,14 @@ export default function ResetPasswordPage() {
   const {
     register,
     handleSubmit,
+    control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(resetPasswordSchema),
     defaultValues: { code: "", password: "", confirmPassword: "" },
   });
+  const code = useWatch({ control, name: "code" });
 
   async function submit({ code, password }) {
     setFormError("");
@@ -47,7 +52,7 @@ export default function ResetPasswordPage() {
   return (
     <AuthFrame
       title="إعادة تعيين كلمة المرور"
-      intro="اختر كلمة مرور جديدة لحساب لوبي."
+      intro="أدخل رمز التحقق الذي وصلك واختر كلمة مرور جديدة."
     >
       {formError && (
         <p className="auth-alert auth-alert-error" role="alert">
@@ -55,25 +60,25 @@ export default function ResetPasswordPage() {
         </p>
       )}
       {challenge?.challengeId ? (
-        <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
+        <form
+          className="auth-form auth-reset-form"
+          onSubmit={handleSubmit(submit)}
+          noValidate
+        >
           {challenge.demoCode && (
-            <p>
+            <p className="auth-alert auth-alert-success" role="status">
               رمز المحاكاة <bdi>{challenge.demoCode}</bdi>
             </p>
           )}
-          <label className="grid gap-1">
-            رمز التحقق
-            <input
-              dir="ltr"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              aria-invalid={Boolean(errors.code)}
-              className="rounded-surface border border-border bg-background px-3 py-2"
-              {...register("code")}
-            />
-            {errors.code && <span role="alert">{errors.code.message}</span>}
-          </label>
+          <OtpFields
+            code={code}
+            disabled={isSubmitting}
+            error={errors.code?.message}
+            onChange={(value) => {
+              setValue("code", value, { shouldValidate: Boolean(errors.code) });
+              setFormError("");
+            }}
+          />
           {["password", "confirmPassword"].map((name) => (
             <PasswordField
               key={name}
@@ -81,7 +86,7 @@ export default function ResetPasswordPage() {
               label={
                 name === "password"
                   ? "كلمة المرور الجديدة"
-                  : "تأكيد كلمة المرور"
+                  : "تأكيد كلمة المرور الجديدة"
               }
               autoComplete="new-password"
               register={register}
@@ -97,7 +102,17 @@ export default function ResetPasswordPage() {
             />
           ))}
           <button type="submit" className="auth-submit" disabled={isSubmitting}>
-            {isSubmitting ? "جارٍ الحفظ…" : "حفظ كلمة المرور"}
+            {isSubmitting ? (
+              <>
+                <LoaderCircle aria-hidden="true" className="auth-spinner" />
+                جارٍ الحفظ…
+              </>
+            ) : (
+              <>
+                حفظ كلمة المرور
+                <ArrowLeft aria-hidden="true" size={18} />
+              </>
+            )}
           </button>
         </form>
       ) : (
@@ -105,9 +120,17 @@ export default function ResetPasswordPage() {
           اطلب رمز إعادة التعيين أولاً.
         </p>
       )}
+      <div className="auth-divider">
+        <span>أو</span>
+      </div>
       <p className="auth-switch-link">
-        <Link to={paths.forgotPassword} state={{ from: location.state?.from }}>
+        <Link
+          className="auth-back-link"
+          to={paths.forgotPassword}
+          state={{ from: location.state?.from }}
+        >
           طلب رمز جديد
+          <ArrowLeft aria-hidden="true" size={15} />
         </Link>
       </p>
     </AuthFrame>

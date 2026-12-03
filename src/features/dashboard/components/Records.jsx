@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { useState } from "react";
@@ -28,7 +29,6 @@ import {
   TableBody,
   TableCell,
 } from "../../../shared/components/ui/table";
-import { Skeleton } from "../../../shared/components/ui/skeleton";
 import { EmptyState } from "../../../shared/components/ui/empty-state";
 import {
   Tabs,
@@ -73,12 +73,7 @@ export function QueryState({ query }) {
         action={<Button onClick={() => query.refetch()}>إعادة المحاولة</Button>}
       />
     );
-  return (
-    <div role="status" className="space-y-2">
-      جارٍ التحميل…
-      <Skeleton className="h-20" />
-    </div>
-  );
+  return <LoadingIndicator label="جارٍ التحميل…" />;
 }
 function RecordDetail({ row, tab, compact }) {
   const [value, setValue] = useState(""),
@@ -470,7 +465,10 @@ export function Records({ section }) {
         {query.data?.userSummary && (
           <UsersSummary summary={query.data.userSummary} />
         )}
-        <DashboardSectionHeading title="قائمة المستخدمين" description="ابحث عن حساب أو راجع نشاطه في السوق." />
+        <DashboardSectionHeading
+          title="قائمة المستخدمين"
+          description="ابحث عن حساب أو راجع نشاطه في السوق."
+        />
         {results}
       </DashboardPanel>
     );

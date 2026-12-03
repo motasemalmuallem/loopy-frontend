@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession.js";
@@ -10,7 +11,7 @@ export default function GuestAccess() {
   const legacyRole = useSession((state) => state.account?.role);
   const location = useLocation();
 
-  if (restoring) return <p role="status">جارٍ التحقق من جلستك…</p>;
+  if (restoring) return <LoadingIndicator label="جارٍ التحقق من جلستك…" />;
   if (token || legacyRole) {
     return (
       <Navigate

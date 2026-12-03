@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useState } from "react";
 import { Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
@@ -238,7 +239,7 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
               المنتجات ({selectedIds.length}/٤)
             </legend>
             {options.isPending && !products.length ? (
-              <p role="status">جارٍ تحميل المنتجات…</p>
+              <LoadingIndicator label="جارٍ تحميل المنتجات…" />
             ) : options.isError && !products.length ? (
               <p role="alert">{options.error.message}</p>
             ) : !age && !products.length ? (

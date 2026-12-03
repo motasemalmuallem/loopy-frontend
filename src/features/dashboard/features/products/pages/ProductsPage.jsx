@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useCallback, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -19,7 +20,6 @@ import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metr
 import { RecordListPanel, RecordListFooter } from "../../../ui/record-list";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { TablePagination } from "../../../ui/table-pagination";
-import { Skeleton } from "../../../../../shared/components/ui/skeleton";
 import ProductFilters from "../components/ProductFilters";
 import ProductForm from "../components/ProductForm";
 import { ProductCommand, ProductDetails } from "../components/ProductDialogs";
@@ -158,7 +158,10 @@ export default function ProductsPage() {
           }))}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <DashboardSectionHeading title={t("listings")} description="راجع حالة المنتجات وأسعارها وتوفّرها." />
+          <DashboardSectionHeading
+            title={t("listings")}
+            description="راجع حالة المنتجات وأسعارها وتوفّرها."
+          />
           <Button
             icon={Download}
             variant="outline"
@@ -190,17 +193,7 @@ export default function ProductsPage() {
               }
             />
           )}
-          {query.isPending && (
-            <div
-              role="status"
-              aria-label={t("loading")}
-              className="grid gap-2 p-4"
-            >
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          )}
+          {query.isPending && <LoadingIndicator label={t("loading")} />}
           {data && (
             <>
               {data.rows.length ? (

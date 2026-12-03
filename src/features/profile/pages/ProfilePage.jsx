@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   ArrowDownLeft,
@@ -7,14 +8,17 @@ import {
   CircleHelp,
   Clock3,
   Heart,
-  LoaderCircle,
+  IdCard,
+  Languages,
   Mail,
   MapPin,
   Menu,
   Package,
+  Palette,
   Phone,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Shirt,
   Store,
   UserRound,
@@ -60,6 +64,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { ProfileOrderCard } from "../components/ProfileOrderCard.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
+import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
 
 const MotionLink = motion.create(Link);
 
@@ -67,8 +72,15 @@ const navigation = [
   { id: "orders", label: "طلباتي", icon: Package },
   { id: "favorites", label: "القطع المفضلة", icon: Heart },
   { id: "wallet", label: "حركة النقاط", icon: Wallet },
+  {
+    id: "subscriptions",
+    label: "اشتراكاتي وصناديق الاشتراك",
+    icon: RefreshCw,
+  },
   { id: "information", label: "معلوماتي", icon: UserRound },
 ];
+
+const localeLabels = { ar: "العربية", en: "الإنجليزية" };
 
 const accountDateFormat = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
@@ -169,28 +181,10 @@ function QueryError({ query, message }) {
 }
 
 function LoadingState() {
-  return (
-    <div
-      className="flex items-center justify-center gap-3 py-12 text-muted-foreground"
-      role="status"
-    >
-      <LoaderCircle
-        aria-hidden="true"
-        className="size-5 motion-safe:animate-spin"
-      />
-      جارٍ تحميل البيانات...
-    </div>
-  );
+  return <LoadingIndicator label="جارٍ تحميل البيانات..." />;
 }
 
-function ProfileSection({
-  active,
-  user,
-  data,
-  favoriteIds,
-  onFavorite,
-  canEditAccount,
-}) {
+function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
   const {
     data: catalog = [],
     isPending: catalogPending,
@@ -564,51 +558,72 @@ function ProfileSection({
     );
   }
 
+  if (active === "subscriptions") {
+    return <ProfileSubscriptions userId={user?.id} />;
+  }
+
   const sellerProfile = user?.sellerProfile ?? user?.seller_profile;
   const sellerStatus =
     user?.isSeller ?? user?.is_seller ?? sellerProfile ?? null;
+  const createdAt = formatDate(user?.createdAt ?? user?.created_at);
   const accountDetails = [
+    {
+      label: "الاسم الكامل",
+      icon: UserRound,
+      value: user?.fullName ?? user?.name,
+    },
     { label: "البريد الإلكتروني", icon: Mail, value: user?.email },
     { label: "رقم الهاتف", icon: Phone, value: user?.phone },
     { label: "المدينة", icon: MapPin, value: user?.city },
     {
-      label: "تاريخ إنشاء الحساب",
-      icon: CalendarDays,
-      value: formatDate(user?.createdAt ?? user?.created_at),
+      label: "الدور",
+      icon: ShieldCheck,
+      value: user?.role && getRoleLabel(user.role),
     },
     {
-      label: "حساب بائع",
-      icon: Store,
-      value: sellerStatus == null ? "غير متوفر" : sellerStatus ? "نعم" : "لا",
+      label: "اللغة المفضلة",
+      icon: Languages,
+      value: localeLabels[user?.locale] ?? user?.locale,
     },
   ];
+  if (createdAt) {
+    accountDetails.push({
+      label: "تاريخ إنشاء الحساب",
+      icon: CalendarDays,
+      value: createdAt,
+    });
+  }
+  if (sellerStatus != null) {
+    accountDetails.push({
+      label: "حساب بائع",
+      icon: Store,
+      value: sellerStatus ? "نعم" : "لا",
+    });
+  }
   return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {accountDetails.map(({ label, icon: Icon, value }) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.992 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="flex min-w-0 items-start gap-3 rounded-2xl border border-primary/10 bg-background/80 p-4 transition-colors hover:border-primary/20"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {accountDetails.map(({ label, icon: Icon, value }) => (
+        <motion.div
+          key={label}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.992 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="relative min-w-0 rounded-2xl border border-primary/10 bg-background/80 p-4 ps-16 transition-colors hover:border-primary/20"
+        >
+          <dt className="text-xs text-muted-foreground">
+            <span className="absolute start-4 top-4 grid size-9 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
               <Icon aria-hidden="true" className="size-4" />
             </span>
-            <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="mt-1 text-sm font-semibold wrap-anywhere">
-                <bdi>{displayValue(value)}</bdi>
-              </dd>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-      {canEditAccount && user && <AccountSettings key={user.id} user={user} />}
-    </div>
+            {label}
+          </dt>
+          <dd className="mt-1 text-sm font-semibold wrap-anywhere">
+            <bdi>{displayValue(value)}</bdi>
+          </dd>
+        </motion.div>
+      ))}
+    </dl>
   );
 }
 
@@ -719,15 +734,8 @@ function ProfileContent({ demoAccount }) {
     return (
       <>
         <Navbar />
-        <main
-          className="flex items-center justify-center gap-3 p-8 text-muted-foreground"
-          role="status"
-        >
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-5 motion-safe:animate-spin"
-          />
-          <span>جارٍ تحميل حسابك...</span>
+        <main>
+          <LoadingIndicator className="min-h-48" label="جارٍ تحميل حسابك..." />
         </main>
       </>
     );
@@ -834,11 +842,12 @@ function ProfileContent({ demoAccount }) {
                       <Wallet aria-hidden="true" className="size-5 shrink-0" />
                       رصيد نقاطي
                     </h2>
-                    <p className="mt-2 text-3xl font-extrabold tabular-nums text-foreground sm:text-4xl">
+                    <div className="mt-2 text-3xl font-extrabold tabular-nums text-foreground sm:text-4xl">
                       {data.wallet.isPending ? (
-                        <span
-                          className="inline-block h-9 w-28 animate-pulse rounded-lg bg-primary/10"
-                          aria-label="جارٍ تحميل الرصيد"
+                        <LoadingIndicator
+                          compact
+                          className="items-start"
+                          label="جارٍ تحميل الرصيد"
                         />
                       ) : balance == null ? (
                         "—"
@@ -848,7 +857,7 @@ function ProfileContent({ demoAccount }) {
                           <span className="text-base font-semibold">نقطة</span>
                         </>
                       )}
-                    </p>
+                    </div>
                     <p className="mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
                       استخدمي نقاطك لشراء القطع واستمتعي بتجربة Loopie الدائرية.
                     </p>
@@ -904,12 +913,15 @@ function ProfileContent({ demoAccount }) {
                   <h2 id="profile-section-title" className="text-heading-sm">
                     {activeSection?.label}
                   </h2>
+                  {active === "information" &&
+                    accessToken &&
+                    !demoAccount &&
+                    user && <AccountSettings key={user.id} user={user} />}
                 </header>
                 <ProfileSection
                   active={active}
                   user={user}
                   data={data}
-                  canEditAccount={Boolean(accessToken) && !demoAccount}
                   favoriteIds={favoriteIds}
                   onFavorite={toggleFavorite}
                 />

@@ -19,8 +19,3 @@ export function useBoxOfferQuery() {
   }, [query.error, query.isError]);
   return query;
 }
-
-export function useBoxOffer() {
-  const query = useBoxOfferQuery();
-  return query.isError ? null : query.data;
-}

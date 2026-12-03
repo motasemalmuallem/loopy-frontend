@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Suspense, useState } from "react";
 import { Outlet, useLocation } from "react-router";
 import { motion, useReducedMotion } from "motion/react";
@@ -49,16 +50,17 @@ export default function DashboardLayout({ worker = false }) {
         <div id="dashboard-main" tabIndex={-1}>
           <Suspense
             fallback={
-              <p role="status" className="p-4">
-                جارٍ تحميل القسم…
-              </p>
+              <LoadingIndicator label="جارٍ تحميل القسم…" className="p-4" />
             }
           >
             <motion.div
               key={sectionPath}
               initial={reducedMotion ? false : { opacity: 0.8, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: reducedMotion ? 0 : 0.32, ease: "easeOut" }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.32,
+                ease: "easeOut",
+              }}
               className="min-w-0"
             >
               <Outlet />

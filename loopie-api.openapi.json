@@ -251,18 +251,18 @@
         "responses": {
           "201": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResult"
+                }
+              }
+            },
             "headers": {
               "X-Request-Id": {
                 "description": "Request correlation ID.",
                 "schema": {
                   "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AccountProfile"
                 }
               }
             }
@@ -306,18 +306,18 @@
         "responses": {
           "200": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            },
             "headers": {
               "X-Request-Id": {
                 "description": "Request correlation ID.",
                 "schema": {
                   "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OtpChallenge"
                 }
               }
             }
@@ -361,18 +361,18 @@
         "responses": {
           "200": {
             "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResult"
+                }
+              }
+            },
             "headers": {
               "X-Request-Id": {
                 "description": "Request correlation ID.",
                 "schema": {
                   "type": "string"
-                }
-              }
-            },
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OtpChallenge"
                 }
               }
             }
@@ -13014,7 +13014,7 @@
   "info": {
     "title": "Loobies Backend API",
     "description": "Money and points are exact decimal strings. One Syrian pound equals one point. Orders are picked up at Loobies. Rental durations are measured in months from physical pickup. Authentication uses the /api/v1 prefix. Other domains use the paths shown in this specification.",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "contact": {}
   },
   "tags": [],
@@ -13024,7 +13024,7 @@
       "description": "Same host as Swagger UI"
     },
     {
-      "url": "http://localhost:3000",
+      "url": "https://loobie.abdkrj.site",
       "description": "Default local backend; replace with the deployed backend URL"
     }
   ],
@@ -16980,6 +16980,70 @@
           "retryAfterSeconds",
           "requiresOtp",
           "channel"
+        ]
+      },
+      "RegistrationResult": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AccountProfile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "verification": {
+                "type": "object",
+                "properties": {
+                  "challengeId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "retryAfterSeconds": {
+                    "type": "integer"
+                  },
+                  "requiresOtp": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
+                  "channel": {
+                    "type": "string",
+                    "enum": [
+                      "email",
+                      "whatsapp"
+                    ]
+                  }
+                },
+                "required": [
+                  "challengeId",
+                  "expiresAt",
+                  "retryAfterSeconds",
+                  "requiresOtp",
+                  "channel"
+                ],
+                "nullable": true,
+                "description": "Initial contact verification. If delivery is unavailable, retry using password login after the OTP cooldown."
+              }
+            },
+            "required": [
+              "verification"
+            ]
+          }
+        ]
+      },
+      "LoginResult": {
+        "description": "Returns session tokens for a verified contact, or a one-time registration verification challenge for an unverified contact.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/SessionTokens"
+          },
+          {
+            "$ref": "#/components/schemas/OtpChallenge"
+          }
         ]
       },
       "AccountActionChallenge": {

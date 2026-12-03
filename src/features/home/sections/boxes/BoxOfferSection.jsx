@@ -1,12 +1,17 @@
 import { SectionContainer } from "@/shared/components/SectionContainer";
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { BackgroundDecor } from "./components/BackgroundDecor";
 import { BoxOfferCard } from "./components/BoxOfferCard";
 import { BoxOfferPhoto } from "./components/BoxOfferPhoto";
-import { useBoxOffer } from "./hooks/useBoxOffer";
+import { useBoxOfferQuery } from "./hooks/useBoxOffer";
 
 export function BoxOfferSection({ offer }) {
-  const mockOffer = useBoxOffer();
-  const currentOffer = offer === undefined ? mockOffer : offer;
+  const query = useBoxOfferQuery();
+  const currentOffer =
+    offer === undefined && !query.isError ? query.data : offer;
+  if (offer === undefined && query.isPending) {
+    return <LoadingIndicator label="جارٍ تحميل عرض الصندوق…" />;
+  }
   if (!currentOffer?.title) return null;
 
   return (

@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
 import { ChevronLeft, Heart, Home, LayoutGrid, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
@@ -63,9 +64,10 @@ export default function FavoritesPage() {
           className="space-y-4 py-6 sm:space-y-5 sm:py-8"
         >
           {ids.length > 0 && isPending ? (
-            <p role="status" className="rounded-2xl bg-loopie-soft-blue p-5">
-              جارٍ تحميل القطع المحفوظة…
-            </p>
+            <LoadingIndicator
+              label="جارٍ تحميل القطع المحفوظة…"
+              className="rounded-2xl bg-loopie-soft-blue p-5"
+            />
           ) : ids.length > 0 && isError && !products.length ? (
             <div
               role="alert"

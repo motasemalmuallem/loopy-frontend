@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -64,7 +65,8 @@ export default function DeliveryPage() {
   const legacyAccount = useSession((state) => state.account);
   const account = useAuthStore((state) => state.user) ?? legacyAccount;
   const token = useAuthStore((state) => state.accessToken);
-  const available = (isMockMode || !token) && account?.role === "delivery_worker";
+  const available =
+    (isMockMode || !token) && account?.role === "delivery_worker";
   const client = useQueryClient();
   const [status, setStatus] = useState("");
   const [method, setMethod] = useState("");
@@ -119,7 +121,7 @@ export default function DeliveryPage() {
         {!available ? (
           <EmptyState title="خدمة مهام التوصيل غير متاحة لهذا الحساب حالياً" />
         ) : query.isPending ? (
-          <p role="status">جارٍ تحميل المهام…</p>
+          <LoadingIndicator label="جارٍ تحميل المهام…" />
         ) : query.isError ? (
           <EmptyState
             role="alert"
