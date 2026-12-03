@@ -7,7 +7,6 @@ import { useSignOut } from "@/features/auth/hooks/useAuthMutations.js";
 import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js";
 import { logout, useSession } from "@/features/auth/store/demoSession";
 import { paths } from "@/app/router/paths.js";
-import { clearLocalSession } from "@/features/auth/api/authApi.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 
 export default function SignOutButton({
@@ -32,10 +31,9 @@ export default function SignOutButton({
     }
     setIsSigningOut(true);
     queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
-    const signOutRequest = signOut(clearLocalSession());
-    navigate(paths.signIn, { replace: true });
     try {
-      const error = await signOutRequest;
+      const error = await signOut();
+      navigate(paths.signIn, { replace: true });
       if (error) {
         toast.warning("تم تسجيل خروجك، لكن تعذر تأكيد العملية من الخادم.");
         return;

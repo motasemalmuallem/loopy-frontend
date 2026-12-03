@@ -17,7 +17,7 @@ import {
 } from "../api/boxes.js";
 import { boxKeys } from "../api/boxes.keys.js";
 
-export function useBoxes() {
+export function useBoxes({ enabled = true } = {}) {
   const [params] = useSearchParams();
   const userId = useAuthStore((state) => state.user?.id);
   const demoId = useSession((state) => state.account?.id);
@@ -30,6 +30,7 @@ export function useBoxes() {
     size: getTablePageSize(params.get("size")),
   };
   return useQuery({
+    enabled,
     queryKey: boxKeys.list(accountId, filters),
     queryFn: ({ signal }) => listBoxes(filters, signal),
     placeholderData: (previous, previousQuery) =>

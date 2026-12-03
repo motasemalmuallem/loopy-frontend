@@ -29,7 +29,7 @@
   --color-border-subtle: var(--dashboard-border-subtle, var(--border-subtle));
   --color-input: var(--dashboard-input, var(--border));
   --color-ring: var(--dashboard-ring, var(--ring));
-  --color-sidebar: var(--dashboard-card, var(--background));
+  --color-sidebar: var(--dashboard-navigation, var(--dashboard-card, var(--background)));
   --color-sidebar-foreground: var(--dashboard-foreground, var(--foreground));
   --color-sidebar-accent: var(--sidebar-accent, var(--muted));
   --color-sidebar-accent-foreground: var(--dashboard-foreground, var(--foreground));
@@ -85,6 +85,76 @@ html:has(.loopy-dashboard) [data-sonner-toast] {
   border-radius: 1rem;
   box-shadow: var(--shadow-surface);
   font-family: var(--font-sans);
+}
+
+html:has(.loopy-dashboard[data-admin-theme="light"]) {
+  --dashboard-navigation: color-mix(
+    in srgb,
+    var(--primary-foreground) 75%,
+    var(--color-loopie-cream)
+  );
+}
+
+.loopy-dashboard[data-admin-theme="light"]
+  #dashboard-main:has([data-dashboard-panel]) {
+  --dashboard-background: color-mix(
+    in srgb,
+    var(--color-loopie-cream) 45%,
+    var(--primary-foreground)
+  );
+  --dashboard-card: color-mix(
+    in srgb,
+    var(--color-loopie-cream) 25%,
+    var(--primary-foreground)
+  );
+  --dashboard-muted: color-mix(
+    in srgb,
+    var(--muted) 32%,
+    var(--dashboard-card)
+  );
+  flex: 1;
+  background: var(--dashboard-background);
+}
+
+[data-dashboard-panel] [data-slot="tabs-list"][data-variant="default"] {
+  @apply h-auto max-w-full flex-wrap justify-start gap-1 rounded-2xl bg-muted/60 p-1.5;
+}
+
+[data-dashboard-panel] [data-slot="tabs-list"][data-variant="default"] [role="tab"] {
+  @apply min-h-11 rounded-xl px-2 whitespace-normal sm:px-4;
+}
+
+[data-dashboard-panel] [data-slot="tabs-list"][data-variant="default"] [role="tab"][data-state="inactive"]:hover {
+  @apply bg-primary/10 text-primary;
+}
+
+[data-dashboard-panel] [data-slot="tabs-list"][data-variant="default"] [role="tab"][data-state="active"] {
+  @apply border-primary/25 bg-primary/15 text-foreground;
+}
+
+[data-dashboard-panel] [data-record-list-toolbar] :is([data-slot="input"], [data-slot="select-trigger"]) {
+  @apply rounded-full;
+}
+
+[data-dashboard-panel] [data-slot="table-header"] {
+  @apply bg-muted/90;
+}
+
+.loopy-dashboard[data-admin-theme="light"] [data-dashboard-panel] [data-stat-card] {
+  @apply border-border-subtle;
+  background-color: var(--dashboard-navigation);
+}
+
+[data-dashboard-panel] [data-stat-icon] {
+  @apply border-border-subtle bg-foreground/5 text-foreground;
+}
+
+[data-dashboard-panel] [data-slot="table"] tbody tr:not([data-state="selected"]):has(td:not([colspan])):hover {
+  @apply bg-primary/8;
+}
+
+[data-dashboard-panel] [data-slot="table"] tbody tr:not([data-state="selected"]):focus-within {
+  @apply bg-primary/12;
 }
 
 /* Dark theme derived exclusively from existing theme.css tokens (WCAG AA verified). */

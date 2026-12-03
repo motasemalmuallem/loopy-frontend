@@ -13,40 +13,42 @@ import { RowActionButton } from "../../../ui/row-action-button";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
 import { boxAudiences } from "../utils/box-rules.js";
-import { useBoxes } from "../hooks/useBoxes.js";
 import { BoxDialog } from "./BoxDialog";
 import { ServiceRecordList } from "./ServiceRecordList";
 
-export function BoxRecords() {
-  const query = useBoxes();
-  const stats = query.data?.stats;
+export function BoxSummary({ stats }) {
+  if (!stats) return null;
+
+  return (
+    <SummaryMetrics
+      label="ملخّص الصناديق"
+      items={[
+        {
+          label: "إجمالي الصناديق",
+          value: number(stats.total),
+          icon: Boxes,
+          tone: "primary",
+        },
+        {
+          label: "القطع ضمن الصناديق",
+          value: number(stats.items),
+          icon: Package,
+        },
+        {
+          label: "صناديق عليها خصم",
+          value: number(stats.discounted),
+          icon: Percent,
+          tone: "success",
+        },
+      ]}
+    />
+  );
+}
+
+export function BoxRecords({ query }) {
   const ages = (query.data?.ages ?? []).map(([id, age]) => [id, `${age} شهر`]);
   return (
     <div className="space-y-4">
-      {stats && (
-        <SummaryMetrics
-          label="ملخّص الصناديق"
-          items={[
-            {
-              label: "إجمالي الصناديق",
-              value: number(stats.total),
-              icon: Boxes,
-              tone: "primary",
-            },
-            {
-              label: "القطع ضمن الصناديق",
-              value: number(stats.items),
-              icon: Package,
-            },
-            {
-              label: "صناديق عليها خصم",
-              value: number(stats.discounted),
-              icon: Percent,
-              tone: "success",
-            },
-          ]}
-        />
-      )}
       <ServiceRecordList
         query={query}
         serverPaginated

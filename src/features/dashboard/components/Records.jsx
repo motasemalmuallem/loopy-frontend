@@ -1,3 +1,4 @@
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { useState } from "react";
 import { Bell, Boxes, ClipboardList, Eye, Search } from "lucide-react";
@@ -7,7 +8,7 @@ import { toast } from "sonner";
 import { Button } from "../../../shared/components/ui/button";
 import { Badge } from "../../../shared/components/ui/badge";
 import { Card, CardContent } from "../../../shared/components/ui/card";
-import { ContentPanel } from "../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   RecordListPanel,
   RecordListToolbar,
@@ -465,12 +466,13 @@ export function Records({ section }) {
   );
   if (isUsers) {
     return (
-      <ContentPanel animated>
+      <DashboardPanel animated>
         {query.data?.userSummary && (
           <UsersSummary summary={query.data.userSummary} />
         )}
+        <DashboardSectionHeading title="قائمة المستخدمين" description="ابحث عن حساب أو راجع نشاطه في السوق." />
         {results}
-      </ContentPanel>
+      </DashboardPanel>
     );
   }
   if (!services && section !== "notifications") return results;
@@ -569,5 +571,5 @@ export function Records({ section }) {
       </TabsContent>
     </Tabs>
   );
-  return services ? <ContentPanel animated>{tabs}</ContentPanel> : tabs;
+  return services ? <DashboardPanel animated>{tabs}</DashboardPanel> : tabs;
 }

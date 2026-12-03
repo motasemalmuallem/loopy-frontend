@@ -1,6 +1,5 @@
 import { rentalKeys } from "@/features/rental/api/rentals.keys.js";
 import {
-  useAdminRentals,
   useUpdateRental,
 } from "@/features/rental/hooks/useAdminRentals.js";
 import { useEffect, useState } from "react";
@@ -40,36 +39,40 @@ const actions = {
   inspection: [["returned", "تأكيد الفحص وإتاحة القطعة"]],
 };
 
-export function RentalRecords() {
-  const query = useAdminRentals();
-  const stats = query.data?.stats;
+export function RentalSummary({ stats }) {
+  if (!stats) return null;
+
+  return (
+    <SummaryMetrics
+      label="ملخّص الإيجار"
+      items={[
+        {
+          label: "إجمالي الطلبات",
+          value: number(stats.total),
+          icon: ClipboardList,
+          tone: "primary",
+        },
+        {
+          label: "بانتظار المراجعة",
+          value: number(stats.pending),
+          icon: Clock,
+          tone: "review",
+        },
+        {
+          label: "مستأجرة حالياً",
+          value: number(stats.active),
+          icon: Shirt,
+          tone: "success",
+        },
+      ]}
+    />
+  );
+}
+
+export function RentalRecords({ query }) {
   const customers = query.data?.customers ?? [];
   return (
     <div className="space-y-4">
-      {stats && (
-        <SummaryMetrics
-          label="ملخّص الإيجار"
-          items={[
-            {
-              label: "إجمالي الطلبات",
-              value: number(stats.total),
-              icon: ClipboardList,
-              tone: "primary",
-            },
-            {
-              label: "بانتظار المراجعة",
-              value: number(stats.pending),
-              icon: Clock,
-            },
-            {
-              label: "مستأجرة حالياً",
-              value: number(stats.active),
-              icon: Shirt,
-              tone: "success",
-            },
-          ]}
-        />
-      )}
       <ServiceRecordList
         query={query}
         serverPaginated

@@ -12,13 +12,20 @@ import { useSearchParams } from "react-router";
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  CalendarDays,
   Check,
+  CircleCheck,
   CircleDollarSign,
   Clock3,
   Eye,
   Plus,
   Pencil,
   ShoppingBag,
+  Package,
+  ShieldCheck,
+  UserRound,
+  Shirt,
+  ListFilter,
   Trash2,
   PackageCheck,
   MoreHorizontal,
@@ -28,7 +35,7 @@ import { toast } from "sonner";
 import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections.js";
 import { Badge } from "@/shared/components/ui/badge.jsx";
 import { Button } from "@/shared/components/ui/button.jsx";
-import { ContentPanel } from "@/shared/components/ui/content-panel.jsx";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   Dialog,
   DialogContent,
@@ -538,7 +545,7 @@ function OrderStatusForm({ order, busy, onCancel, onSave }) {
 }
 
 export function OrdersPage() {
-  const [activeTab, setActiveTab] = useState("sale");
+  const [activeTab, setActiveTab] = useState("purchase");
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
   const requestedStatus = params.get("status");
@@ -694,14 +701,20 @@ export function OrdersPage() {
   );
   const pageOrders = purchases.data?.rows ?? [];
   const purchaseStats = purchases.data?.stats;
+  const productImages = new Map(
+    (options.data ?? []).map(({ id, image, images }) => [
+      id,
+      image ?? images?.[0],
+    ]),
+  );
 
   return (
     <>
       <PageHeader
         divided
         title="الطلبات"
-        description="استعراض المنتجات المعروضة للبيع وطلبات الشراء."
-        icon={ShoppingBag}
+        description="استعراض وإدارة طلبات الشراء وعروض البيع."
+        icon={Package}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         action={
           activeTab !== "sale" && (
@@ -717,19 +730,22 @@ export function OrdersPage() {
           )
         }
       />
-      <ContentPanel animated dir={getDashboardDirection()}>
+      <DashboardPanel
+        animated
+        dir={getDashboardDirection()}
+      >
         {sales.data && purchaseStats && (
           <SummaryMetrics
             label="ملخّص السوق"
+            className="grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 [&_dt]:whitespace-normal"
             items={[
               {
-                label: "العروض المنشورة",
-                value: formatNumber(
-                  sales.data.filter(({ status }) => status === "published")
-                    .length,
-                ),
-                icon: ShoppingBag,
+                label: "إجمالي طلبات الشراء",
+                value: formatNumber(purchaseStats.count),
+                icon: Package,
                 tone: "primary",
+                className:
+                  "h-full px-3 sm:px-4",
               },
               {
                 label: "عروض بانتظار المراجعة",
@@ -737,469 +753,516 @@ export function OrdersPage() {
                   sales.data.filter(({ status }) => status === "pending_review")
                     .length,
                 ),
-                icon: Clock3,
+                icon: ShieldCheck,
+                tone: "review",
+                className:
+                  "h-full px-3 sm:px-4",
               },
               {
                 label: "طلبات قيد الانتظار",
                 value: formatNumber(purchaseStats.pending),
                 icon: Clock3,
+                tone: "warning",
+                className:
+                  "h-full px-3 sm:px-4",
               },
               {
                 label: "إجمالي النقاط",
                 value: formatNumber(purchaseStats.pointsSpent),
                 icon: CircleDollarSign,
                 tone: "success",
+                className:
+                  "h-full px-3 sm:px-4",
               },
             ]}
           />
         )}
-        {!query.data ? (
-          query.isError ? (
-            <EmptyState
-              role="alert"
-              title="تعذّر تحميل الطلبات والعروض"
-              action={
-                <Button onClick={() => query.refetch()}>إعادة المحاولة</Button>
-              }
-            />
-          ) : (
-            <div role="status" className="space-y-2">
-              جارٍ تحميل الطلبات…
-              <Skeleton className="h-20" />
-            </div>
-          )
-        ) : (
-          <Tabs
-            dir={getDashboardDirection()}
-            value={activeTab}
-            onValueChange={setActiveTab}
-            className="space-y-4"
+        <Tabs
+          dir={getDashboardDirection()}
+          value={activeTab}
+          onValueChange={setActiveTab}
+          className="space-y-4"
+        >
+          <TabsList
+            aria-label="التنقل بين العروض والطلبات"
           >
-            <TabsList
-              aria-label="التنقل بين العروض والطلبات"
-              className="grid h-auto w-full grid-cols-2 sm:w-fit"
-            >
-              <TabsTrigger value="sale">
-                معروض للبيع
-                <Badge variant="outline">
-                  {formatNumber(sales.data?.length ?? 0)}
-                </Badge>
-              </TabsTrigger>
-              <TabsTrigger value="purchase">
-                مطلوب شراؤها
-                <Badge variant="outline">
-                  {formatNumber(purchaseStats?.count ?? 0)}
-                </Badge>
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent
-              dir={getDashboardDirection()}
-              value="sale"
-              className="space-y-3"
-            >
-              <section
-                aria-labelledby="sale-listings-heading"
-                className="space-y-3 text-right"
+            <TabsTrigger value="purchase">
+              <Package aria-hidden="true" />
+              طلبات الشراء
+              <Badge variant="outline">
+                {formatNumber(purchaseStats?.count ?? 0)}
+              </Badge>
+            </TabsTrigger>
+            <TabsTrigger value="sale">
+              <ShoppingBag aria-hidden="true" />
+              عروض البيع
+              <Badge variant="outline">
+                {formatNumber(sales.data?.length ?? 0)}
+              </Badge>
+            </TabsTrigger>
+          </TabsList>
+          {!query.data ? (
+            query.isError ? (
+              <EmptyState
+                role="alert"
+                title="تعذّر تحميل الطلبات والعروض"
+                action={
+                  <Button onClick={() => query.refetch()}>
+                    إعادة المحاولة
+                  </Button>
+                }
+              />
+            ) : (
+              <div role="status" className="space-y-2">
+                جارٍ تحميل الطلبات…
+                <Skeleton className="h-20" />
+              </div>
+            )
+          ) : (
+            <>
+              <TabsContent
+                dir={getDashboardDirection()}
+                value="sale"
+                className="space-y-3"
               >
-                <div>
-                  <h2
-                    id="sale-listings-heading"
-                    className="text-heading-md text-primary"
-                  >
-                    معروض للبيع
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    المنتجات المسجلة في كتالوج السوق وحالة توفرها.
-                  </p>
-                </div>
-                <RecordListPanel>
-                  <RecordListToolbar layout="two-filters">
-                    <RecordSearch
-                      layout="two-filters"
-                      value={listingSearch}
-                      placeholder="اسم المنتج أو البائع أو المرجع"
-                      onChange={(event) => {
-                        setListingSearch(event.target.value);
-                        setListingPage(1);
-                      }}
-                    />
-                    <Filter
-                      label="التوفر"
-                      compact
-                      value={listingStockFilter}
-                      options={[
-                        ["all", "جميع العروض"],
-                        ["available", "متوفر"],
-                        ["out", "نفد المخزون"],
-                      ]}
-                      onChange={(value) => {
-                        setListingStockFilter(value || "all");
-                        setListingPage(1);
-                      }}
-                    />
-                    <Filter
-                      compact
-                      label="الحالة"
-                      value={listingStatusFilter}
-                      options={[
-                        ["all", "جميع الحالات"],
-                        ...Object.entries(listingStatusLabels),
-                      ]}
-                      onChange={(value) => {
-                        setListingStatusFilter(value);
-                        setListingPage(1);
-                      }}
-                    />
-                    <RecordClearFilters
-                      layout="two-filters"
-                      disabled={
-                        !listingSearch &&
-                        !listingStatusFilter &&
-                        listingStockFilter === "all"
-                      }
-                      onClick={() => {
-                        setListingStatusFilter("");
-                        setListingSearch("");
-                        setListingStockFilter("all");
-                        setListingPage(1);
-                      }}
-                    />
-                  </RecordListToolbar>
-                  <ProductsTable
-                    rows={pageListings}
-                    t={productText}
-                    label="المنتجات المعروضة للبيع"
-                    onAction={(_, product) => setDetailsListing(product)}
-                    renderStatus={(product) => (
-                      <ListingStatus status={product.status} />
-                    )}
-                    emptyMessage="لا توجد عروض مطابقة."
-                    showPrice={false}
-                    extraColumns={[
-                      {
-                        label: "نطاق النقاط المقدّرة",
-                        render: ({ estimate }) =>
-                          estimate ? (
-                            <bdi>
-                              {formatNumber(estimate.minPoints)}–
-                              {formatNumber(estimate.maxPoints)}
-                            </bdi>
-                          ) : (
-                            "—"
-                          ),
-                      },
-                      {
-                        label: "النقاط النهائية",
-                        render: ({ finalPoints }) =>
-                          finalPoints == null ? (
-                            "—"
-                          ) : (
-                            <bdi>{formatNumber(finalPoints)}</bdi>
-                          ),
-                      },
-                      {
-                        label: "سبب الرفض",
-                        render: ({ rejectionReason }) =>
-                          rejectionReason ? (
-                            <span className="block min-w-28 max-w-52 whitespace-normal wrap-anywhere text-start">
-                              {rejectionReason}
-                            </span>
-                          ) : (
-                            "—"
-                          ),
-                      },
-                    ]}
-                    renderActions={(product) => {
-                      const pending = product.status === "pending_review";
-                      const review = (action) =>
-                        setSaleReview({ action, listing: product });
-                      return (
-                        <DropdownMenu dir={getDashboardDirection()}>
-                          <DropdownMenuTrigger asChild>
-                            <RowActionButton
-                              label={"إجراءات العرض · " + product.name}
-                              icon={MoreHorizontal}
-                            />
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
-                            <DropdownMenuItem
-                              onSelect={() => setDetailsListing(product)}
-                            >
-                              <Eye />
-                              عرض التفاصيل
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={!pending}
-                              onSelect={() =>
-                                setListingDialog({ listing: product })
-                              }
-                            >
-                              <Pencil />
-                              تعديل العرض
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={!pending}
-                              onSelect={() => review("approve")}
-                            >
-                              <Check />
-                              موافقة مبدئية
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={!pending}
-                              onSelect={() => review("reject")}
-                            >
-                              <X />
-                              رفض العرض
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={
-                                product.status !== "awaiting_receipt" ||
-                                (product.task &&
-                                  product.task.status !== "pending")
-                              }
-                              onSelect={() => review("assign")}
-                            >
-                              <PackageCheck />
-                              تعيين عامل توصيل
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              disabled={
-                                !pending || deleteListingMutation.isPending
-                              }
-                              onSelect={() => setDeletingListingId(product.id)}
-                            >
-                              <Trash2 />
-                              حذف العرض
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      );
-                    }}
-                  />
-                  <RecordListFooter>
-                    <TablePagination
-                      data={{
-                        page: currentListingPage,
-                        pages: listingPageCount,
-                        size: listingPageSize,
-                        total: listings.length,
-                        rows: pageListings,
-                      }}
-                      format={formatNumber}
-                      onPageChange={setListingPage}
-                      onSizeChange={(size) => {
-                        setListingPageSize(size);
-                        setListingPage(1);
-                      }}
-                    />
-                  </RecordListFooter>
-                </RecordListPanel>
-              </section>
-            </TabsContent>
-            <TabsContent
-              dir={getDashboardDirection()}
-              value="purchase"
-              className="space-y-3"
-            >
-              <section
-                aria-labelledby="purchase-orders-heading"
-                className="space-y-3 text-right"
-              >
-                <div>
-                  <h2
-                    id="purchase-orders-heading"
-                    className="text-heading-md text-primary"
-                  >
-                    مطلوب شراؤها
-                  </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    الطلبات التي تم إنشاؤها لشراء منتجات السوق.
-                  </p>
-                </div>
-                <RecordListPanel>
-                  <RecordListToolbar layout="two-filters">
-                    <RecordSearch
-                      layout="two-filters"
-                      value={search}
-                      placeholder="رقم الطلب أو العميل أو المنتج"
-                      onChange={(event) =>
-                        updateFilters({ q: event.target.value })
-                      }
-                    />
-                    <Filter
-                      label="الحالة"
-                      compact
-                      value={statusFilter}
-                      options={[
-                        ["all", "جميع الحالات"],
-                        ...Object.entries(orderStatusLabels),
-                      ]}
-                      onChange={(value) =>
-                        updateFilters({
-                          status: value === "all" ? null : value,
-                        })
-                      }
-                    />
-                    <Filter
-                      label="الفترة"
-                      compact
-                      value={period}
-                      options={[
-                        ["7", "آخر أسبوع"],
-                        ["30", "آخر شهر"],
-                        ["90", "آخر ثلاثة أشهر"],
-                      ]}
-                      onChange={(value) =>
-                        updateFilters({ days: value === "30" ? null : value })
-                      }
-                    />
-                    <RecordClearFilters
-                      layout="two-filters"
-                      disabled={
-                        !search && statusFilter === "all" && period === "30"
-                      }
-                      onClick={() =>
-                        updateFilters({ q: null, status: null, days: null })
-                      }
-                    />
-                  </RecordListToolbar>
-                  <RecordListTable
-                    dir={getDashboardDirection()}
-                    scrollLabel="تمرير جدول الطلبات"
-                    aria-label="الطلبات"
-                  >
-                    <TableHeader>
-                      <TableRow>
-                        {[
-                          "المرجع",
-                          "العميل",
-                          "الكمية / المنتجات",
-                          "التاريخ",
-                          "المجموع",
-                          "الحالة",
-                          "الإجراءات",
-                        ].map((heading) => (
-                          <TableHead key={heading}>{heading}</TableHead>
-                        ))}
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {pageOrders.length ? (
-                        pageOrders.map((order) => (
-                          <TableRow key={order.id}>
-                            <TableCell>
-                              <bdi className="block max-w-40 break-all">
-                                {order.id}
+                <section
+                  aria-labelledby="sale-listings-heading"
+                  className="space-y-3 text-start [&_[data-slot=input]]:rounded-full [&_[data-slot=select-trigger]]:rounded-full [&_[data-slot=table-container]]:[scrollbar-width:none] [&_[data-slot=table-container]::-webkit-scrollbar]:hidden [&_th:last-child]:sticky [&_th:last-child]:end-0 [&_th:last-child]:bg-muted [&_td:last-child:not([colspan])]:sticky [&_td:last-child:not([colspan])]:end-0 [&_td:last-child:not([colspan])]:bg-card"
+                >
+                  <div>
+                    <h2
+                      id="sale-listings-heading"
+                      className="text-heading-md text-primary"
+                    >
+                      معروض للبيع
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      المنتجات المسجلة في كتالوج السوق وحالة توفرها.
+                    </p>
+                  </div>
+                  <RecordListPanel>
+                    <RecordListToolbar layout="two-filters">
+                      <RecordSearch
+                        layout="two-filters"
+                        value={listingSearch}
+                        placeholder="اسم المنتج أو البائع أو المرجع"
+                        onChange={(event) => {
+                          setListingSearch(event.target.value);
+                          setListingPage(1);
+                        }}
+                      />
+                      <Filter
+                        label="التوفر"
+                        icon={ListFilter}
+                        compact
+                        value={listingStockFilter}
+                        options={[
+                          ["all", "جميع العروض"],
+                          ["available", "متوفر"],
+                          ["out", "نفد المخزون"],
+                        ]}
+                        onChange={(value) => {
+                          setListingStockFilter(value || "all");
+                          setListingPage(1);
+                        }}
+                      />
+                      <Filter
+                        compact
+                        label="الحالة"
+                        icon={CircleCheck}
+                        value={listingStatusFilter}
+                        options={[
+                          ["all", "جميع الحالات"],
+                          ...Object.entries(listingStatusLabels),
+                        ]}
+                        onChange={(value) => {
+                          setListingStatusFilter(value);
+                          setListingPage(1);
+                        }}
+                      />
+                      <RecordClearFilters
+                        layout="two-filters"
+                        disabled={
+                          !listingSearch &&
+                          !listingStatusFilter &&
+                          listingStockFilter === "all"
+                        }
+                        onClick={() => {
+                          setListingStatusFilter("");
+                          setListingSearch("");
+                          setListingStockFilter("all");
+                          setListingPage(1);
+                        }}
+                      />
+                    </RecordListToolbar>
+                    <ProductsTable
+                      rows={pageListings}
+                      t={productText}
+                      label="المنتجات المعروضة للبيع"
+                      onAction={(_, product) => setDetailsListing(product)}
+                      renderStatus={(product) => (
+                        <ListingStatus status={product.status} />
+                      )}
+                      emptyMessage="لا توجد عروض مطابقة."
+                      showPrice={false}
+                      showActionsLabel
+                      extraColumns={[
+                        {
+                          label: "نطاق النقاط المقدّرة",
+                          render: ({ estimate }) =>
+                            estimate ? (
+                              <bdi>
+                                {formatNumber(estimate.minPoints)}–
+                                {formatNumber(estimate.maxPoints)}
                               </bdi>
-                            </TableCell>
-                            <TableCell>
-                              <span className="block">
-                                {order.customer.name}
-                              </span>
-                              <bdi className="text-caption text-muted-foreground">
-                                {order.customer.phone}
-                              </bdi>
-                            </TableCell>
-                            <TableCell className="max-w-64 whitespace-normal">
-                              <span className="block">
-                                {formatNumber(
-                                  order.items.reduce(
-                                    (total, item) => total + item.quantity,
-                                    0,
-                                  ),
-                                )}{" "}
-                                قطعة
-                              </span>
-                              <span className="text-caption text-muted-foreground">
-                                {order.items
-                                  .map(
-                                    (item) =>
-                                      `${item.name} × ${formatNumber(item.quantity)}`,
-                                  )
-                                  .join("، ")}
-                              </span>
-                            </TableCell>
-                            <TableCell>{formatDate(order.createdAt)}</TableCell>
-                            <TableCell>
-                              <bdi>{formatNumber(order.pointsSpent)} نقطة</bdi>
-                            </TableCell>
-                            <TableCell>
-                              <Badge
-                                variant={
-                                  statusVariants[order.status] ?? "secondary"
+                            ) : (
+                              "—"
+                            ),
+                        },
+                        {
+                          label: "النقاط النهائية",
+                          render: ({ finalPoints }) =>
+                            finalPoints == null ? (
+                              "—"
+                            ) : (
+                              <bdi>{formatNumber(finalPoints)}</bdi>
+                            ),
+                        },
+                      ]}
+                      renderActions={(product) => {
+                        const pending = product.status === "pending_review";
+                        const review = (action) =>
+                          setSaleReview({ action, listing: product });
+                        return (
+                          <DropdownMenu dir={getDashboardDirection()}>
+                            <DropdownMenuTrigger asChild>
+                              <RowActionButton
+                                label={"إجراءات العرض · " + product.name}
+                                icon={MoreHorizontal}
+                              />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onSelect={() => setDetailsListing(product)}
+                              >
+                                <Eye />
+                                عرض التفاصيل
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!pending}
+                                onSelect={() =>
+                                  setListingDialog({ listing: product })
                                 }
                               >
-                                {orderStatusLabels[order.status] ??
-                                  order.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex min-w-max items-center justify-center gap-0.5">
-                                <RowActionButton
-                                  label="عرض التفاصيل"
-                                  icon={Eye}
-                                  aria-label={`عرض تفاصيل الطلب ${order.id}`}
-                                  onClick={() => setDetailsOrder(order)}
-                                />
-                                <RowActionButton
-                                  label="تعديل"
-                                  icon={Pencil}
-                                  aria-label={`تعديل الطلب ${order.id}`}
-                                  onClick={() => setDialog({ order })}
-                                />
-                                <ConfirmationDialog
-                                  dir={getDashboardDirection()}
-                                  open={deletingOrderId === order.id}
-                                  onOpenChange={(open) => {
-                                    if (!deleteMutation.isPending)
-                                      setDeletingOrderId(
-                                        open ? order.id : null,
-                                      );
-                                  }}
-                                  title="حذف الطلب؟"
-                                  description={`سيتم حذف الطلب ${order.id} نهائياً من القائمة.`}
-                                  confirmLabel="حذف الطلب"
-                                  confirmIcon={Trash2}
-                                  pending={deleteMutation.isPending}
-                                  trigger={
-                                    <RowActionButton
-                                      label="حذف"
-                                      destructive
-                                      icon={Trash2}
-                                      disabled={deleteMutation.isPending}
-                                      aria-label={`حذف الطلب ${order.id}`}
-                                    />
-                                  }
-                                  onConfirm={(event) => {
-                                    event.preventDefault();
-                                    if (!deleteMutation.isPending)
-                                      deleteMutation.mutate(order.id);
-                                  }}
-                                />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))
-                      ) : (
-                        <TableState colSpan={7}>
-                          لا توجد طلبات مطابقة.
-                        </TableState>
-                      )}
-                    </TableBody>
-                  </RecordListTable>
-                  <RecordListFooter>
-                    <TablePagination
-                      data={purchases.data}
-                      format={formatNumber}
-                      onPageChange={setPage}
-                      onSizeChange={(size) => updateFilters({ size })}
+                                <Pencil />
+                                تعديل العرض
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!pending}
+                                onSelect={() => review("approve")}
+                              >
+                                <Check />
+                                موافقة مبدئية
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={!pending}
+                                onSelect={() => review("reject")}
+                              >
+                                <X />
+                                رفض العرض
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={
+                                  product.status !== "awaiting_receipt" ||
+                                  (product.task &&
+                                    product.task.status !== "pending")
+                                }
+                                onSelect={() => review("assign")}
+                              >
+                                <PackageCheck />
+                                تعيين عامل توصيل
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                disabled={
+                                  !pending || deleteListingMutation.isPending
+                                }
+                                onSelect={() =>
+                                  setDeletingListingId(product.id)
+                                }
+                              >
+                                <Trash2 />
+                                حذف العرض
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        );
+                      }}
                     />
-                  </RecordListFooter>
-                </RecordListPanel>
-              </section>
-            </TabsContent>
-          </Tabs>
-        )}
+                    <RecordListFooter>
+                      <TablePagination
+                        data={{
+                          page: currentListingPage,
+                          pages: listingPageCount,
+                          size: listingPageSize,
+                          total: listings.length,
+                          rows: pageListings,
+                        }}
+                        format={formatNumber}
+                        onPageChange={setListingPage}
+                        onSizeChange={(size) => {
+                          setListingPageSize(size);
+                          setListingPage(1);
+                        }}
+                      />
+                    </RecordListFooter>
+                  </RecordListPanel>
+                </section>
+              </TabsContent>
+              <TabsContent
+                dir={getDashboardDirection()}
+                value="purchase"
+                className="space-y-3"
+              >
+                <section
+                  aria-labelledby="purchase-orders-heading"
+                  className="space-y-3 text-start [&_[data-slot=input]]:rounded-full [&_[data-slot=select-trigger]]:rounded-full"
+                >
+                  <div>
+                    <h2
+                      id="purchase-orders-heading"
+                      className="text-heading-md text-primary"
+                    >
+                      مطلوب شراؤها
+                    </h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      الطلبات التي تم إنشاؤها لشراء منتجات السوق.
+                    </p>
+                  </div>
+                  <RecordListPanel>
+                    <RecordListToolbar layout="two-filters">
+                      <RecordSearch
+                        layout="two-filters"
+                        value={search}
+                        placeholder="رقم الطلب أو العميل أو المنتج"
+                        onChange={(event) =>
+                          updateFilters({ q: event.target.value })
+                        }
+                      />
+                      <Filter
+                        label="الحالة"
+                        icon={CircleCheck}
+                        compact
+                        value={statusFilter}
+                        options={[
+                          ["all", "جميع الحالات"],
+                          ...Object.entries(orderStatusLabels),
+                        ]}
+                        onChange={(value) =>
+                          updateFilters({
+                            status: value === "all" ? null : value,
+                          })
+                        }
+                      />
+                      <Filter
+                        label="الفترة"
+                        icon={CalendarDays}
+                        compact
+                        value={period}
+                        options={[
+                          ["7", "آخر أسبوع"],
+                          ["30", "آخر شهر"],
+                          ["90", "آخر ثلاثة أشهر"],
+                        ]}
+                        onChange={(value) =>
+                          updateFilters({ days: value === "30" ? null : value })
+                        }
+                      />
+                      <RecordClearFilters
+                        layout="two-filters"
+                        disabled={
+                          !search && statusFilter === "all" && period === "30"
+                        }
+                        onClick={() =>
+                          updateFilters({ q: null, status: null, days: null })
+                        }
+                      />
+                    </RecordListToolbar>
+                    <RecordListTable
+                      dir={getDashboardDirection()}
+                      scrollLabel="تمرير جدول الطلبات"
+                      aria-label="الطلبات"
+                    >
+                      <TableHeader>
+                        <TableRow>
+                          {[
+                            "رقم الطلب",
+                            "المنتجات",
+                            "الزبون",
+                            "التاريخ",
+                            "قيمة الطلب",
+                            "الحالة",
+                            "الإجراءات",
+                          ].map((heading) => (
+                            <TableHead key={heading}>{heading}</TableHead>
+                          ))}
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {pageOrders.length ? (
+                          pageOrders.map((order) => (
+                            <TableRow key={order.id}>
+                              <TableCell>
+                                <bdi className="block max-w-40 break-all font-bold text-primary">
+                                  #{order.id}
+                                </bdi>
+                              </TableCell>
+                              <TableCell className="max-w-64 whitespace-normal">
+                                <div className="flex min-w-32 items-center gap-2 text-start">
+                                  {productImages.get(
+                                    order.items[0]?.productId,
+                                  ) ? (
+                                    <img
+                                      src={productImages.get(
+                                        order.items[0].productId,
+                                      )}
+                                      alt=""
+                                      loading="lazy"
+                                      className="size-9 shrink-0 rounded-lg bg-loopie-pink-100/25 object-cover"
+                                    />
+                                  ) : (
+                                    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-loopie-soft-blue text-primary">
+                                      <Shirt
+                                        aria-hidden="true"
+                                        className="size-4"
+                                      />
+                                    </span>
+                                  )}
+                                  <span className="wrap-anywhere text-sm font-semibold">
+                                    {order.items
+                                      .map(
+                                        (item) =>
+                                          `${item.name} × ${formatNumber(item.quantity)}`,
+                                      )
+                                      .join("، ")}
+                                  </span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                <div className="inline-flex items-center gap-2 text-start">
+                                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-loopie-soft-blue text-primary">
+                                    <UserRound
+                                      aria-hidden="true"
+                                      className="size-4"
+                                    />
+                                  </span>
+                                  <span>
+                                    <span className="block font-semibold">
+                                      {order.customer.name}
+                                    </span>
+                                    <bdi className="text-caption text-muted-foreground">
+                                      {order.customer.phone}
+                                    </bdi>
+                                  </span>
+                                </div>
+                              </TableCell>
+                              <TableCell>
+                                {formatDate(order.createdAt)}
+                              </TableCell>
+                              <TableCell className="font-bold">
+                                <bdi>
+                                  {formatNumber(order.pointsSpent)} نقطة
+                                </bdi>
+                              </TableCell>
+                              <TableCell>
+                                <Badge
+                                  className="rounded-full px-2.5"
+                                  variant={
+                                    statusVariants[order.status] ?? "secondary"
+                                  }
+                                >
+                                  {order.status === "completed" ? (
+                                    <Check aria-hidden="true" />
+                                  ) : order.status === "cancelled" ? (
+                                    <X aria-hidden="true" />
+                                  ) : (
+                                    <Clock3 aria-hidden="true" />
+                                  )}
+                                  {orderStatusLabels[order.status] ??
+                                    order.status}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <DropdownMenu dir={getDashboardDirection()}>
+                                  <DropdownMenuTrigger asChild>
+                                    <RowActionButton
+                                      label={"إجراءات الطلب " + order.id}
+                                      icon={MoreHorizontal}
+                                    />
+                                  </DropdownMenuTrigger>
+                                  <DropdownMenuContent align="end">
+                                    <DropdownMenuItem
+                                      onSelect={() => setDetailsOrder(order)}
+                                    >
+                                      <Eye /> عرض التفاصيل
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onSelect={() => setDialog({ order })}
+                                    >
+                                      <Pencil /> تعديل الطلب
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      disabled={deleteMutation.isPending}
+                                      onSelect={() =>
+                                        setDeletingOrderId(order.id)
+                                      }
+                                    >
+                                      <Trash2 /> حذف الطلب
+                                    </DropdownMenuItem>
+                                  </DropdownMenuContent>
+                                </DropdownMenu>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          <TableState colSpan={7}>
+                            لا توجد طلبات مطابقة.
+                          </TableState>
+                        )}
+                      </TableBody>
+                    </RecordListTable>
+                    <RecordListFooter>
+                      <TablePagination
+                        data={purchases.data}
+                        format={formatNumber}
+                        onPageChange={setPage}
+                        onSizeChange={(size) => updateFilters({ size })}
+                      />
+                    </RecordListFooter>
+                  </RecordListPanel>
+                </section>
+              </TabsContent>
+            </>
+          )}
+        </Tabs>
+        <ConfirmationDialog
+          dir={getDashboardDirection()}
+          open={Boolean(deletingOrderId)}
+          onOpenChange={(open) => {
+            if (!open && !deleteMutation.isPending) setDeletingOrderId(null);
+          }}
+          title="حذف الطلب؟"
+          description={
+            "سيتم حذف الطلب " + (deletingOrderId ?? "") + " نهائياً من القائمة."
+          }
+          confirmLabel="حذف الطلب"
+          confirmIcon={Trash2}
+          pending={deleteMutation.isPending}
+          onConfirm={(event) => {
+            event.preventDefault();
+            if (deletingOrderId && !deleteMutation.isPending)
+              deleteMutation.mutate(deletingOrderId);
+          }}
+        />
         <ConfirmationDialog
           dir={getDashboardDirection()}
           open={Boolean(deletingListingId)}
@@ -1348,7 +1411,7 @@ export function OrdersPage() {
             />
           )}
         </Dialog>
-      </ContentPanel>
+      </DashboardPanel>
     </>
   );
 }

@@ -41,7 +41,8 @@ export function ProductWelcome() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-4 left-0 z-10 max-w-full sm:bottom-6 motion-safe:animate-in motion-safe:slide-in-from-left-8 motion-safe:duration-300"
+      dir="ltr"
+      className="flex min-h-36 max-w-full items-end gap-1 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-300"
       onKeyDown={(event) => {
         if (open && event.key === "Escape") close();
       }}
@@ -49,8 +50,9 @@ export function ProductWelcome() {
       {open && (
         <aside
           id={bubbleId}
+          dir="rtl"
           aria-label="تحيّة لوبي"
-          className="pointer-events-auto absolute bottom-9 left-22 isolate grid h-36 w-52 place-content-center justify-items-center gap-1 text-center text-primary motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500"
+          className="relative isolate grid h-36 w-52 min-w-0 place-content-center justify-items-center gap-1 text-center text-primary motion-safe:animate-in motion-safe:fade-in motion-safe:duration-500"
         >
           <svg
             aria-hidden="true"
@@ -92,11 +94,11 @@ export function ProductWelcome() {
         aria-expanded={open}
         aria-controls={open ? bubbleId : undefined}
         onClick={() => (open ? close() : setState("open"))}
-        className={`pointer-events-auto relative grid place-items-center overflow-hidden focus-visible:outline-offset-[-2px] ${open ? "h-32 w-26" : "h-16 w-13"}`}
+        className={`relative order-first grid shrink-0 place-items-center overflow-hidden focus-visible:outline-offset-[-2px] ${open ? "h-28 w-20 sm:h-32 sm:w-24" : "h-16 w-13"}`}
       >
         <LoopieMascot
           pose="left-peek"
-          className={`absolute left-0 max-w-none [&_.loopie-mascot]:h-full! [&_.loopie-mascot]:w-full! ${open ? "h-32 w-30 -translate-x-5" : "h-16 w-15 -translate-x-2 [&_svg_*]:animate-none!"}`}
+          className={`absolute left-0 max-w-none [&_.loopie-mascot]:h-full! [&_.loopie-mascot]:w-full! ${open ? "h-28 w-25 -translate-x-4 sm:h-32 sm:w-30 sm:-translate-x-5" : "h-16 w-15 -translate-x-2 [&_svg_*]:animate-none!"}`}
         />
       </button>
     </div>

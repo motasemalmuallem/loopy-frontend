@@ -1,14 +1,33 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
+
+function catalogId(id) {
+  return typeof id === "number" ? (homeCatalogIds[id] ?? id) : id;
+}
 
 const storage = {
   getItem(name) {
     try {
       const saved = JSON.parse(localStorage.getItem(name) ?? "null");
-      if (Array.isArray(saved)) {
-        return { state: { byAccount: { guest: saved } } };
-      }
-      return saved;
+      if (!saved) return null;
+      const persisted = Array.isArray(saved)
+        ? { state: { byAccount: { guest: saved } } }
+        : saved;
+      return {
+        ...persisted,
+        state: {
+          ...persisted.state,
+          byAccount: Object.fromEntries(
+            Object.entries(persisted.state?.byAccount ?? {})
+              .filter(([, ids]) => Array.isArray(ids))
+              .map(([account, ids]) => [
+                account,
+                [...new Set(ids.map(catalogId))],
+              ]),
+          ),
+        },
+      };
     } catch {
       return null;
     }
@@ -41,12 +60,13 @@ export const useFavoritesStore = create(
       toggle: (account, id) =>
         set(({ byAccount }) => {
           const ids = byAccount[account] ?? [];
+          const productId = catalogId(id);
           return {
             byAccount: {
               ...byAccount,
-              [account]: ids.includes(id)
-                ? ids.filter((saved) => saved !== id)
-                : [...ids, id],
+              [account]: ids.includes(productId)
+                ? ids.filter((saved) => saved !== productId)
+                : [...ids, productId],
             },
           };
         }),

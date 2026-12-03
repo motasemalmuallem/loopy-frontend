@@ -6,7 +6,7 @@ import { useInventory } from "../../inventory/hooks/useInventory.js";
 import { useSubscriptions } from "../hooks/useSubscriptions.js";
 import AdminSubscriptionTools from "../components/AdminSubscriptionTools.jsx";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   Dialog,
   DialogContent,
@@ -188,7 +188,7 @@ function ExchangeQueue({ onSelectSubscription, units, data }) {
       aria-labelledby="exchange-queue-heading"
       className="min-w-0 space-y-3"
     >
-      <h2 id="exchange-queue-heading" className="text-heading-sm">
+      <h2 id="exchange-queue-heading" className="text-heading-md text-primary">
         طلبات تبديل المقاس
       </h2>
       <RecordListPanel>

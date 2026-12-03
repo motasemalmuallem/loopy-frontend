@@ -1,7 +1,9 @@
+import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   ArrowDownLeft,
   ArrowUpRight,
   CalendarDays,
+  ChevronLeft,
   CircleHelp,
   Clock3,
   Heart,
@@ -19,7 +21,15 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { motion } from "motion/react";
+import { MotionConfig, motion } from "motion/react";
+import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/components/ui/tabs";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { paths } from "@/app/router/paths.js";
@@ -48,6 +58,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { ProfileOrderCard } from "../components/ProfileOrderCard.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
 import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
 
@@ -69,11 +80,15 @@ const accountDateFormat = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
   timeZone: "Asia/Damascus",
 });
+const orderDateFormat = new Intl.DateTimeFormat("ar-SY", {
+  dateStyle: "long",
+  timeZone: "Asia/Damascus",
+});
 
-function formatDate(value) {
+function formatDate(value, formatter = accountDateFormat) {
   if (!value) return null;
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : accountDateFormat.format(date);
+  return Number.isNaN(date.getTime()) ? null : formatter.format(date);
 }
 
 function displayValue(value) {
@@ -174,13 +189,25 @@ function LoadingState() {
   );
 }
 
-function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
+function ProfileSection({
+  active,
+  user,
+  data,
+  favoriteIds,
+  onFavorite,
+  canEditAccount,
+}) {
   const {
     data: catalog = [],
     isPending: catalogPending,
     isError: catalogError,
     refetch,
-  } = useCatalog({ enabled: active === "favorites" });
+  } = useCatalog({
+    enabled:
+      active === "favorites" ||
+      (active === "orders" && Boolean(data.orders.data?.length)),
+  });
+  const [showAllOrders, setShowAllOrders] = useState(false);
   const [detailsProduct, setDetailsProduct] = useState(null);
   const homeFavoriteProducts = listLegacyProductPreviews().filter((product) =>
     favoriteIds.includes(product.id),
@@ -314,105 +341,104 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
   }
 
   if (active === "orders") {
-    if (data.orders.isPending || data.rentals.isPending)
-      return <LoadingState />;
-    const orders = data.orders.data ?? [];
+    const orders = [...(data.orders.data ?? [])].sort(
+      (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
+    );
+    const visibleOrders = showAllOrders ? orders : orders.slice(0, 1);
+    const productImages = new Map(catalog.map(({ id, image }) => [id, image]));
     const rentals = data.rentals.data ?? [];
-    if (data.orders.isError || data.rentals.isError) {
-      return (
-        <div className="space-y-3">
-          <QueryError query={data.orders} message="تعذّر تحميل المشتريات." />
-          <QueryError query={data.rentals} message="تعذّر تحميل الإيجارات." />
-        </div>
-      );
-    }
-    if (!orders.length && !rentals.length) {
-      return (
-        <>
-          <EmptyState
-            icon={Package}
-            title="ما عندك طلبات حالياً"
-            description="ستظهر مشترياتك وإيجاراتك هنا عند توفرها."
-            action={
-              <MotionLink
-                to="/products"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-              >
-                تصفّحي المنتجات
-              </MotionLink>
-            }
-          />
-          <QueryError query={data.orders} message="تعذّر تحميل المشتريات." />
-          <QueryError query={data.rentals} message="تعذّر تحميل الإيجارات." />
-        </>
-      );
-    }
+    const orderTabStyle =
+      "min-w-0 px-2 text-sm sm:text-base hover:bg-loopie-soft-blue data-[state=active]:border-primary/15! data-[state=active]:bg-loopie-blue-100! data-[state=active]:text-primary!";
+
     return (
-      <div className="space-y-7">
-        <QueryError query={data.orders} message="تعذّر تحميل المشتريات." />
-        <QueryError query={data.rentals} message="تعذّر تحميل الإيجارات." />
-        <section aria-labelledby="profile-purchases-title">
+      <Tabs dir="rtl" defaultValue="purchases" className="gap-5">
+        <TabsList
+          aria-label="الطلبات والإيجارات"
+          className="grid w-full grid-cols-2 rounded-full border-primary/15 bg-background/70"
+        >
+          <TabsTrigger
+            value="purchases"
+            className={orderTabStyle + " rounded-full"}
+          >
+            <Package aria-hidden="true" /> طلباتي
+          </TabsTrigger>
+          <TabsTrigger
+            value="rentals"
+            className={orderTabStyle + " rounded-full"}
+          >
+            <CalendarDays aria-hidden="true" /> إيجاراتي
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent
+          value="purchases"
+          className="min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <h3
             id="profile-purchases-title"
             className="mb-3 flex items-center gap-2 font-bold"
           >
             <Package aria-hidden="true" className="size-5 text-primary" />
-            المشتريات
+            {showAllOrders ? "كل الطلبات" : "آخر الطلبات"}
           </h3>
-          {orders.length ? (
+          {data.orders.isPending ? (
+            <LoadingState />
+          ) : data.orders.isError ? (
+            <QueryError query={data.orders} message="تعذّر تحميل المشتريات." />
+          ) : orders.length ? (
             <div className="space-y-3">
-              {orders.map((order) => (
-                <motion.article
-                  key={order.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.994 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="rounded-2xl border border-primary/15 bg-background/80 p-4 shadow-2xs transition-colors hover:border-primary/25 hover:shadow-xs"
+              {visibleOrders.map((order) => {
+                const completed = [
+                  "completed",
+                  "confirmed",
+                  "delivered",
+                ].includes(order.status);
+                return (
+                  <ProfileOrderCard
+                    key={order.id}
+                    order={order}
+                    date={formatDate(order.createdAt, orderDateFormat)}
+                    catalogImage={order.items
+                      ?.map(({ productId, itemId }) =>
+                        productImages.get(productId ?? itemId),
+                      )
+                      .find(Boolean)}
+                    points={
+                      order.pointsSpent == null
+                        ? null
+                        : formatPoints(order.pointsSpent)
+                    }
+                    statusLabel={
+                      deliveryStatusLabels[order.status] ??
+                      (completed ? "مكتمل" : "قيد المعالجة")
+                    }
+                    completed={completed}
+                  />
+                );
+              })}
+              {orders.length > 1 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  icon={Clock3}
+                  className="text-primary hover:bg-loopie-soft-blue"
+                  onClick={() => setShowAllOrders((all) => !all)}
+                  aria-expanded={showAllOrders}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <strong>
-                      طلب <bdi>{order.id}</bdi>
-                    </strong>
-                    <span className="rounded-full bg-loopie-gold-100/70 px-3 py-1 text-xs font-bold text-foreground">
-                      {deliveryStatusLabels[order.status] ??
-                        (order.status === "completed" ||
-                        order.status === "confirmed"
-                          ? "مكتمل"
-                          : "قيد المعالجة")}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {formatDate(order.createdAt) ?? "تاريخ غير متوفر"}
-                    {Number.isFinite(order.pointsSpent) && (
-                      <>
-                        {" "}
-                        · <bdi>{formatPoints(order.pointsSpent)}</bdi> نقطة
-                      </>
-                    )}
-                  </p>
-                  <ul className="mt-3 space-y-1 text-sm">
-                    {(order.items ?? []).map((item, index) => (
-                      <li key={`${order.id}-${item.productId ?? index}`}>
-                        {item.name ?? "قطعة"} · الكمية{" "}
-                        <bdi>{item.quantity}</bdi>
-                      </li>
-                    ))}
-                  </ul>
-                </motion.article>
-              ))}
+                  {showAllOrders ? "عرض آخر طلب" : "عرض كل الطلبات"}
+                  <ChevronLeft aria-hidden="true" />
+                </Button>
+              )}
             </div>
           ) : (
             <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
               لا توجد مشتريات مسجلة.
             </p>
           )}
-        </section>
-        <section aria-labelledby="profile-rentals-title">
+        </TabsContent>
+        <TabsContent
+          value="rentals"
+          className="min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <h3
             id="profile-rentals-title"
             className="mb-3 flex items-center gap-2 font-bold"
@@ -420,7 +446,11 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
             <Clock3 aria-hidden="true" className="size-5 text-primary" />
             الإيجارات
           </h3>
-          {rentals.length ? (
+          {data.rentals.isPending ? (
+            <LoadingState />
+          ) : data.rentals.isError ? (
+            <QueryError query={data.rentals} message="تعذّر تحميل الإيجارات." />
+          ) : rentals.length ? (
             <div className="space-y-3">
               {rentals.map((rental) => (
                 <motion.article
@@ -472,8 +502,8 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
               لا توجد إيجارات مسجلة.
             </p>
           )}
-        </section>
-      </div>
+        </TabsContent>
+      </Tabs>
     );
   }
 
@@ -587,14 +617,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
           </motion.div>
         ))}
       </div>
-      <p className="mt-4 flex items-start gap-2 rounded-2xl bg-muted/50 p-4 text-sm leading-7 text-muted-foreground">
-        <CircleHelp
-          aria-hidden="true"
-          className="mt-1 size-4 shrink-0 text-primary"
-        />
-        تعديل بيانات الحساب غير متاح حالياً لعدم وجود عملية تحديث معتمدة في عقد
-        الـ API.
-      </p>
+      {canEditAccount && user && <AccountSettings key={user.id} user={user} />}
     </div>
   );
 }
@@ -608,7 +631,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
             whileHover={{ scale: 1.05, rotate: -3 }}
             whileTap={{ scale: 0.95 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-background/85 text-primary shadow-2xs ring-1 ring-primary/15"
+            className="grid size-14 shrink-0 sm:size-16 place-items-center rounded-full bg-background/85 text-primary shadow-2xs ring-1 ring-primary/15"
           >
             {name ? (
               <span aria-hidden="true" className="text-heading-md font-bold">
@@ -619,7 +642,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
             )}
           </motion.span>
           <div className="min-w-0">
-            <h2 className="truncate font-bold">{name}</h2>
+            <h2 className="truncate text-base font-extrabold">{name}</h2>
             <p className="mt-1 truncate text-sm text-muted-foreground">
               <bdi>{displayValue(user?.email)}</bdi>
             </p>
@@ -638,7 +661,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
               transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
               onClick={() => onSelect(id)}
               aria-current={active === id ? "page" : undefined}
-              className="flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 text-start text-sm font-semibold text-muted-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
+              className="flex min-h-12 items-center gap-2.5 rounded-2xl px-3.5 text-start text-sm font-bold text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
             >
               <Icon aria-hidden="true" className="size-4 shrink-0" />
               {label}
@@ -730,64 +753,38 @@ function ProfileContent({ demoAccount }) {
   };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <Navbar />
       <main
         dir="rtl"
-        className="profile-page-scope min-h-screen overflow-x-clip bg-linear-to-br from-loopie-blue-100/25 via-background to-background font-sans text-foreground"
+        className="min-h-screen overflow-x-clip bg-background font-sans text-foreground"
       >
-        <style>{`
-          .profile-page-scope :is(input, textarea, select) {
-            box-shadow: 0 2px 9px -2px rgb(15 23 42 / 0.06);
-            transition: box-shadow 180ms ease, border-color 180ms ease, background-color 180ms ease;
-          }
-          .profile-page-scope :is(input, textarea, select):hover {
-            box-shadow: 0 4px 13px -2px rgb(15 23 42 / 0.08);
-          }
-          .profile-page-scope :is(button, a, [role="button"], input, textarea, select):focus-visible {
-            outline: 2px solid color-mix(in oklab, var(--ring, #3b82f6) 70%, transparent);
-            outline-offset: 2px;
-            box-shadow:
-              0 0 0 3.5px color-mix(in oklab, var(--ring, #3b82f6) 16%, transparent),
-              0 5px 14px -3px rgb(15 23 42 / 0.11);
-          }
-          .soft-request-section > section {
-            border-radius: 1.5rem;
-            border-color: color-mix(in oklab, var(--border, #e2e8f0) 75%, transparent);
-            background-color: color-mix(in oklab, var(--background, #ffffff) 97%, transparent);
-            box-shadow: 0 8px 26px -12px rgb(15 23 42 / 0.08);
-          }
-          .soft-request-section > section > header {
-            border-bottom-color: color-mix(in oklab, var(--border, #e2e8f0) 65%, transparent);
-            background: linear-gradient(
-              to left,
-              color-mix(in oklab, var(--loopie-pink-100, #fce7f3) 22%, transparent),
-              color-mix(in oklab, var(--background, #ffffff) 94%, transparent) 55%,
-              color-mix(in oklab, var(--loopie-blue-100, #dbeafe) 26%, transparent)
-            );
-          }
-          .soft-request-section > section footer {
-            border-top-color: color-mix(in oklab, var(--border, #e2e8f0) 65%, transparent);
-            background: linear-gradient(
-              to left,
-              color-mix(in oklab, var(--loopie-blue-100, #dbeafe) 14%, transparent),
-              color-mix(in oklab, var(--background, #ffffff) 96%, transparent)
-            );
-          }
-        `}</style>
         <SectionContainer as="div" className="py-5 sm:py-8">
           <motion.div
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="mb-5 sm:mb-7"
+            className="mb-5 flex items-start justify-between gap-3 sm:mb-7"
           >
-            <h1 className="text-heading-md font-extrabold text-foreground sm:text-heading-lg">
-              حسابي
-            </h1>
-            <p className="mt-1.5 max-w-2xl text-sm leading-7 text-muted-foreground sm:text-base">
-              كل حكاياتك الصغيرة، بمكان واحد.
-            </p>
+            <div className="min-w-0">
+              <h1 className="text-3xl leading-tight font-extrabold sm:text-4xl lg:text-5xl">
+                ملفي الشخصي
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                كل حكاياتك الصغيرة، بمكان واحد.
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="فتح قائمة الحساب"
+              aria-expanded={drawerOpen}
+              className="shrink-0 rounded-full border-primary/20 bg-background text-primary hover:bg-loopie-soft-blue lg:hidden"
+            >
+              <Menu aria-hidden="true" />
+            </Button>
           </motion.div>
 
           {profileError && !demoAccount && (
@@ -809,14 +806,14 @@ function ProfileContent({ demoAccount }) {
               </motion.button>
             </div>
           )}
-          <div className="grid items-start gap-5 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:gap-6">
+          <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[19rem_minmax(0,1fr)]">
             <motion.aside
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.992 }}
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="hidden rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/65 via-loopie-gold-100/40 to-loopie-pink-100/50 p-5 shadow-surface transition-shadow duration-200 hover:shadow-md lg:sticky lg:top-24 lg:block"
+              className="hidden rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/55 via-loopie-gold-100/30 to-loopie-pink-100/50 p-5 shadow-surface transition-shadow duration-200 hover:shadow-md lg:sticky lg:top-24 lg:block"
               aria-label="قائمة الحساب"
             >
               <SidebarContent
@@ -828,26 +825,26 @@ function ProfileContent({ demoAccount }) {
               />
             </motion.aside>
 
-            <div className="soft-request-section min-w-0 space-y-5">
+            <div className="min-w-0 space-y-5">
               <motion.section
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.995 }}
                 transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden rounded-3xl border border-primary/15 bg-background p-5 shadow-surface transition-shadow duration-200 hover:shadow-md sm:p-7"
+                className="overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-l from-loopie-blue-100/45 via-loopie-blue-100/15 to-background p-4 shadow-sm sm:p-6"
                 aria-labelledby="points-balance-title"
               >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div>
-                    <p className="flex items-center gap-2 text-sm font-bold text-primary">
-                      <Wallet aria-hidden="true" className="size-5" />
-                      رصيد نقاطي
-                    </p>
+                <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:gap-5">
+                  <div className="min-w-0">
                     <h2
                       id="points-balance-title"
-                      className="mt-2 text-heading-lg text-foreground"
+                      className="flex items-center gap-2 text-sm font-extrabold text-primary sm:text-base"
                     >
+                      <Wallet aria-hidden="true" className="size-5 shrink-0" />
+                      رصيد نقاطي
+                    </h2>
+                    <p className="mt-2 text-3xl font-extrabold tabular-nums text-foreground sm:text-4xl">
                       {data.wallet.isPending ? (
                         <span
                           className="inline-block h-9 w-28 animate-pulse rounded-lg bg-primary/10"
@@ -861,22 +858,32 @@ function ProfileContent({ demoAccount }) {
                           <span className="text-base font-semibold">نقطة</span>
                         </>
                       )}
-                    </h2>
+                    </p>
                     <p className="mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
                       استخدمي نقاطك لشراء القطع واستمتعي بتجربة Loopie الدائرية.
                     </p>
                   </div>
-                  <motion.button
-                    type="button"
-                    whileHover={{ y: -2 }}
-                    whileTap={{ scale: 0.97 }}
-                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    onClick={() => setTopUpOpen(true)}
-                    className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:w-auto"
+                  <div
+                    aria-hidden="true"
+                    className="relative isolate hidden size-24 place-items-center sm:grid lg:size-28"
                   >
-                    <Plus aria-hidden="true" className="size-5" />
+                    <span className="absolute inset-x-0 bottom-2 -z-10 h-12 rounded-full bg-loopie-pink-100/55" />
+                    <LoopieMascot
+                      pose="heart"
+                      className="size-24 lg:size-28 [&_.loopie-mascot]:h-full! [&_.loopie-mascot]:w-full!"
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="storefront"
+                    size="lg"
+                    shadow="soft"
+                    icon={Plus}
+                    onClick={() => setTopUpOpen(true)}
+                    className="w-full sm:col-span-2 sm:w-fit xl:col-span-1"
+                  >
                     اشحن نقاطك
-                  </motion.button>
+                  </Button>
                 </div>
                 <QueryError
                   query={data.wallet}
@@ -894,37 +901,25 @@ function ProfileContent({ demoAccount }) {
                 className="min-h-72 overflow-hidden rounded-3xl border border-primary/15 bg-primary-foreground p-4 shadow-surface sm:p-6"
                 aria-labelledby="profile-section-title"
               >
-                <header className="mb-5 flex items-center justify-between gap-3 border-b border-primary/10 pb-4">
-                  <div className="flex items-center gap-3">
-                    <motion.span
-                      whileHover={{ rotate: -5, scale: 1.05 }}
-                      whileTap={{ scale: 0.94 }}
-                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                      className="grid size-10 place-items-center rounded-2xl bg-primary/10 text-primary"
-                    >
-                      <ActiveIcon aria-hidden="true" className="size-5" />
-                    </motion.span>
-                    <h2 id="profile-section-title" className="text-heading-sm">
-                      {activeSection?.label}
-                    </h2>
-                  </div>
-                  <motion.button
-                    type="button"
-                    whileHover={{ y: -1 }}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                    onClick={() => setDrawerOpen(true)}
-                    aria-label="فتح قائمة الحساب"
-                    aria-expanded={drawerOpen}
-                    className="inline-flex size-10 items-center justify-center rounded-2xl border border-primary/15 bg-background text-foreground shadow-2xs transition-colors hover:bg-muted hover:text-primary lg:hidden"
-                  >
-                    <Menu aria-hidden="true" className="size-5" />
-                  </motion.button>
+                <header
+                  className={
+                    active === "orders"
+                      ? "sr-only"
+                      : "mb-5 flex items-center gap-3 border-b border-primary/15 pb-4"
+                  }
+                >
+                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-loopie-soft-blue text-primary">
+                    <ActiveIcon aria-hidden="true" className="size-5" />
+                  </span>
+                  <h2 id="profile-section-title" className="text-heading-sm">
+                    {activeSection?.label}
+                  </h2>
                 </header>
                 <ProfileSection
                   active={active}
                   user={user}
                   data={data}
+                  canEditAccount={Boolean(accessToken) && !demoAccount}
                   favoriteIds={favoriteIds}
                   onFavorite={toggleFavorite}
                 />
@@ -936,6 +931,7 @@ function ProfileContent({ demoAccount }) {
 
       {drawerOpen && (
         <div
+          dir="rtl"
           className="fixed inset-0 z-50 flex justify-start bg-black/40 backdrop-blur-[1px] lg:hidden"
           role="dialog"
           aria-modal="true"
@@ -1026,7 +1022,7 @@ function ProfileContent({ demoAccount }) {
           </ol>
         </DialogContent>
       </Dialog>
-    </>
+    </MotionConfig>
   );
 }
 

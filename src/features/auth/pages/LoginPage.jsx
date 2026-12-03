@@ -1,3 +1,4 @@
+import { authMockMode } from "@/lib/api/apiConfig.js";
 import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
@@ -8,7 +9,6 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useSignIn } from "@/features/auth/hooks/useAuthMutations.js";
 import { getAuthReturnTo } from "@/features/auth/utils/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
-import { useResendVerification } from "../hooks/useAuthMutations.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 import {
   IdentifierField,
@@ -24,8 +24,6 @@ import {
 export default function LoginPage() {
   const { mutateAsync: signIn } = useSignIn();
   const navigate = useNavigate();
-  const resend = useResendVerification();
-  const [unverified, setUnverified] = useState(null);
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [formError, setFormError] = useState("");
@@ -55,6 +53,16 @@ export default function LoginPage() {
         identifierType,
       });
       setSessionError(null);
+      if (session.verification) {
+        navigate(paths.verifyOtp, {
+          state: {
+            verification: session.verification,
+            identifier,
+            from: location.state?.from ?? location.state?.returnTo,
+          },
+        });
+        return;
+      }
       navigate(
         getAuthReturnTo(
           location.state?.from ?? location.state?.returnTo,
@@ -63,31 +71,13 @@ export default function LoginPage() {
         { replace: true },
       );
     } catch (error) {
-      if (error.code === "ACCOUNT_UNVERIFIED")
-        setUnverified({ identifier, identifierType });
       setFormError(getAuthError(error, "login", identifierType));
     }
   }
 
   function clearFormError(field) {
     setFormError("");
-    setUnverified(null);
     clearErrors(field);
-  }
-
-  async function sendVerification() {
-    try {
-      const verification = await resend.mutateAsync(unverified);
-      navigate(paths.verifyOtp, {
-        state: {
-          verification,
-          identifier: unverified.identifier,
-          from: location.state?.from,
-        },
-      });
-    } catch (error) {
-      setFormError(getAuthError(error, "verify"));
-    }
   }
 
   return (
@@ -118,16 +108,6 @@ export default function LoginPage() {
       {formError && (
         <div className="auth-alert auth-alert-error" role="alert">
           {formError}
-          {unverified && (
-            <button
-              className="auth-inline-link"
-              type="button"
-              disabled={resend.isPending}
-              onClick={sendVerification}
-            >
-              {resend.isPending ? "جارٍ الإرسال…" : "إرسال رمز التحقق"}
-            </button>
-          )}
         </div>
       )}
 
@@ -157,6 +137,7 @@ export default function LoginPage() {
           <label className="auth-check-label">
             <input
               type="checkbox"
+              disabled={!authMockMode}
               aria-describedby="remember-me-note"
               {...register("rememberMe")}
             />
@@ -171,13 +152,11 @@ export default function LoginPage() {
           </Link>
         </div>
         <p className="auth-feature-note" id="remember-me-note">
-          يعتمد حفظ الجلسة على دعم خدمة المصادقة.
+          {authMockMode
+            ? "يعتمد حفظ الجلسة على دعم خدمة المصادقة."
+            : "تبقى الجلسة عند تحديث الصفحة ضمن التبويب الحالي."}
         </p>
-        <button
-          className="auth-submit"
-          type="submit"
-          disabled={isSubmitting || resend.isPending}
-        >
+        <button className="auth-submit" type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
               <LoaderCircle aria-hidden="true" className="auth-spinner" />

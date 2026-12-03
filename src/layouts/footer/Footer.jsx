@@ -3,16 +3,18 @@ import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { paths } from "@/app/router/paths.js";
 import { Camera, Mail, Sparkles } from "lucide-react";
 import { Link } from "react-router";
-import icon from "@/assets/icons/icon.svg";
+import icon from "@/assets/icons/icon.svg?raw";
 import wordmark from "@/assets/icons/wordmark.svg";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import compactFooterCloud from "./assets/footer-cloud-compact.svg";
 import footerCloud from "./assets/footer-cloud.svg";
 
 const socialIcons =
-  "grid size-11 place-items-center rounded-full border border-primary/15 text-primary";
+  "grid size-11 place-items-center rounded-full border border-primary bg-primary text-primary-foreground shadow-sm shadow-foreground/15 hover:border-loopie-blue-600 hover:bg-loopie-blue-600 hover:shadow-md hover:shadow-foreground/20 motion-safe:transition-[background-color,border-color,box-shadow,translate] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-0.5";
+const footerLink =
+  "rounded-sm underline decoration-transparent underline-offset-4 hover:text-primary hover:decoration-current focus-visible:text-primary focus-visible:decoration-current motion-safe:transition-colors";
 
-export function Footer() {
+export function Footer({ storyButtonShadow } = {}) {
   const canUseStorefront = useCanUseStorefront();
   return (
     <footer
@@ -33,9 +35,13 @@ export function Footer() {
             <Link
               to={paths.home}
               aria-label="Loopie — الرئيسية"
-              className="inline-flex items-center gap-2"
+              className="group inline-flex items-center gap-2 rounded-sm"
             >
-              <img src={icon} alt="" className="h-10 w-auto" />
+              <span
+                aria-hidden="true"
+                className="grid size-10 place-items-center [&>svg]:size-full [&_.loopie-brand-mouth]:origin-center [&_.loopie-brand-mouth]:transform-fill [&_.loopie-brand-mouth]:motion-safe:transition-transform [&_.loopie-brand-mouth]:group-hover:scale-115 [&_.loopie-brand-mouth]:group-focus-visible:scale-115"
+                dangerouslySetInnerHTML={{ __html: icon }}
+              />
               <img src={wordmark} alt="" className="w-24" />
             </Link>
             <h2 className="mt-5 text-2xl font-extrabold">
@@ -46,7 +52,13 @@ export function Footer() {
               <br />
               اختيارات حلوة لصغيرك، وألطف على بكرا.
             </p>
-            <Button asChild variant="storefront" size="lg" className="mt-4">
+            <Button
+              asChild
+              variant="storefront"
+              size="lg"
+              shadow={storyButtonShadow}
+              className="mt-4"
+            >
               <Link to={paths.products}>
                 <Sparkles aria-hidden="true" />
                 بلّش الحكاية
@@ -58,12 +70,12 @@ export function Footer() {
             <h2 className="mb-5 font-bold">اكتشف لوبي</h2>
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li>
-                <Link to={paths.products} className="hover:text-primary">
+                <Link to={paths.products} className={footerLink}>
                   منتجاتنا
                 </Link>
               </li>
               <li>
-                <Link to={paths.story} className="hover:text-primary">
+                <Link to={paths.story} className={footerLink}>
                   قصّتنا
                 </Link>
               </li>
@@ -72,13 +84,13 @@ export function Footer() {
                   <li>
                     <Link
                       to={paths.requestPiece}
-                      className="hover:text-primary"
+                      className={footerLink}
                     >
                       اطلب قطعة
                     </Link>
                   </li>
                   <li>
-                    <Link to={paths.sellPiece} className="hover:text-primary">
+                    <Link to={paths.sellPiece} className={footerLink}>
                       اعرض قطعتك
                     </Link>
                   </li>
@@ -96,12 +108,12 @@ export function Footer() {
                 </span>
               </li>
               <li>
-                <Link to={paths.account} className="hover:text-primary">
+                <Link to={paths.account} className={footerLink}>
                   حسابي ونقاطي
                 </Link>
               </li>
               <li>
-                <Link to={paths.contact} className="hover:text-primary">
+                <Link to={paths.contact} className={footerLink}>
                   تواصل معنا
                 </Link>
               </li>
@@ -122,7 +134,7 @@ export function Footer() {
             </p>
             <Link
               to={paths.contact}
-              className="mt-3 inline-block text-sm font-bold text-primary underline underline-offset-4"
+              className="mt-3 inline-block rounded-sm text-sm font-bold text-primary underline underline-offset-4 hover:text-loopie-blue-600 focus-visible:text-loopie-blue-600 motion-safe:transition-colors"
             >
               ابعتلنا رسالة
             </Link>

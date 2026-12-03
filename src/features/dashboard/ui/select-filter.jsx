@@ -7,7 +7,14 @@ import {
   SelectValue,
 } from "../../../shared/components/ui/select";
 
-export function Filter({ label, value, options, onChange, compact = false }) {
+export function Filter({
+  label,
+  value,
+  options,
+  onChange,
+  compact = false,
+  icon: Icon,
+}) {
   return (
     <label className="grid min-w-0 gap-1.5 text-label">
       {label}
@@ -23,6 +30,9 @@ export function Filter({ label, value, options, onChange, compact = false }) {
               : "w-full"
           }
         >
+          {Icon && (
+            <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+          )}
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper" align="start">

@@ -5,6 +5,7 @@ import { createServer } from "vite";
 let server;
 let api;
 let authStore;
+let settings;
 const sessionStorageData = new Map();
 
 before(async () => {
@@ -14,10 +15,15 @@ before(async () => {
     removeItem: (key) => sessionStorageData.delete(key),
   };
   server = await createServer({
+    mode: "test",
+    envDir: false,
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
   api = await server.ssrLoadModule("/src/features/auth/api/authApi.js");
+  settings = await server.ssrLoadModule(
+    "/src/features/profile/api/accountSettings.api.js",
+  );
   authStore = await server.ssrLoadModule(
     "/src/features/auth/store/authStore.js",
   );
@@ -29,11 +35,7 @@ after(async () => {
 });
 
 test("mock auth supports sign-in, current user, refresh, registration and sign-out", async () => {
-  const session = await api.signIn(
-    "reem@example.com",
-    "loopie123",
-    "email",
-  );
+  const session = await api.signIn("reem@example.com", "loopie123", "email");
   assert.equal(session.user.id, "user-1");
   assert.equal(sessionStorageData.has("loopy.authenticated"), false);
 
@@ -56,21 +58,30 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
   assert.equal(registration.session, null);
   assert.equal(registration.user.fullName, "مستخدم جديد");
 
-  await assert.rejects(
-    api.signIn("new-user@example.com", "password123", "email"),
-    { code: "ACCOUNT_UNVERIFIED" },
+  await api.signOut();
+  const { verification } = await api.signIn(
+    "new-user@example.com",
+    "password123",
+    "email",
   );
+  assert.equal(verification.requiresOtp, true);
+  assert.equal(authStore.useAuthStore.getState().accessToken, null);
+  const renewed = await api.resendVerification({
+    challengeId: verification.challengeId,
+  });
+  assert.notEqual(renewed.challengeId, verification.challengeId);
   await assert.rejects(
     api.verifyAccount({
-      challengeId: registration.verification.id,
+      challengeId: renewed.challengeId,
       code: "invalid",
     }),
     { code: "INVALID_VERIFICATION_CODE" },
   );
-  await api.verifyAccount({
-    challengeId: registration.verification.id,
-    code: registration.verification.demoCode,
+  const verifiedSession = await api.verifyAccount({
+    challengeId: renewed.challengeId,
+    code: renewed.demoCode,
   });
+  assert.equal(verifiedSession.user.id, registration.user.id);
   await api.signOut();
   assert.equal(api.hasSessionMarker(), false);
   assert.equal(authStore.useAuthStore.getState().accessToken, null);
@@ -80,14 +91,20 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
     "email",
   );
   assert.equal(registeredSession.user.id, registration.user.id);
+  await settings.updateAccountProfile({
+    name: "Updated Name",
+    city: "Damascus",
+  });
+  assert.equal((await api.getCurrentUser()).data.data.city, "Damascus");
   await api.signOut();
-  const { demoResetToken: token } = await api.requestPasswordReset({
+  const { challengeId, demoCode } = await api.requestPasswordReset({
     identifier: "new-user@example.com",
     identifierType: "email",
   });
-  await api.resetPassword({ token, password: "changed123" });
-  await assert.rejects(api.resetPassword({ token, password: "changed123" }), {
-    code: "INVALID_RESET_TOKEN",
+  const reset = { challengeId, code: demoCode, newPassword: "changed123" };
+  await api.resetPassword(reset);
+  await assert.rejects(api.resetPassword(reset), {
+    code: "INVALID_VERIFICATION_CODE",
   });
   await assert.rejects(
     api.signIn("new-user@example.com", "password123", "email"),
@@ -97,6 +114,48 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
     (await api.signIn("new-user@example.com", "changed123", "email")).user.id,
     registration.user.id,
   );
+  const field = "email";
+  const contact = await settings.changeContact({
+    field,
+    step: "request",
+    data: { currentPassword: "changed123", email: "updated-user@example.com" },
+  });
+  const change = await settings.changeContact({
+    field,
+    step: "complete",
+    data: { challengeId: contact.challengeId, code: contact.demoCode },
+  });
+  assert.equal(change.signInRequired, true);
+  await api.signOut();
+  assert.equal(
+    (await api.signIn("updated-user@example.com", "changed123", "email")).user
+      .id,
+    registration.user.id,
+  );
+});
+
+test("authenticated password change checks the current password and returns no OTP challenge", async () => {
+  const identifier = "reem@example.com";
+  await api.signIn(identifier, "loopie123", "email");
+  await assert.rejects(
+    settings.changePassword({
+      currentPassword: "wrong",
+      newPassword: "next12345",
+    }),
+    { status: 422 },
+  );
+  assert.deepEqual(
+    await settings.changePassword({
+      currentPassword: "loopie123",
+      newPassword: "next12345",
+    }),
+    { changed: true, signInRequired: true },
+  );
+  await api.signOut();
+  await assert.rejects(api.signIn(identifier, "loopie123", "email"), {
+    status: 401,
+  });
+  assert.ok((await api.signIn(identifier, "next12345", "email")).accessToken);
 });
 
 test("mock auth returns API-shaped unauthorized errors for invalid credentials", async () => {

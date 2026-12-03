@@ -1,6 +1,4 @@
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import bottomCloud from "../boxes/assets/bottom-cloud.svg";
-import topCloud from "../boxes/assets/top-cloud.svg";
 import { EnvironmentBenefitCard } from "./components/EnvironmentBenefitCard";
 import { EnvironmentIllustration } from "./components/EnvironmentIllustration";
 import { EnvironmentIntro } from "./components/EnvironmentIntro";

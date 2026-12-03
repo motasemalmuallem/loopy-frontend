@@ -48,10 +48,10 @@ export const recoverySchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    password: requiredPasswordSchema.min(
-      8,
-      "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
-    ),
+    code: verificationSchema.shape.code,
+    password: requiredPasswordSchema
+      .min(8, "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.")
+      .max(128),
     confirmPassword: z.string(),
   })
   .refine(({ password, confirmPassword }) => password === confirmPassword, {
@@ -117,6 +117,9 @@ export function getAuthError(error, mode, identifierType) {
       return "لم تُرجع خدمة المصادقة بيانات الجلسة المطلوبة. يرجى المحاولة لاحقاً.";
     }
     return "تعذر الاتصال بخدمة المصادقة. تحقق من اتصالك بالإنترنت ثم حاول مجدداً.";
+  }
+  if (mode === "verify" && [400, 401, 422].includes(status)) {
+    return `تعذّر تأكيد الرمز. تحقق منه أو اطلب رمزاً جديداً.${detail}`;
   }
   if (status === 401) {
     return mode === "register"
