@@ -1,14 +1,11 @@
 import { useEffect } from "react";
-import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import clothesIcon from "@/assets/icons/clothes.svg";
 import { CustomerSaleForm } from "@/features/dashboard/features/orders/components/CustomerSaleForm.jsx";
 import { Footer } from "@/layouts/footer/Footer.jsx";
 import { Navbar } from "@/layouts/navbar/Navbar.jsx";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
-
-const MotionLink = motion.create(Link);
 
 export default function SellPiecePage() {
   const navigate = useNavigate();
@@ -42,14 +39,14 @@ export default function SellPiecePage() {
             border-radius: 9999px;
             box-shadow: 0 2px 8px -2px rgb(15 23 42 / 0.08);
           }
-          .sell-piece-scope :is(button, [role="button"]):hover {
+          .sell-piece-scope :is(button, [role="button"]):hover:not(:disabled) {
             transform: translateY(-1px);
             box-shadow: 0 4px 12px -2px rgb(15 23 42 / 0.12);
           }
-          .sell-piece-scope :is(button, [role="button"]):active {
+          .sell-piece-scope :is(button, [role="button"]):active:not(:disabled) {
             transform: translateY(0) scale(0.975);
           }
-          .sell-piece-scope :is(button[type="submit"], .btn-primary, [data-variant="primary"]) {
+          .sell-piece-scope :is(button[type="submit"], .btn-primary, [data-variant="primary"], [data-variant="default"]) {
             background: linear-gradient(
               135deg,
               color-mix(in oklab, var(--primary, #2563eb) 92%, var(--loopie-blue-100, #dbeafe) 8%),
@@ -58,21 +55,24 @@ export default function SellPiecePage() {
             color: var(--primary-foreground, #ffffff);
             border-color: transparent;
           }
-          .sell-piece-scope :is(button[type="button"], button:not([type="submit"])) {
-            background-color: var(--background, #ffffff);
-            color: var(--foreground, #0f172a);
-            border: 1px solid color-mix(in oklab, var(--border, #e2e8f0) 80%, transparent);
+          .sell-piece-scope :is(button[type="button"], button:not([type="submit"]), button[data-variant="outline"], [data-variant="outline"], [data-variant="secondary"]) {
+            background-color: #fef3c7 !important;
+            color: #78350f !important;
+            border: 1px solid #fde68a !important;
             box-shadow: 0 1px 4px rgb(15 23 42 / 0.05);
           }
-          .sell-piece-scope :is(button[type="button"], button:not([type="submit"])):hover {
-            background-color: color-mix(in oklab, var(--muted, #f1f5f9) 65%, var(--background, #ffffff) 35%);
-            color: var(--foreground, #0f172a);
-            border-color: color-mix(in oklab, var(--border, #e2e8f0) 95%, transparent);
+          .sell-piece-scope :is(button[type="button"], button:not([type="submit"]), button[data-variant="outline"], [data-variant="outline"], [data-variant="secondary"]):hover:not(:disabled) {
+            background-color: #fde68a !important;
+            color: #451a03 !important;
+            border-color: #fcd34d !important;
           }
           .sell-piece-scope :is(input, textarea, select) {
+            background-color: color-mix(in oklab, var(--background, #ffffff) 96%, transparent) !important;
+            border-color: color-mix(in oklab, var(--border, #e2e8f0) 80%, transparent);
             box-shadow: 0 2px 9px -2px rgb(15 23 42 / 0.06);
           }
           .sell-piece-scope :is(input, textarea, select):hover {
+            border-color: color-mix(in oklab, var(--primary, #2563eb) 28%, var(--border, #e2e8f0) 72%);
             box-shadow: 0 4px 13px -2px rgb(15 23 42 / 0.08);
           }
           .sell-piece-scope :is(button, a, [role="button"], input, textarea, select):focus-visible {
@@ -82,13 +82,17 @@ export default function SellPiecePage() {
               0 0 0 3.5px color-mix(in oklab, var(--ring, #3b82f6) 16%, transparent),
               0 5px 14px -3px rgb(15 23 42 / 0.11);
           }
-          .soft-sell-section :is(section, [data-slot="card"], > div:first-child) {
+          .soft-sell-section > section,
+          .soft-sell-section > form > section,
+          .soft-sell-section > div > section,
+          .soft-sell-section > form,
+          .soft-sell-section [data-slot="card"] {
             border-radius: 1.5rem;
             border-color: color-mix(in oklab, var(--border, #e2e8f0) 75%, transparent);
             background-color: color-mix(in oklab, var(--background, #ffffff) 97%, transparent);
             box-shadow: 0 6px 24px -10px rgb(15 23 42 / 0.07);
           }
-          .soft-sell-section :is(section > header, [data-slot="card-header"]) {
+          .soft-sell-section :is(section > header, form > header, [data-slot="card-header"]) {
             border-bottom-color: color-mix(in oklab, var(--border, #e2e8f0) 65%, transparent);
             background: linear-gradient(
               to left,
@@ -97,7 +101,7 @@ export default function SellPiecePage() {
               color-mix(in oklab, var(--loopie-blue-100, #dbeafe) 26%, transparent)
             );
           }
-          .soft-sell-section :is(section footer, [data-slot="card-footer"]) {
+          .soft-sell-section :is(section footer, form footer, [data-slot="card-footer"]) {
             border-top-color: color-mix(in oklab, var(--border, #e2e8f0) 65%, transparent);
             background: linear-gradient(
               to left,
@@ -125,17 +129,6 @@ export default function SellPiecePage() {
                 صغرت على صغيرك؟ يمكن تكون بداية حكاية حلوة لغيره.
               </p>
             </header>
-
-            <MotionLink
-              to="/"
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex min-h-10 shrink-0 items-center gap-2 self-center rounded-full border border-primary/20 bg-background/85 px-4 text-sm text-primary hover:bg-loopie-soft-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-[background-color,border-color,color,box-shadow] motion-safe:duration-200 motion-safe:ease-out sm:self-auto"
-            >
-              <ArrowRight aria-hidden="true" className="size-4" />
-              العودة للرئيسية
-            </MotionLink>
           </motion.div>
 
           <div className="grid min-w-0 items-start gap-6 sm:gap-8 lg:grid-cols-12">

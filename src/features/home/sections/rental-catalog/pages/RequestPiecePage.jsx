@@ -1,14 +1,11 @@
 import { useEffect } from "react";
-import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import jumpIcon from "@/assets/icons/jump.svg";
 import { Footer } from "@/layouts/footer/Footer.jsx";
 import { Navbar } from "@/layouts/navbar/Navbar.jsx";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 import PieceRequestForm from "../components/PieceRequestForm.jsx";
-
-const MotionLink = motion.create(Link);
 
 export default function RequestPiecePage() {
   const navigate = useNavigate();
@@ -88,17 +85,6 @@ export default function RequestPiecePage() {
                 ما لقيت طلبك؟ خلّينا ندوّر عليه سوا.
               </p>
             </header>
-
-            <MotionLink
-              to="/"
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="inline-flex min-h-10 shrink-0 items-center gap-2 self-center rounded-full border border-primary/20 px-4 text-sm text-primary hover:bg-loopie-soft-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-safe:transition-[background-color,border-color,color,box-shadow] motion-safe:duration-200 motion-safe:ease-out sm:self-auto"
-            >
-              <ArrowRight aria-hidden="true" className="size-4" />
-              العودة للرئيسية
-            </MotionLink>
           </motion.div>
 
           <div className="grid min-w-0 items-start gap-6 sm:gap-8 lg:grid-cols-12">

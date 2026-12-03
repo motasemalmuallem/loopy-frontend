@@ -1,5 +1,6 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { AUTH_API_BASE_URL, authMockMode } from "@/lib/api/apiConfig.js";
+import { ApiError } from "@/lib/api/ApiError.js";
 import { useAuthStore } from "../store/authStore.js";
 
 import { authEndpoints } from "./authEndpoints.js";
@@ -20,6 +21,7 @@ const authRequestConfig = {
 };
 
 const refreshTokenKey = "loopie.auth.refresh-token";
+const refreshTokenPattern = /^r1\.[A-Za-z0-9_-]{43}$/;
 
 export function expireSession() {
   storeRefreshToken(null);
@@ -185,14 +187,18 @@ export function refreshSession() {
     const refreshToken =
       initialState.refreshToken ??
       (!authMockMode ? readStoredRefreshToken() : null);
-    if (!authMockMode && !refreshToken) {
-      return Promise.reject(new Error("Missing refresh token."));
-    }
     const body = refreshToken ? { refreshToken } : {};
 
-    refreshPromise = apiClient
-      .post(authEndpoints.refresh, body, {
-        ...authRequestConfig,
+    refreshPromise = Promise.resolve()
+      .then(() => {
+        if (!authMockMode && !refreshTokenPattern.test(refreshToken ?? "")) {
+          throw new ApiError({
+            status: 401,
+            code: "UNAUTHENTICATED",
+            message: "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.",
+          });
+        }
+        return apiClient.post(authEndpoints.refresh, body, authRequestConfig);
       })
       .then(({ data }) => {
         const latestState = useAuthStore.getState();

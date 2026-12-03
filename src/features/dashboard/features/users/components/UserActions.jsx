@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { MapPin, Pencil, Save, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { updateDemoUser } from "@/features/dashboard/api/admin-api";
+import { useUpdateUser } from "../hooks/useUsers.js";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
@@ -19,17 +18,11 @@ import { RowActionButton } from "../../../ui/row-action-button";
 
 export function UserActions({ row }) {
   const [editing, setEditing] = useState(false);
-  const client = useQueryClient();
   const name = row.fields["الاسم"];
-  const refresh = () => client.invalidateQueries({ queryKey: ["admin"] });
 
-  const edit = useMutation({
-    mutationFn: updateDemoUser,
-    onSuccess: async () => {
-      await refresh();
-      setEditing(false);
-      toast.success("تم حفظ بيانات المستخدم.");
-    },
+  const edit = useUpdateUser(() => {
+    setEditing(false);
+    toast.success("تم حفظ بيانات المستخدم.");
   });
 
   function submitEdit(event) {
