@@ -1,7 +1,7 @@
 export const authEndpoints = {
   signIn: import.meta.env.VITE_AUTH_SIGN_IN_PATH?.trim() || "/auth/login",
   register: import.meta.env.VITE_AUTH_REGISTER_PATH?.trim() || "/auth/register",
-  refresh: import.meta.env.VITE_AUTH_REFRESH_PATH?.trim() || "/auth/refresh",
+  refresh: import.meta.env.VITE_AUTH_REFRESH_PATH?.trim() || "/api/v1/auth/refresh",
   me: import.meta.env.VITE_AUTH_GET_MY_PATH?.trim() || "/auth/me",
   forgotPassword:
     import.meta.env.VITE_AUTH_FORGOT_PASSWORD_PATH?.trim() ||
