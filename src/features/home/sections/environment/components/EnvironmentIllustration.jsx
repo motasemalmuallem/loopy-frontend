@@ -16,8 +16,8 @@ export function EnvironmentIllustration({ src, alt, backdrop }) {
       <img
         src={src}
         alt={alt}
-        width={551}
-        height={524}
+        width={669}
+        height={669}
         loading="lazy"
         className="h-auto w-full"
         onError={() => setFailedSrc(src)}
