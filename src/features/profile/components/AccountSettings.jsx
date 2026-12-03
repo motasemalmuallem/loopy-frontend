@@ -1,10 +1,24 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { Ellipsis, LockKeyhole, Mail, Pencil, Phone } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
 import {
   getAuthError,
@@ -17,6 +31,29 @@ import {
   contactRequestSchema,
   profileSchema,
 } from "../schemas/accountSettings.js";
+
+const actions = {
+  profile: {
+    title: "تعديل البيانات",
+    description: "عدّل اسمك ومدينتك.",
+    icon: Pencil,
+  },
+  email: {
+    title: "تغيير البريد الإلكتروني",
+    description: "أدخل البريد الجديد وكلمة مرورك الحالية لإرسال رمز التحقق.",
+    icon: Mail,
+  },
+  phoneNumber: {
+    title: "تغيير رقم الهاتف",
+    description: "أدخل الرقم الجديد وكلمة مرورك الحالية لإرسال رمز التحقق.",
+    icon: Phone,
+  },
+  password: {
+    title: "تغيير كلمة المرور",
+    description: "أدخل كلمة المرور الحالية والجديدة.",
+    icon: LockKeyhole,
+  },
+};
 
 function Field({ label, error, ...props }) {
   return (
@@ -32,7 +69,7 @@ function Field({ label, error, ...props }) {
   );
 }
 
-function ChangeContact({ field, contact }) {
+function ChangeContact({ field, contact, onClose }) {
   const navigate = useNavigate();
   const [challenge, setChallenge] = useState(null);
   const [error, setError] = useState("");
@@ -59,6 +96,8 @@ function ChangeContact({ field, contact }) {
           step: "complete",
           data: { challengeId: challenge.challengeId, code: values.code },
         });
+        toast.success("تم تحديث بيانات التواصل.");
+        onClose();
         if (result.signInRequired) navigate(paths.signIn, { replace: true });
       } else {
         const result = await contact.mutateAsync({
@@ -129,32 +168,25 @@ function ChangeContact({ field, contact }) {
               ? "تأكيد التغيير"
               : "إرسال رمز التحقق"}
         </Button>
-        {challenge && (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={() => {
-              reset();
-              setError("");
-              setChallenge(null);
-            }}
-          >
-            إلغاء
-          </Button>
-        )}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={onClose}
+        >
+          إلغاء
+        </Button>
       </div>
     </form>
   );
 }
 
-function ChangePassword({ password, onCancel }) {
+function ChangePassword({ password, onClose }) {
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     setError,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(changePasswordSchema),
@@ -164,8 +196,8 @@ function ChangePassword({ password, onCancel }) {
   async function submit(values) {
     try {
       const { signInRequired } = await password.mutateAsync(values);
-      reset();
       toast.success("تم تغيير كلمة المرور.");
+      onClose();
       if (signInRequired) navigate(paths.signIn, { replace: true });
     } catch (error) {
       setError("root", { message: getAuthError(error, "password-change") });
@@ -201,7 +233,7 @@ function ChangePassword({ password, onCancel }) {
           type="button"
           variant="outline"
           disabled={isSubmitting}
-          onClick={onCancel}
+          onClick={onClose}
         >
           إلغاء
         </Button>
@@ -210,14 +242,10 @@ function ChangePassword({ password, onCancel }) {
   );
 }
 
-export function AccountSettings({ user }) {
-  const { profile, contact, password } = useAccountSettings();
-  const [field, setField] = useState(null);
-  const changingCredentials = contact.isPending || password.isPending;
+function EditProfile({ user, profile, onClose }) {
   const {
     register,
     handleSubmit,
-    reset,
     setError,
     formState: { errors, isDirty, dirtyFields, isSubmitting },
   } = useForm({
@@ -235,66 +263,112 @@ export function AccountSettings({ user }) {
     if (values.city && values.city !== user.city) data.city = values.city;
     if (!Object.keys(data).length) return;
     try {
-      const saved = await profile.mutateAsync(data);
-      reset({ name: saved.name ?? saved.fullName, city: saved.city ?? "" });
+      await profile.mutateAsync(data);
+      toast.success("تم حفظ البيانات.");
+      onClose();
     } catch (error) {
       setError("root", { message: getAuthError(error, "profile") });
     }
   }
 
   return (
-    <section className="mt-4 grid gap-4 rounded-2xl border border-border p-4">
-      <h3 className="font-bold">إعدادات الحساب</h3>
-      <form className="grid gap-3" onSubmit={handleSubmit(save)} noValidate>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="الاسم" error={errors.name} {...register("name")} />
-          <Field label="المدينة" error={errors.city} {...register("city")} />
-        </div>
-        {errors.root && (
-          <p role="alert" className="text-error">
-            {errors.root.message}
-          </p>
-        )}
-        {profile.isSuccess && !isDirty && <p role="status">تم حفظ البيانات.</p>}
-        <Button
-          type="submit"
-          className="justify-self-start"
-          disabled={!isDirty || isSubmitting}
-        >
-          حفظ البيانات
-        </Button>
-      </form>
+    <form className="grid gap-3" onSubmit={handleSubmit(save)} noValidate>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="الاسم" error={errors.name} {...register("name")} />
+        <Field label="المدينة" error={errors.city} {...register("city")} />
+      </div>
+      {errors.root && (
+        <p role="alert" className="text-error">
+          {errors.root.message}
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={changingCredentials}
-          onClick={() => setField("email")}
-        >
-          تغيير البريد الإلكتروني
+        <Button type="submit" disabled={!isDirty || isSubmitting}>
+          {isSubmitting ? "جارٍ الحفظ…" : "حفظ البيانات"}
         </Button>
         <Button
           type="button"
           variant="outline"
-          disabled={changingCredentials}
-          onClick={() => setField("phoneNumber")}
+          disabled={isSubmitting}
+          onClick={onClose}
         >
-          تغيير رقم الهاتف
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={changingCredentials}
-          onClick={() => setField("password")}
-        >
-          تغيير كلمة المرور
+          إلغاء
         </Button>
       </div>
-      {field === "password" ? (
-        <ChangePassword password={password} onCancel={() => setField(null)} />
-      ) : (
-        field && <ChangeContact key={field} field={field} contact={contact} />
-      )}
-    </section>
+    </form>
+  );
+}
+
+export function AccountSettings({ user }) {
+  const { profile, contact, password } = useAccountSettings();
+  const [action, setAction] = useState(null);
+  const trigger = useRef(null);
+  const busy = profile.isPending || contact.isPending || password.isPending;
+  const close = () => setAction(null);
+
+  return (
+    <div className="ms-auto">
+      <DropdownMenu dir="rtl" modal={false}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={trigger}
+            type="button"
+            size="icon"
+            variant="outline"
+            aria-label="إعدادات الحساب"
+          >
+            <Ellipsis aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onCloseAutoFocus={(event) => {
+            if (action) event.preventDefault();
+          }}
+        >
+          {Object.entries(actions).map(([key, { title, icon: Icon }]) => (
+            <DropdownMenuItem key={key} onSelect={() => setAction(key)}>
+              <Icon aria-hidden="true" />
+              {title}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog
+        open={Boolean(action)}
+        onOpenChange={(open) => {
+          if (!open && !busy) close();
+        }}
+      >
+        {action && (
+          <DialogContent
+            dir="rtl"
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              trigger.current?.focus();
+            }}
+          >
+            <DialogHeader>
+              <DialogTitle>{actions[action].title}</DialogTitle>
+              <DialogDescription>
+                {actions[action].description}
+              </DialogDescription>
+            </DialogHeader>
+            {action === "profile" ? (
+              <EditProfile user={user} profile={profile} onClose={close} />
+            ) : action === "password" ? (
+              <ChangePassword password={password} onClose={close} />
+            ) : (
+              <ChangeContact
+                key={action}
+                field={action}
+                contact={contact}
+                onClose={close}
+              />
+            )}
+          </DialogContent>
+        )}
+      </Dialog>
+    </div>
   );
 }

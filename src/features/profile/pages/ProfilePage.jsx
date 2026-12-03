@@ -8,13 +8,17 @@ import {
   CircleHelp,
   Clock3,
   Heart,
+  IdCard,
+  Languages,
   Mail,
   MapPin,
   Menu,
   Package,
+  Palette,
   Phone,
   Plus,
   RefreshCw,
+  ShieldCheck,
   Shirt,
   Store,
   UserRound,
@@ -75,6 +79,8 @@ const navigation = [
   },
   { id: "information", label: "معلوماتي", icon: UserRound },
 ];
+
+const localeLabels = { ar: "العربية", en: "الإنجليزية" };
 
 const accountDateFormat = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
@@ -178,14 +184,7 @@ function LoadingState() {
   return <LoadingIndicator label="جارٍ تحميل البيانات..." />;
 }
 
-function ProfileSection({
-  active,
-  user,
-  data,
-  favoriteIds,
-  onFavorite,
-  canEditAccount,
-}) {
+function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
   const {
     data: catalog = [],
     isPending: catalogPending,
@@ -566,48 +565,65 @@ function ProfileSection({
   const sellerProfile = user?.sellerProfile ?? user?.seller_profile;
   const sellerStatus =
     user?.isSeller ?? user?.is_seller ?? sellerProfile ?? null;
+  const createdAt = formatDate(user?.createdAt ?? user?.created_at);
   const accountDetails = [
+    {
+      label: "الاسم الكامل",
+      icon: UserRound,
+      value: user?.fullName ?? user?.name,
+    },
     { label: "البريد الإلكتروني", icon: Mail, value: user?.email },
     { label: "رقم الهاتف", icon: Phone, value: user?.phone },
     { label: "المدينة", icon: MapPin, value: user?.city },
     {
-      label: "تاريخ إنشاء الحساب",
-      icon: CalendarDays,
-      value: formatDate(user?.createdAt ?? user?.created_at),
+      label: "الدور",
+      icon: ShieldCheck,
+      value: user?.role && getRoleLabel(user.role),
     },
     {
-      label: "حساب بائع",
-      icon: Store,
-      value: sellerStatus == null ? "غير متوفر" : sellerStatus ? "نعم" : "لا",
+      label: "اللغة المفضلة",
+      icon: Languages,
+      value: localeLabels[user?.locale] ?? user?.locale,
     },
   ];
+  if (createdAt) {
+    accountDetails.push({
+      label: "تاريخ إنشاء الحساب",
+      icon: CalendarDays,
+      value: createdAt,
+    });
+  }
+  if (sellerStatus != null) {
+    accountDetails.push({
+      label: "حساب بائع",
+      icon: Store,
+      value: sellerStatus ? "نعم" : "لا",
+    });
+  }
   return (
-    <div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {accountDetails.map(({ label, icon: Icon, value }) => (
-          <motion.div
-            key={label}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            whileHover={{ y: -2 }}
-            whileTap={{ scale: 0.992 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="flex min-w-0 items-start gap-3 rounded-2xl border border-primary/10 bg-background/80 p-4 transition-colors hover:border-primary/20"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
+    <dl className="grid gap-3 sm:grid-cols-2">
+      {accountDetails.map(({ label, icon: Icon, value }) => (
+        <motion.div
+          key={label}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.992 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="relative min-w-0 rounded-2xl border border-primary/10 bg-background/80 p-4 ps-16 transition-colors hover:border-primary/20"
+        >
+          <dt className="text-xs text-muted-foreground">
+            <span className="absolute start-4 top-4 grid size-9 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
               <Icon aria-hidden="true" className="size-4" />
             </span>
-            <div className="min-w-0">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
-              <dd className="mt-1 text-sm font-semibold wrap-anywhere">
-                <bdi>{displayValue(value)}</bdi>
-              </dd>
-            </div>
-          </motion.div>
-        ))}
-      </div>
-      {canEditAccount && user && <AccountSettings key={user.id} user={user} />}
-    </div>
+            {label}
+          </dt>
+          <dd className="mt-1 text-sm font-semibold wrap-anywhere">
+            <bdi>{displayValue(value)}</bdi>
+          </dd>
+        </motion.div>
+      ))}
+    </dl>
   );
 }
 
@@ -897,12 +913,15 @@ function ProfileContent({ demoAccount }) {
                   <h2 id="profile-section-title" className="text-heading-sm">
                     {activeSection?.label}
                   </h2>
+                  {active === "information" &&
+                    accessToken &&
+                    !demoAccount &&
+                    user && <AccountSettings key={user.id} user={user} />}
                 </header>
                 <ProfileSection
                   active={active}
                   user={user}
                   data={data}
-                  canEditAccount={Boolean(accessToken) && !demoAccount}
                   favoriteIds={favoriteIds}
                   onFavorite={toggleFavorite}
                 />
