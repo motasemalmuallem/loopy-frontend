@@ -10,7 +10,7 @@ export function HeroSection() {
       <div className="overflow-x-clip bg-linear-to-br from-loopie-blue-100/25 via-background to-background">
         <SectionContainer
           as="div"
-          className="grid gap-6 home-section-spacing lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16"
+          className="grid gap-6 pt-6 pb-14 sm:pt-8 sm:pb-16 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16 lg:pb-20 2xl:pt-12"
         >
           <HomeReveal immediate from="right" delay={0.1} duration={0.75}>
             <p className="mb-4 flex items-center gap-3 text-sm font-bold text-primary before:h-px before:w-6 before:bg-current lg:text-base">
@@ -37,13 +37,18 @@ export function HeroSection() {
               مع لوبي، كل قطعة بتلاقي فرحة جديدة.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild variant="storefront" size="lg">
+              <Button asChild variant="storefront" size="lg" shadow="soft">
                 <a href="#products">
                   <Shirt aria-hidden="true" />
                   اكتشف قطع لوبي
                 </a>
               </Button>
-              <Button asChild variant="storefrontSecondary" size="lg">
+              <Button
+                asChild
+                variant="storefrontSecondary"
+                size="lg"
+                shadow="soft"
+              >
                 <a href="#piece-journey">
                   <CircleHelp aria-hidden="true" />
                   كيف بتشتغل؟

@@ -39,7 +39,7 @@ export function RentalRequestBanner() {
         <img
           src={teddy}
           alt="لوبي يحتضن دبدوب"
-          className="row-span-2 h-36 w-full -rotate-6 object-contain md:h-44 lg:row-span-1 lg:w-44"
+          className="rental-mascot-float row-span-2 h-36 w-full -rotate-6 object-contain md:h-44 lg:row-span-1 lg:w-44"
         />
         <div>
           <p className="mb-2 text-label text-primary">ببالك شي معيّن؟</p>
@@ -54,6 +54,7 @@ export function RentalRequestBanner() {
         <Button
           type="button"
           variant="storefront"
+          shadow="soft"
           size="lg"
           icon={Plus}
           disabled={isRestoring}

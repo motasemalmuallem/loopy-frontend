@@ -1,13 +1,13 @@
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { adminData } from "@/shared/mocks/admin-data";
-import { isMockMode } from "@/lib/api/apiConfig.js";
+import { authBaseOverride, isMockMode } from "@/lib/api/apiConfig.js";
 import { create } from "zustand";
 import { demoAccounts } from "../mocks/demo-accounts.mock.js";
 
 export { demoAccounts };
 
 export const mockEnabled =
-  import.meta.env.VITE_USE_MOCKS === "false"
+  authBaseOverride || import.meta.env.VITE_USE_MOCKS === "false"
     ? false
     : isMockMode || import.meta.env.VITE_ADMIN_MOCK === "true";
 export function withDemoContactDetails(account) {

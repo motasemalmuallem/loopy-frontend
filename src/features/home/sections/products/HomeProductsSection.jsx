@@ -1,6 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 import { LayoutGrid } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
+import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { useEffect, useRef } from "react";
 import useEmblaCarousel from "embla-carousel-react";
@@ -91,8 +92,8 @@ export default function HomeProductsSection() {
               <ProductCard
                 key={product.id}
                 product={product}
-                saved={favorites.includes(product.id)}
-                onFavorite={favorite}
+                saved={favorites.includes(homeCatalogIds[product.id] ?? product.id)}
+                onFavorite={(id) => favorite(homeCatalogIds[id] ?? id)}
                 showActions={false}
                 scrollStyle={
                   reduceMotion
