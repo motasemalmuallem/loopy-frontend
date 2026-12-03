@@ -9,7 +9,7 @@ import {
   CardDescription,
 } from "../../../../../shared/components/ui/card";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { ToggleGroup, ToggleGroupItem } from "../../../../../shared/components/ui/toggle-group";
@@ -37,9 +37,9 @@ export function OverviewReports() {
 
   if (!query.data) {
     return (
-      <ContentPanel>
+      <DashboardPanel>
         <QueryState query={query} />
-      </ContentPanel>
+      </DashboardPanel>
     );
   }
 
@@ -71,7 +71,7 @@ export function OverviewReports() {
   ).sort(([, first], [, second]) => second - first);
 
   return (
-    <ContentPanel animated>
+    <DashboardPanel animated>
       <SummaryMetrics
         label="ملخّص العمليات"
         items={metrics.map(([label, value, icon]) => ({
@@ -87,10 +87,10 @@ export function OverviewReports() {
       >
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="overview-charts-title" className="text-heading-sm">
+            <h2 id="overview-charts-title" className="text-heading-md text-primary">
               نشاط المتجر والخدمات
             </h2>
-            <p className="text-caption text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               البيانات حتى <time dateTime={asOf}>{date(asOf)}</time>
             </p>
           </div>
@@ -166,6 +166,6 @@ export function OverviewReports() {
         </CardContent>
       </Card>
       <RecentOrders orders={recent} />
-    </ContentPanel>
+    </DashboardPanel>
   );
 }

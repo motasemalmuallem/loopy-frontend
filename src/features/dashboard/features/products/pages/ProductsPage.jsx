@@ -1,3 +1,4 @@
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useCallback, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -13,7 +14,7 @@ import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
 import { PageHeader } from "../../../../../shared/components/ui/page-header";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { RecordListPanel, RecordListFooter } from "../../../ui/record-list";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
@@ -141,7 +142,7 @@ export default function ProductsPage() {
           </Button>
         }
       />
-      <ContentPanel animated aria-busy={query.isFetching}>
+      <DashboardPanel animated aria-busy={query.isFetching}>
         <SummaryMetrics
           label={t("title")}
           items={stats.map(([key, label, icon]) => ({
@@ -157,7 +158,7 @@ export default function ProductsPage() {
           }))}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-heading-sm">{t("listings")}</h2>
+          <DashboardSectionHeading title={t("listings")} description="راجع حالة المنتجات وأسعارها وتوفّرها." />
           <Button
             icon={Download}
             variant="outline"
@@ -234,7 +235,7 @@ export default function ProductsPage() {
             </>
           )}
         </RecordListPanel>
-      </ContentPanel>
+      </DashboardPanel>
       {form && (
         <ProductForm
           product={modal.product}

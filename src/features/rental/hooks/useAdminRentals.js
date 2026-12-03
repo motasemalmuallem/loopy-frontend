@@ -14,7 +14,7 @@ import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import { listRentals, updateRental } from "../api/rentals.js";
 import { rentalKeys, rentalQueryKey } from "../api/rentals.keys.js";
 
-export function useAdminRentals() {
+export function useAdminRentals({ enabled = true } = {}) {
   const [params] = useSearchParams();
   const userId = useAuthStore((state) => state.user?.id);
   const demoId = useSession((state) => state.account?.id);
@@ -27,6 +27,7 @@ export function useAdminRentals() {
     size: getTablePageSize(params.get("size")),
   };
   return useQuery({
+    enabled,
     queryKey: rentalKeys.list(accountId, filters),
     queryFn: ({ signal }) => listRentals(filters, signal),
     placeholderData: (previous, previousQuery) =>

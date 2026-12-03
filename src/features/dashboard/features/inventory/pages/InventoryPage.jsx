@@ -1,3 +1,4 @@
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -17,7 +18,7 @@ import {
 } from "@/shared/inventory/inventory.js";
 import { useInventory } from "../hooks/useInventory.js";
 import { Button } from "../../../../../shared/components/ui/button";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
 import { PageHeader } from "../../../../../shared/components/ui/page-header";
@@ -60,7 +61,7 @@ const metrics = [
   { key: "available", label: "متاحة", icon: CheckCircle2, tone: "success" },
   { key: "reserved", label: "محجوزة", icon: PackageCheck },
   { key: "inCare", label: "ضمن مسار العناية", icon: ClipboardCheck },
-  { key: "needsRepair", label: "بحاجة لإصلاح", icon: Wrench },
+  { key: "needsRepair", label: "بحاجة لإصلاح", icon: Wrench, tone: "warning" },
 ];
 
 function UnitReferences({ unit }) {
@@ -148,7 +149,7 @@ export default function InventoryPage() {
           </Button>
         }
       />
-      <ContentPanel animated>
+      <DashboardPanel animated>
         <SummaryMetrics
           label="ملخص المخزون"
           items={metrics.map(({ key, ...metric }) => ({
@@ -156,6 +157,7 @@ export default function InventoryPage() {
             value: number.format(summary[key]),
           }))}
         />
+        <DashboardSectionHeading title="قطع المخزون" description="راجع حالة كل قطعة وتوفّرها." />
         <RecordListPanel>
           <RecordListToolbar layout={toolbarLayout}>
             <RecordSearch
@@ -281,7 +283,7 @@ export default function InventoryPage() {
             />
           </RecordListFooter>
         </RecordListPanel>
-      </ContentPanel>
+      </DashboardPanel>
       <InventoryDialog
         mode={dialog?.mode}
         unit={selectedUnit}

@@ -52,6 +52,7 @@ export default function ProductsTable({
   renderActions,
   extraColumns = [],
   showPrice = true,
+  showActionsLabel = false,
   emptyMessage,
   label = t("listings"),
 }) {
@@ -71,8 +72,10 @@ export default function ProductsTable({
           {extraColumns.map(({ label }) => (
             <TableHead key={label}>{label}</TableHead>
           ))}
-          <TableHead className="w-10">
-            <span className="sr-only">{t("actions")}</span>
+          <TableHead className={showActionsLabel ? "w-24 min-w-24" : "w-10"}>
+            <span className={showActionsLabel ? undefined : "sr-only"}>
+              {t("actions")}
+            </span>
           </TableHead>
         </TableRow>
       </TableHeader>
