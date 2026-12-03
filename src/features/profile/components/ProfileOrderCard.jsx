@@ -65,7 +65,7 @@ export function ProfileOrderCard({
           src={thumbnail}
           alt=""
           loading="lazy"
-          className="aspect-4/3 w-16 shrink-0 rounded-xl bg-loopie-pink-100/20 object-cover sm:w-24"
+          className="aspect-4/3 w-12 shrink-0 rounded-xl bg-loopie-pink-100/20 object-cover sm:w-24"
         />
       )}
       <Dialog>
@@ -82,7 +82,7 @@ export function ProfileOrderCard({
           dir="rtl"
           className="border-primary/20 bg-background text-foreground"
         >
-          <DialogTitle className="pe-10">
+          <DialogTitle className="pe-10 wrap-anywhere">
             طلب <bdi dir="ltr">#{order.id}</bdi>
           </DialogTitle>
           <DialogDescription className="mt-2">
@@ -103,7 +103,9 @@ export function ProfileOrderCard({
                   key={item.id ?? index}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 p-3 text-sm"
                 >
-                  <span>{item.name ?? "قطعة"}</span>
+                  <span className="min-w-0 wrap-anywhere">
+                    {item.name ?? "قطعة"}
+                  </span>
                   <span className="text-muted-foreground">
                     الكمية: <bdi>{item.quantity}</bdi>
                   </span>

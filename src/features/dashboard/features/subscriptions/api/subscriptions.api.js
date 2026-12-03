@@ -1,6 +1,7 @@
 import { z } from "zod";
 import apiClient from "@/lib/api/apiClient.js";
 import { ApiError } from "@/lib/api/ApiError.js";
+export { listMyChildren } from "@/features/children/api/children.api.js";
 
 const id = z.string().min(1);
 const uuid = z.string().uuid();
@@ -16,15 +17,6 @@ const planSchema = z
     exchangeFeePoints: decimal,
     sizeIds: z.array(z.string()),
     status: z.string(),
-  })
-  .passthrough();
-const childSchema = z
-  .object({
-    id: z.string().min(1),
-    nickname: z.string(),
-    birthMonth: z.string(),
-    heightCm: z.number().nullable(),
-    style: z.string().nullable(),
   })
   .passthrough();
 const sizeSchema = z
@@ -226,11 +218,6 @@ function validateIdempotencyKey(value = crypto.randomUUID()) {
 export async function listPlans({ signal } = {}) {
   const result = await request("/plans", { signal });
   return z.array(planSchema).parse(result);
-}
-
-export async function listMyChildren({ signal } = {}) {
-  const result = await request("/me/children", { signal });
-  return z.array(childSchema).parse(result);
 }
 
 export async function listSizes({ signal } = {}) {

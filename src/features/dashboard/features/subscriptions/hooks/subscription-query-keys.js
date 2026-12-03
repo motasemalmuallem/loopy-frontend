@@ -1,6 +1,8 @@
+import { childrenKeys } from "@/features/children/api/children.keys.js";
+
 export const subscriptionQueryKeys = {
   sizes: ["subscriptions", "sizes"],
-  children: (userId) => ["subscriptions", "children", userId],
+  children: childrenKeys.list,
   pickupLocations: ["subscriptions", "pickup-locations"],
   plans: ["subscriptions", "plans"],
   mine: (userId) => ["subscriptions", "mine", userId],
