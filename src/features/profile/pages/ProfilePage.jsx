@@ -1,12 +1,9 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   Baby,
   CalendarDays,
   ChevronLeft,
-  CircleHelp,
   Clock3,
   Heart,
   Languages,
@@ -64,6 +61,11 @@ import { useProfileData } from "../hooks/useProfileData.js";
 import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
 import { ChildrenSection } from "@/features/children/components/ChildrenSection.jsx";
 
+import { WalletActivity } from "@/features/wallet/components/WalletActivity.jsx";
+import { TopupDialog } from "@/features/wallet/components/TopupDialog.jsx";
+import { useWalletBalance } from "@/features/wallet/hooks/useWallet.js";
+import { formatPoints } from "@/features/wallet/utils/points.js";
+
 const MotionLink = motion.create(Link);
 
 const navigation = [
@@ -98,10 +100,6 @@ function formatDate(value, formatter = accountDateFormat) {
 
 function displayValue(value) {
   return value || "غير متوفر";
-}
-
-function formatPoints(value) {
-  return new Intl.NumberFormat("ar-SY").format(value);
 }
 
 function getExpectedReturn(rental) {
@@ -495,66 +493,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
   }
 
   if (active === "wallet") {
-    if (data.wallet.isPending) return <LoadingState />;
-    const entries = data.wallet.data?.transactions ?? [];
-    return (
-      <>
-        <QueryError query={data.wallet} message="تعذّر تحميل حركة النقاط." />
-        {entries.length ? (
-          <div className="divide-y divide-border/40">
-            {entries.map((entry, index) => {
-              const isCredit = entry.direction === "credit";
-              return (
-                <motion.article
-                  key={entry.id ?? `${entry.type}-${index}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ x: -2 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 py-4 first:pt-0 last:pb-0 sm:gap-y-4"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`grid size-10 shrink-0 place-items-center rounded-full ${isCredit ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}
-                    >
-                      {isCredit ? (
-                        <ArrowDownLeft aria-hidden="true" className="size-5" />
-                      ) : (
-                        <ArrowUpRight aria-hidden="true" className="size-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-bold">{entry.label}</h3>
-                      <p className="mt-1 text-xs wrap-anywhere text-muted-foreground">
-                        {formatDate(entry.createdAt) ?? "تاريخ غير متوفر"}
-                        {entry.referenceId && (
-                          <>
-                            {" "}
-                            · مرجع <bdi>{entry.referenceId}</bdi>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <strong
-                    className={isCredit ? "text-success" : "text-primary"}
-                  >
-                    {isCredit ? "+" : "−"}
-                    <bdi>{formatPoints(entry.amount)}</bdi> نقطة
-                  </strong>
-                </motion.article>
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={Wallet}
-            title="لا توجد حركات نقاط بعد"
-            description="ستظهر هنا عمليات البيع والشراء والإيجار وشحن النقاط."
-          />
-        )}
-      </>
-    );
+    return <WalletActivity userId={user?.id} />;
   }
 
   if (active === "subscriptions") {
@@ -720,9 +659,8 @@ function ProfileContent({ demoAccount }) {
     else next.delete("topUp");
     setSearch(next, { replace: true });
   }
-  const balance = data.wallet.data?.balance;
-  const shamCashQr = import.meta.env.VITE_SHAM_CASH_QR_URL?.trim();
-  const shamCashAccount = import.meta.env.VITE_SHAM_CASH_ACCOUNT?.trim();
+  const wallet = useWalletBalance(accountId);
+  const balance = wallet.data?.balancePoints;
 
   if (isRestoring || (accessToken && isLoading)) {
     return (
@@ -782,7 +720,7 @@ function ProfileContent({ demoAccount }) {
                   رصيد نقاطي
                 </h2>
                 <div className="mt-2 text-2xl leading-tight font-extrabold wrap-anywhere tabular-nums text-foreground sm:text-4xl">
-                  {data.wallet.isPending ? (
+                  {wallet.isPending ? (
                     <LoadingIndicator
                       compact
                       className="items-start"
@@ -823,7 +761,7 @@ function ProfileContent({ demoAccount }) {
                 اشحن نقاطك
               </Button>
             </div>
-            <QueryError query={data.wallet} message="تعذّر تحديث رصيد النقاط." />
+            <QueryError query={wallet} message="تعذّر تحديث رصيد النقاط." />
           </motion.section>
 
           {profileError && !demoAccount && (
@@ -911,52 +849,11 @@ function ProfileContent({ demoAccount }) {
         </SectionContainer>
       </main>
 
-      <Dialog open={topUpOpen} onOpenChange={setTopUpOpen}>
-        <DialogContent
-          dir="rtl"
-          className="rounded-3xl border-primary/20 bg-background text-foreground"
-        >
-          <DialogTitle className="pe-10">شحن النقاط عبر شام كاش</DialogTitle>
-          <DialogDescription className="mt-3 leading-7">
-            حوّلي المبلغ إلى حساب Loopie عبر شام كاش، ثم احتفظي بإشعار التحويل
-            لمراجعته. لا يتم خصم أو إضافة نقاط تلقائياً من هذه النافذة.
-          </DialogDescription>
-          {shamCashQr ? (
-            <img
-              src={shamCashQr}
-              alt="رمز QR لحساب Loopie على شام كاش"
-              className="mx-auto mt-5 aspect-square max-h-56 max-w-full rounded-2xl border border-primary/10 object-contain p-2"
-            />
-          ) : (
-            <div className="mt-5 grid min-h-40 place-items-center rounded-2xl border border-dashed border-primary/25 bg-muted/40 p-5 text-center">
-              <div>
-                <CircleHelp
-                  aria-hidden="true"
-                  className="mx-auto size-8 text-primary"
-                />
-                <p className="mt-3 text-sm font-semibold">
-                  رمز QR لحساب الشركة غير مُعدّ حالياً.
-                </p>
-              </div>
-            </div>
-          )}
-          {shamCashAccount && (
-            <p className="mt-4 rounded-xl bg-muted/60 p-3 text-sm">
-              حساب شام كاش:{" "}
-              <bdi dir="ltr" className="font-bold">
-                {shamCashAccount}
-              </bdi>
-            </p>
-          )}
-          <ol className="mt-4 list-inside list-decimal space-y-2 text-sm leading-6 text-muted-foreground">
-            <li>امسحي رمز QR أو استخدمي رقم الحساب المعروض.</li>
-            <li>
-              أرسلي إشعار التحويل إلى خدمة العملاء لمراجعته وإضافة النقاط إلى
-              رصيدك.
-            </li>
-          </ol>
-        </DialogContent>
-      </Dialog>
+      <TopupDialog
+        userId={accountId}
+        open={topUpOpen}
+        onOpenChange={setTopUpOpen}
+      />
     </MotionConfig>
   );
 }
