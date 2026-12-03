@@ -1,6 +1,10 @@
 export const authEndpoints = {
-  signInEmail: "/api/v1/auth/login/email",
-  signInPhone: "/api/v1/auth/login/phone",
+  signInEmail:
+    import.meta.env.VITE_AUTH_LOGIN_EMAIL_PATH?.trim() ||
+    "/api/v1/auth/login/email",
+  signInPhone:
+    import.meta.env.VITE_AUTH_LOGIN_PHONE_PATH?.trim() ||
+    "/api/v1/auth/login/phone",
   register:
     import.meta.env.VITE_AUTH_REGISTER_PATH?.trim() || "/api/v1/auth/register",
   refresh:

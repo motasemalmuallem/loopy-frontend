@@ -15,6 +15,8 @@ before(async () => {
     removeItem: (key) => sessionStorageData.delete(key),
   };
   server = await createServer({
+    mode: "test",
+    envDir: false,
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });

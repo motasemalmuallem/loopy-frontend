@@ -1,5 +1,12 @@
 import { PackageCheck, RefreshCw, ShieldCheck, Shirt } from "lucide-react";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import {
+  animate,
+  motion,
+  useInView,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from "motion/react";
 import { useEffect, useId, useRef, useState } from "react";
 import clothes from "@/assets/icons/clothes.svg";
 import clean from "@/assets/icons/clean.svg";
@@ -38,9 +45,43 @@ const steps = [
   },
 ];
 
-const path = "M 875 30 C 780 30 750 0 625 50 S 480 130 375 90 S 220 15 125 45";
-const transitionDuration = 0.65;
-const stepDelay = 1300;
+const start = [875, 30];
+const segments = [
+  [
+    [780, 30],
+    [750, 0],
+    [625, 50],
+  ],
+  [
+    [500, 100],
+    [480, 130],
+    [375, 90],
+  ],
+  [
+    [270, 50],
+    [220, 15],
+    [125, 45],
+  ],
+];
+const path = `M ${start.join(" ")} ${segments
+  .map((segment) => `C ${segment.flat().join(" ")}`)
+  .join(" ")}`;
+const transitionDuration = 0.85;
+const stepDelay = 1600;
+
+function pathCoordinate(progress, axis) {
+  const index = Math.min(Math.floor(progress), segments.length - 1);
+  const t = progress - index;
+  const remaining = 1 - t;
+  const from = index === 0 ? start : segments[index - 1][2];
+  const [first, second, end] = segments[index];
+  return (
+    remaining ** 3 * from[axis] +
+    3 * remaining ** 2 * t * first[axis] +
+    3 * remaining * t ** 2 * second[axis] +
+    t ** 3 * end[axis]
+  );
+}
 
 export function HeroJourney({ children }) {
   const pathMask = useId();
@@ -48,6 +89,22 @@ export function HeroJourney({ children }) {
   const isVisible = useInView(journey);
   const [activeStep, setActiveStep] = useState(0);
   const reduceMotion = useReducedMotion();
+  const progress = useMotionValue(0);
+  const characterLeft = useTransform(
+    progress,
+    (value) => `${pathCoordinate(value, 0) / 10}%`,
+  );
+  const characterTop = useTransform(progress, (value) =>
+    pathCoordinate(value, 1),
+  );
+
+  useEffect(() => {
+    const movement = animate(progress, activeStep, {
+      duration: reduceMotion ? 0 : transitionDuration,
+      ease: [0.45, 0.2, 0.6, 1],
+    });
+    return () => movement.stop();
+  }, [activeStep, progress, reduceMotion]);
 
   useEffect(() => {
     if (reduceMotion || !isVisible) return;
@@ -72,11 +129,11 @@ export function HeroJourney({ children }) {
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-8 bottom-0 -z-10 overflow-hidden rounded-b-[50%_0.3125rem] lg:-top-16"
+          className="pointer-events-none absolute inset-x-0 -top-6 bottom-0 -z-10 overflow-hidden rounded-b-[50%_0.3125rem] lg:-top-12"
         >
           <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-linear-to-l from-loopie-pink-100/40 via-loopie-gold-100/25 to-loopie-blue-100/50 lg:top-8" />
         </div>
-        <SectionContainer as="div" className="py-6">
+        <SectionContainer as="div" className="py-5">
           <ol className="relative grid grid-cols-2 gap-y-5 text-center lg:grid-cols-4 lg:pb-14">
             <svg
               viewBox="0 0 1000 125"
@@ -118,6 +175,22 @@ export function HeroJourney({ children }) {
                 transition={{ duration: reduceMotion ? 0 : transitionDuration }}
               />
             </svg>
+            <div
+              className="pointer-events-none absolute inset-x-0 top-[70px] z-10 hidden lg:block"
+              aria-hidden="true"
+            >
+              <motion.div
+                className="absolute -mt-8 grid size-24 -translate-x-1/2 -translate-y-full place-items-center"
+                style={{ left: characterLeft, top: characterTop }}
+              >
+                <span className="absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-loopie-pink-300/50 blur-[3px]" />
+                <img
+                  src={steps[activeStep].image}
+                  alt=""
+                  className="relative size-full object-contain"
+                />
+              </motion.div>
+            </div>
             {steps.map(({ number, title, description, image, Icon }, index) => {
               const active = activeStep === index;
               return (
@@ -130,7 +203,7 @@ export function HeroJourney({ children }) {
                     {active ? (
                       <motion.div
                         layoutId="hero-journey-character"
-                        className="absolute bottom-2 grid size-[76px] place-items-center lg:size-24"
+                        className="absolute bottom-2 grid size-[76px] place-items-center lg:hidden"
                         transition={{
                           layout: {
                             duration: reduceMotion ? 0 : transitionDuration,
@@ -142,13 +215,10 @@ export function HeroJourney({ children }) {
                           aria-hidden="true"
                           className="pointer-events-none absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-loopie-pink-300/50 blur-[3px]"
                         />
-                        <motion.img
+                        <img
                           src={image}
                           alt=""
                           className="relative size-full object-contain"
-                          initial={false}
-                          animate={{ y: reduceMotion ? 0 : [0, -6, 0] }}
-                          transition={{ duration: reduceMotion ? 0 : 0.65 }}
                         />
                       </motion.div>
                     ) : (

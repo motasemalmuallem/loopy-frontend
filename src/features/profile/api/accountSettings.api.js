@@ -1,5 +1,6 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { authEndpoints } from "@/features/auth/api/authEndpoints.js";
+import { authTransport } from "@/features/auth/api/authApi.js";
 
 const contactPaths = {
   email: authEndpoints.emailChange,
@@ -8,14 +9,14 @@ const contactPaths = {
 
 export async function changePassword(data) {
   const response = await apiClient.post(authEndpoints.passwordChange, data, {
-    mockContract: true,
+    ...authTransport,
   });
   return response.data;
 }
 
 export async function updateAccountProfile(data) {
   const response = await apiClient.patch(authEndpoints.me, data, {
-    mockContract: true,
+    ...authTransport,
   });
   return response.data;
 }
@@ -25,7 +26,7 @@ export async function changeContact({ field, step, data }) {
     contactPaths[field] + "/" + step,
     data,
     {
-      mockContract: true,
+      ...authTransport,
     },
   );
   return response.data;
