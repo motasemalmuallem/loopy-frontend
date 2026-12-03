@@ -13,7 +13,8 @@ export default function AuthFrame({ title, intro, children }) {
   const { pathname } = location;
   const isRegister = pathname === "/register";
   const isSignIn = pathname === "/sign-in";
-  const isRecovery = pathname === "/forgot-password";
+  const isRecovery =
+    pathname === paths.forgotPassword || pathname === paths.resetPassword;
   const isRegisterExperience = isRegister || isRecovery;
   const isOtp = pathname === "/verify-otp";
   const asideTitle = isRecovery
