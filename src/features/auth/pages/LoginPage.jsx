@@ -1,3 +1,4 @@
+import { authMockMode } from "@/lib/api/apiConfig.js";
 import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
@@ -55,6 +56,16 @@ export default function LoginPage() {
         identifierType,
       });
       setSessionError(null);
+      if (session.verification) {
+        navigate(paths.verifyOtp, {
+          state: {
+            verification: session.verification,
+            identifier,
+            from: location.state?.from ?? location.state?.returnTo,
+          },
+        });
+        return;
+      }
       navigate(
         getAuthReturnTo(
           location.state?.from ?? location.state?.returnTo,
@@ -157,6 +168,7 @@ export default function LoginPage() {
           <label className="auth-check-label">
             <input
               type="checkbox"
+              disabled={!authMockMode}
               aria-describedby="remember-me-note"
               {...register("rememberMe")}
             />
@@ -171,7 +183,9 @@ export default function LoginPage() {
           </Link>
         </div>
         <p className="auth-feature-note" id="remember-me-note">
-          يعتمد حفظ الجلسة على دعم خدمة المصادقة.
+          {authMockMode
+            ? "يعتمد حفظ الجلسة على دعم خدمة المصادقة."
+            : "تبقى الجلسة عند تحديث الصفحة ضمن التبويب الحالي."}
         </p>
         <button
           className="auth-submit"

@@ -5,4 +5,7 @@ const mockSetting =
 export const isMockMode =
   mockSetting === "true" || (mockSetting !== "false" && import.meta.env.DEV);
 
-export const authMockMode = isMockMode;
+export const authBaseOverride = import.meta.env.VITE_AUTH_API_BASE_URL?.trim();
+export const AUTH_API_BASE_URL =
+  authBaseOverride || import.meta.env.VITE_API_BASE_URL?.trim();
+export const authMockMode = !authBaseOverride && isMockMode;

@@ -14,6 +14,7 @@ before(async () => {
     removeItem: (key) => sessionStorageData.delete(key),
   };
   server = await createServer({
+    mode: "test",
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
@@ -29,11 +30,7 @@ after(async () => {
 });
 
 test("mock auth supports sign-in, current user, refresh, registration and sign-out", async () => {
-  const session = await api.signIn(
-    "reem@example.com",
-    "loopie123",
-    "email",
-  );
+  const session = await api.signIn("reem@example.com", "loopie123", "email");
   assert.equal(session.user.id, "user-1");
   assert.equal(sessionStorageData.has("loopy.authenticated"), false);
 
