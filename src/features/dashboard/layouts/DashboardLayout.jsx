@@ -1,5 +1,6 @@
 import { Suspense, useState } from "react";
 import { Outlet, useLocation } from "react-router";
+import { motion, useReducedMotion } from "motion/react";
 import { AppSidebar } from "../components/app-sidebar";
 import { SiteHeader } from "../components/site-header";
 import { SidebarInset, SidebarProvider } from "../ui/sidebar";
@@ -11,10 +12,12 @@ import {
 export default function DashboardLayout({ worker = false }) {
   const dir = getDashboardDirection();
   const { pathname } = useLocation();
+  const reducedMotion = useReducedMotion();
+  const sectionPath = pathname.replace(/\/$/, "");
   const title = worker
     ? "مهام التوصيل"
     : (dashboardSections.find(
-        (s) => getDashboardSectionUrl(s.path) === pathname.replace(/\/$/, ""),
+        (s) => getDashboardSectionUrl(s.path) === sectionPath,
       )?.title ?? (pathname.endsWith("inventory") ? "المخزون" : "الاشتراكات"));
   const [dark, setDark] = useState(
     () => localStorage.getItem("loopie.admin.theme") === "dark",
@@ -51,7 +54,15 @@ export default function DashboardLayout({ worker = false }) {
               </p>
             }
           >
-            <Outlet />
+            <motion.div
+              key={sectionPath}
+              initial={reducedMotion ? false : { opacity: 0.8, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducedMotion ? 0 : 0.32, ease: "easeOut" }}
+              className="min-w-0"
+            >
+              <Outlet />
+            </motion.div>
           </Suspense>
         </div>
       </SidebarInset>

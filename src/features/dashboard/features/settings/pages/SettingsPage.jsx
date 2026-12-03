@@ -1,10 +1,11 @@
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useEffect, useState } from "react";
 import { Settings, Save } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
 import { PageHeader } from "../../../../../shared/components/ui/page-header";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { Button } from "../../../../../shared/components/ui/button";
 import { Input } from "../../../../../shared/components/ui/input";
 import { Switch } from "../../../../../shared/components/ui/switch";
@@ -157,7 +158,7 @@ export default function SettingsPage() {
         icon={Settings}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
       />
-      <ContentPanel animated>
+      <DashboardPanel animated>
         {!query.data ? (
           <QueryState query={query} />
         ) : (
@@ -185,6 +186,7 @@ export default function SettingsPage() {
               value={section}
               className="min-w-0 space-y-5 pt-4"
             >
+              <DashboardSectionHeading title={sections[section]} description="راجع إعدادات هالقسم واحفظ التغييرات بعد التعديل." />
               <fieldset
                 disabled={mutation.isPending}
                 className="min-w-0 space-y-5"
@@ -228,7 +230,7 @@ export default function SettingsPage() {
             </TabsContent>
           </Tabs>
         )}
-      </ContentPanel>
+      </DashboardPanel>
       <ConfirmationDialog
         open={Boolean(nextTab)}
         onOpenChange={(open) => {

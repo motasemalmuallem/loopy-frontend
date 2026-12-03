@@ -24,7 +24,9 @@ export default function SectionPage({ section }) {
   const sharedHeader = isUsers || section === "";
 
   return (
-    <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
+    <PageFrame
+      className={isOrders ? "gap-4" : sharedHeader ? undefined : "gap-5"}
+    >
       {isUsers ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
           <PageHeader
