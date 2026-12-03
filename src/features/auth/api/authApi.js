@@ -2,6 +2,7 @@ import apiClient from "@/lib/api/apiClient.js";
 import { authMockMode } from "@/lib/api/apiConfig.js";
 import { ApiError } from "@/lib/api/ApiError.js";
 import { useAuthStore } from "../store/authStore.js";
+import { normalizeRole } from "../utils/authRoles.js";
 
 import { authEndpoints } from "./authEndpoints.js";
 
@@ -71,7 +72,14 @@ function readAuthPayload(responseData, { requireAccessToken = true } = {}) {
   return {
     accessToken,
     refreshToken: tokens.refreshToken ?? tokens.refresh_token ?? null,
-    user: payload.user ?? null,
+    user: payload.user
+      ? {
+          ...payload.user,
+          fullName: payload.user.fullName ?? payload.user.name,
+          phone: payload.user.phone ?? payload.user.phoneNumber ?? null,
+          role: normalizeRole(payload.user.role),
+        }
+      : null,
   };
 }
 
@@ -94,18 +102,21 @@ function saveAuthPayload(
 
 export async function signIn(identifier, password, identifierType) {
   requireAuthApiBase();
+  const isPhone = identifierType === "phone";
   const response = await apiClient.post(
-    authEndpoints.signIn,
+    isPhone ? authEndpoints.signInPhone : authEndpoints.signInEmail,
     {
-      [identifierType]: identifier,
+      [isPhone ? "phoneNumber" : "email"]: identifier,
       password,
     },
     authRequestConfig,
   );
 
-  return saveAuthPayload(readAuthPayload(response.data), {
-    persistMarker: true,
-  });
+  const payload = response.data?.data ?? response.data;
+  if (payload?.requiresOtp === true && payload.challengeId) {
+    return { verification: payload };
+  }
+  return saveAuthPayload(readAuthPayload(payload));
 }
 
 export async function registerAccount({
@@ -118,8 +129,8 @@ export async function registerAccount({
   const response = await apiClient.post(
     authEndpoints.register,
     {
-      fullName,
-      [identifierType]: identifier,
+      name: fullName,
+      [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
       password,
     },
     authRequestConfig,
@@ -132,8 +143,7 @@ export async function registerAccount({
 
   return {
     session: null,
-    user: payload.user,
-    verification: (response.data?.data ?? response.data)?.verification,
+    user: payload.user ?? response.data?.data ?? response.data,
   };
 }
 
@@ -154,7 +164,10 @@ export function refreshSession() {
 
     refreshPromise = Promise.resolve()
       .then(() => {
-        if (!authMockMode && !refreshTokenPattern.test(initialState.refreshToken ?? "")) {
+        if (
+          !authMockMode &&
+          !refreshTokenPattern.test(initialState.refreshToken ?? "")
+        ) {
           throw new ApiError({
             status: 401,
             code: "UNAUTHENTICATED",
@@ -206,21 +219,15 @@ export function clearLocalSession() {
   return { accessToken, refreshToken };
 }
 
-export async function signOut(
-  { accessToken, refreshToken } = clearLocalSession(),
-) {
+export async function signOut({ accessToken } = clearLocalSession()) {
   try {
     requireAuthApiBase();
-    await apiClient.post(
-      authEndpoints.signOut,
-      refreshToken ? { refreshToken } : {},
-      {
-        ...authRequestConfig,
-        headers: accessToken
-          ? { Authorization: `Bearer ${accessToken}` }
-          : undefined,
-      },
-    );
+    await apiClient.post(authEndpoints.signOut, undefined, {
+      ...authRequestConfig,
+      headers: accessToken
+        ? { Authorization: `Bearer ${accessToken}` }
+        : undefined,
+    });
     return null;
   } catch (error) {
     return error;
@@ -232,11 +239,15 @@ async function submitAuthAction(endpoint, payload) {
   const response = await apiClient.post(endpoint, payload, authRequestConfig);
   return response.data?.data ?? response.data;
 }
-export const requestPasswordReset = (payload) =>
-  submitAuthAction(authEndpoints.forgotPassword, payload);
+export const requestPasswordReset = ({ identifier, identifierType }) =>
+  submitAuthAction(authEndpoints.forgotPassword, {
+    [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
+  });
 export const resetPassword = (payload) =>
   submitAuthAction(authEndpoints.resetPassword, payload);
-export const verifyAccount = (payload) =>
-  submitAuthAction(authEndpoints.verify, payload);
+export async function verifyAccount(payload) {
+  const result = await submitAuthAction(authEndpoints.verify, payload);
+  return saveAuthPayload(readAuthPayload(result));
+}
 export const resendVerification = (payload) =>
   submitAuthAction(authEndpoints.resendVerification, payload);

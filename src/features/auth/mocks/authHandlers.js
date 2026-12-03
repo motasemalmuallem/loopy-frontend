@@ -10,6 +10,10 @@ import {
   resetMock,
   verifyMock,
   resendMock,
+  updateProfileMock,
+  requestContactChangeMock,
+  completeContactChangeMock,
+  changePasswordMock,
 } from "./auth.mock.js";
 
 function route(method, endpoint, handle) {
@@ -32,7 +36,15 @@ function route(method, endpoint, handle) {
 function credentials(config) {
   const body = JSON.parse(config.data);
   const identifierType = body.email === undefined ? "phone" : "email";
-  return { ...body, identifier: body[identifierType], identifierType };
+  return {
+    ...body,
+    fullName: body.name,
+    identifier:
+      identifierType === "phone"
+        ? (body.phoneNumber ?? body.phone)
+        : body.email,
+    identifierType,
+  };
 }
 
 const unauthenticated = {
@@ -40,14 +52,30 @@ const unauthenticated = {
   data: { error: { code: "UNAUTHENTICATED", message: "الجلسة غير صالحة." } },
 };
 
+function protectedRoute(method, endpoint, handle) {
+  return route(method, endpoint, (config) => {
+    const { user, accessToken } = useAuthStore.getState();
+    if (
+      !user ||
+      !accessToken ||
+      config.headers.get("Authorization") !== `Bearer ${accessToken}`
+    ) {
+      return unauthenticated;
+    }
+    return handle(config, user);
+  });
+}
+
 export const authHandlers = [
-  route("POST", authEndpoints.signIn, async (config) => {
-    const { identifier, password, identifierType } = credentials(config);
-    return {
-      status: 200,
-      data: await signInMock(identifier, password, identifierType),
-    };
-  }),
+  ...[authEndpoints.signInEmail, authEndpoints.signInPhone].map((endpoint) =>
+    route("POST", endpoint, (config) => {
+      const { identifier, password, identifierType } = credentials(config);
+      return {
+        status: 200,
+        data: signInMock(identifier, password, identifierType),
+      };
+    }),
+  ),
   route("POST", authEndpoints.register, async (config) => ({
     status: 201,
     data: await registerMock(credentials(config)),
@@ -76,20 +104,57 @@ export const authHandlers = [
     };
   }),
   route("POST", authEndpoints.forgotPassword, (config) => ({
-    status: 200,
-    data: forgotMock(JSON.parse(config.data)),
+    status: 201,
+    data: forgotMock(credentials(config)),
   })),
   route("POST", authEndpoints.resetPassword, (config) => {
-    resetMock(JSON.parse(config.data));
-    return { status: 204 };
+    return { status: 200, data: resetMock(JSON.parse(config.data)) };
   }),
-  route("POST", authEndpoints.verify, (config) => {
-    verifyMock(JSON.parse(config.data));
-    return { status: 204 };
-  }),
-  route("POST", authEndpoints.resendVerification, (config) => ({
+  route("POST", authEndpoints.verify, (config) => ({
     status: 200,
+    data: verifyMock(JSON.parse(config.data)),
+  })),
+  route("POST", authEndpoints.resendVerification, (config) => ({
+    status: 201,
     data: resendMock(JSON.parse(config.data)),
   })),
+  protectedRoute("POST", authEndpoints.passwordChange, (config, user) => ({
+    status: 200,
+    data: changePasswordMock(user, JSON.parse(config.data)),
+  })),
+  protectedRoute("PATCH", authEndpoints.me, (config, user) => {
+    const updated = updateProfileMock(user, JSON.parse(config.data));
+    if (user.role === "user") {
+      Object.assign(mockAccount().profile, {
+        fullName: updated.fullName,
+        city: updated.city,
+      });
+    }
+    useAuthStore.getState().setUser(updated);
+    return { status: 200, data: updated };
+  }),
+  ...[
+    ["email", authEndpoints.emailChange],
+    ["phoneNumber", authEndpoints.phoneChange],
+  ].flatMap(([field, endpoint]) => [
+    protectedRoute("POST", endpoint + "/request", (config, user) => ({
+      status: 201,
+      data: requestContactChangeMock(user, field, JSON.parse(config.data)),
+    })),
+    protectedRoute("POST", endpoint + "/complete", (config, user) => {
+      const updated = completeContactChangeMock(
+        user,
+        field,
+        JSON.parse(config.data),
+      );
+      if (user.role === "user") {
+        Object.assign(mockAccount().profile, {
+          email: updated.email,
+          phone: updated.phone,
+        });
+      }
+      return { status: 200, data: { changed: true, signInRequired: true } };
+    }),
+  ]),
   route("POST", authEndpoints.signOut, () => ({ status: 204 })),
 ];

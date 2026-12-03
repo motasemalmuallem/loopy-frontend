@@ -8,7 +8,7 @@ import { createMockAdapter } from "./mock/createMockAdapter.js";
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
-  withCredentials: true,
+  // withCredentials: true,
   ...(isMockMode && {
     adapter: createMockAdapter({
       fallback: axios.getAdapter(axios.defaults.adapter),

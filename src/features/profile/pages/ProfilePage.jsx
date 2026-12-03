@@ -1,3 +1,4 @@
+import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -168,7 +169,14 @@ function LoadingState() {
   );
 }
 
-function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
+function ProfileSection({
+  active,
+  user,
+  data,
+  favoriteIds,
+  onFavorite,
+  canEditAccount,
+}) {
   const {
     data: catalog = [],
     isPending: catalogPending,
@@ -577,14 +585,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
           </motion.div>
         ))}
       </div>
-      <p className="mt-4 flex items-start gap-2 rounded-2xl bg-muted/50 p-4 text-sm leading-7 text-muted-foreground">
-        <CircleHelp
-          aria-hidden="true"
-          className="mt-1 size-4 shrink-0 text-primary"
-        />
-        تعديل بيانات الحساب غير متاح حالياً لعدم وجود عملية تحديث معتمدة في عقد
-        الـ API.
-      </p>
+      {canEditAccount && user && <AccountSettings key={user.id} user={user} />}
     </div>
   );
 }
@@ -915,6 +916,7 @@ function ProfileContent({ demoAccount }) {
                   active={active}
                   user={user}
                   data={data}
+                  canEditAccount={Boolean(accessToken) && !demoAccount}
                   favoriteIds={favoriteIds}
                   onFavorite={toggleFavorite}
                 />
