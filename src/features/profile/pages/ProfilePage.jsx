@@ -60,6 +60,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { ProfileOrderCard } from "../components/ProfileOrderCard.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
+import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
 
 const MotionLink = motion.create(Link);
 
@@ -67,6 +68,11 @@ const navigation = [
   { id: "orders", label: "طلباتي", icon: Package },
   { id: "favorites", label: "القطع المفضلة", icon: Heart },
   { id: "wallet", label: "حركة النقاط", icon: Wallet },
+  {
+    id: "subscriptions",
+    label: "اشتراكاتي وصناديق الاشتراك",
+    icon: RefreshCw,
+  },
   { id: "information", label: "معلوماتي", icon: UserRound },
 ];
 
@@ -562,6 +568,10 @@ function ProfileSection({
         )}
       </>
     );
+  }
+
+  if (active === "subscriptions") {
+    return <ProfileSubscriptions userId={user?.id} />;
   }
 
   const sellerProfile = user?.sellerProfile ?? user?.seller_profile;
