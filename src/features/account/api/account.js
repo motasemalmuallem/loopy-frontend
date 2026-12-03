@@ -27,17 +27,6 @@ export const listWalletTransactions = (params, signal) =>
       ),
   );
 
-export const getTopUpInfo = (signal) =>
-  storefrontRequest("/wallet/top-up/info", { signal }, () => {
-    mockAccount();
-    return {
-      provider: "sham_cash",
-      qrUrl: import.meta.env.VITE_SHAM_CASH_QR_URL?.trim() || null,
-      instructions:
-        "حوّل عبر شام كاش إلى حساب الشركة. تُضاف النقاط بعد التحقق من التحويل.",
-    };
-  });
-
 export const getProfile = (signal) =>
   storefrontRequest("/profile", { signal }, () => ({
     ...mockAccount().profile,

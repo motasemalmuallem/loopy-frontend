@@ -5,6 +5,7 @@ const accountResource = (userId, name) => [...account(userId), name];
 
 export const storefrontQueryKeys = {
   home: resource("home"),
+  contactLinks: resource("contact-links"),
   products: resource("products"),
   boxes: resource("boxes"),
   featuredBox: [...resource("boxes"), "featured"],

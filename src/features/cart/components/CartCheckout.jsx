@@ -2,9 +2,7 @@ import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndica
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Coins, CreditCard, ReceiptText, Wallet } from "lucide-react";
-import { Link } from "react-router";
 import { toast } from "sonner";
-import { paths } from "@/app/router/paths.js";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -18,7 +16,7 @@ import {
 import { checkout, previewCheckout } from "../api/commerce.js";
 import { useCartMutation } from "../hooks/useCart.js";
 
-export function CartCheckout({ cart, blocked, disabled }) {
+export function CartCheckout({ cart, blocked, disabled, onTopUp }) {
   const [open, setOpen] = useState(false);
   const preview = useMutation({
     mutationFn: async (signature) => ({
@@ -185,13 +183,18 @@ export function CartCheckout({ cart, blocked, disabled }) {
           </p>
         )}
         <DialogFooter className="mb-0! gap-3 border-t border-border/60 pt-4 sm:flex-wrap [&>button]:min-h-11 [&>a]:min-h-11">
-          {confirmation.isPending ? (
-            <Button type="button" variant="outline" disabled>
-              شحن نقاط
-            </Button>
-          ) : (
-            <Button asChild variant="outline">
-              <Link to={`${paths.profile}?topUp=1`}>شحن نقاط</Link>
+          {(shortage > 0 ||
+            confirmation.error?.code === "INSUFFICIENT_POINTS") && (
+            <Button
+              type="button"
+              variant="outline"
+              disabled={confirmation.isPending}
+              onClick={() => {
+                setOpen(false);
+                onTopUp();
+              }}
+            >
+              اشحن نقاطك
             </Button>
           )}
           {(preview.isError || rejected || changed) && (

@@ -44,6 +44,13 @@ export const useFavoritesStore = create(
   persist(
     (set) => ({
       byAccount: {},
+      removeGuest: (id) =>
+        set(({ byAccount }) => ({
+          byAccount: {
+            ...byAccount,
+            guest: (byAccount.guest ?? []).filter((saved) => saved !== id),
+          },
+        })),
       mergeGuest: (account) => {
         const { byAccount } = useFavoritesStore.getState();
         if (account === "guest" || !byAccount.guest?.length) return;

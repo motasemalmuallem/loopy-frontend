@@ -34,8 +34,12 @@ const queryKeys = [
 ];
 
 function publicImage(value) {
-  if (typeof value !== "string" || !/^\/?media\//.test(value)) return value;
-  const imagePath = "/" + value.replace(/^\//, "");
+  if (typeof value !== "string") return value;
+  const path = value.trim().replace(/^\//, "");
+  if (!/^(?:media|products)\//.test(path)) return value;
+  const imagePath = path.startsWith("products/")
+    ? `/media/${path}`
+    : `/${path}`;
   const base = API_BASE_URL.replace(/\/+$/, "");
   return base + imagePath;
 }

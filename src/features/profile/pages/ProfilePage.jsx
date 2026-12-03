@@ -1,20 +1,15 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
+  Baby,
   CalendarDays,
   ChevronLeft,
-  CircleHelp,
   Clock3,
   Heart,
-  IdCard,
   Languages,
   Mail,
   MapPin,
-  Menu,
   Package,
-  Palette,
   Phone,
   Plus,
   RefreshCw,
@@ -23,7 +18,6 @@ import {
   Store,
   UserRound,
   Wallet,
-  X,
 } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
@@ -34,7 +28,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
@@ -65,6 +59,12 @@ import {
 import { ProfileOrderCard } from "../components/ProfileOrderCard.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
 import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
+import { ChildrenSection } from "@/features/children/components/ChildrenSection.jsx";
+
+import { WalletActivity } from "@/features/wallet/components/WalletActivity.jsx";
+import { TopupDialog } from "@/features/wallet/components/TopupDialog.jsx";
+import { useWalletBalance } from "@/features/wallet/hooks/useWallet.js";
+import { formatPoints } from "@/features/wallet/utils/points.js";
 
 const MotionLink = motion.create(Link);
 
@@ -78,6 +78,7 @@ const navigation = [
     icon: RefreshCw,
   },
   { id: "information", label: "معلوماتي", icon: UserRound },
+  { id: "children", label: "ملفات الأطفال", icon: Baby },
 ];
 
 const localeLabels = { ar: "العربية", en: "الإنجليزية" };
@@ -99,10 +100,6 @@ function formatDate(value, formatter = accountDateFormat) {
 
 function displayValue(value) {
   return value || "غير متوفر";
-}
-
-function formatPoints(value) {
-  return new Intl.NumberFormat("ar-SY").format(value);
 }
 
 function getExpectedReturn(rental) {
@@ -496,66 +493,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
   }
 
   if (active === "wallet") {
-    if (data.wallet.isPending) return <LoadingState />;
-    const entries = data.wallet.data?.transactions ?? [];
-    return (
-      <>
-        <QueryError query={data.wallet} message="تعذّر تحميل حركة النقاط." />
-        {entries.length ? (
-          <div className="divide-y divide-border/40">
-            {entries.map((entry, index) => {
-              const isCredit = entry.direction === "credit";
-              return (
-                <motion.article
-                  key={entry.id ?? `${entry.type}-${index}`}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ x: -2 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="flex flex-wrap items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"
-                >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`grid size-10 shrink-0 place-items-center rounded-full ${isCredit ? "bg-success/10 text-success" : "bg-primary/10 text-primary"}`}
-                    >
-                      {isCredit ? (
-                        <ArrowDownLeft aria-hidden="true" className="size-5" />
-                      ) : (
-                        <ArrowUpRight aria-hidden="true" className="size-5" />
-                      )}
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-bold">{entry.label}</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {formatDate(entry.createdAt) ?? "تاريخ غير متوفر"}
-                        {entry.referenceId && (
-                          <>
-                            {" "}
-                            · مرجع <bdi>{entry.referenceId}</bdi>
-                          </>
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                  <strong
-                    className={isCredit ? "text-success" : "text-primary"}
-                  >
-                    {isCredit ? "+" : "−"}
-                    <bdi>{formatPoints(entry.amount)}</bdi> نقطة
-                  </strong>
-                </motion.article>
-              );
-            })}
-          </div>
-        ) : (
-          <EmptyState
-            icon={Wallet}
-            title="لا توجد حركات نقاط بعد"
-            description="ستظهر هنا عمليات البيع والشراء والإيجار وشحن النقاط."
-          />
-        )}
-      </>
-    );
+    return <WalletActivity userId={user?.id} />;
   }
 
   if (active === "subscriptions") {
@@ -629,14 +567,14 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
 
 function SidebarContent({ name, user, demoAccount, active, onSelect }) {
   return (
-    <div className="flex h-full flex-col justify-between">
+    <div className="grid min-w-0 gap-3 lg:gap-4">
       <div>
-        <div className="flex min-w-0 items-center gap-3 border-b border-primary/15 pb-5">
+        <div className="flex min-w-0 items-center gap-3 border-b border-primary/15 pb-3 lg:pb-5">
           <motion.span
             whileHover={{ scale: 1.05, rotate: -3 }}
             whileTap={{ scale: 0.95 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-            className="grid size-14 shrink-0 sm:size-16 place-items-center rounded-full bg-background/85 text-primary shadow-2xs ring-1 ring-primary/15"
+            className="grid size-11 shrink-0 place-items-center sm:size-14 lg:size-16 rounded-full bg-background/85 text-primary shadow-2xs ring-1 ring-primary/15"
           >
             {name ? (
               <span aria-hidden="true" className="text-heading-md font-bold">
@@ -656,25 +594,30 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
             </span>
           </div>
         </div>
-        <nav className="mt-4 flex flex-col gap-1.5" aria-label="أقسام الحساب">
-          {navigation.map(({ id, label, icon: Icon }) => (
-            <motion.button
-              key={id}
-              type="button"
-              whileHover={{ x: -2 }}
-              whileTap={{ scale: 0.975 }}
-              transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-              onClick={() => onSelect(id)}
-              aria-current={active === id ? "page" : undefined}
-              className="flex min-h-12 items-center gap-2.5 rounded-2xl px-3.5 text-start text-sm font-bold text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
-            >
-              <Icon aria-hidden="true" className="size-4 shrink-0" />
-              {label}
-            </motion.button>
-          ))}
+        <nav
+          className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:mt-4 lg:flex lg:flex-col"
+          aria-label="أقسام الحساب"
+        >
+          {navigation
+            .filter(({ id }) => id !== "children" || !demoAccount)
+            .map(({ id, label, icon: Icon }) => (
+              <motion.button
+                key={id}
+                type="button"
+                whileHover={{ x: -2 }}
+                whileTap={{ scale: 0.975 }}
+                transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                onClick={() => onSelect(id)}
+                aria-current={active === id ? "page" : undefined}
+                className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start text-xs leading-snug font-bold sm:text-sm lg:min-h-12 lg:gap-2.5 lg:rounded-2xl lg:px-3.5 text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
+              >
+                <Icon aria-hidden="true" className="size-4 shrink-0" />
+                <span className="min-w-0 wrap-break-word">{label}</span>
+              </motion.button>
+            ))}
         </nav>
       </div>
-      <div className="mt-5 border-t border-primary/15 pt-3">
+      <div className="flex justify-end border-t border-primary/15 pt-2 lg:mt-1 lg:block lg:pt-3">
         <motion.div
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.98 }}
@@ -682,7 +625,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
         >
           <SignOutButton
             demo={Boolean(demoAccount)}
-            className="flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3.5 text-start text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-60"
+            className="flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 lg:w-full text-start text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-60"
           />
         </motion.div>
       </div>
@@ -708,7 +651,6 @@ function ProfileContent({ demoAccount }) {
   const toggleFavorite = useToggleFavorite();
   const data = useProfileData(accountId);
   const [active, setActive] = useState("orders");
-  const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useSearchParams();
   const topUpOpen = search.has("topUp");
   function setTopUpOpen(open) {
@@ -717,18 +659,8 @@ function ProfileContent({ demoAccount }) {
     else next.delete("topUp");
     setSearch(next, { replace: true });
   }
-  const balance = data.wallet.data?.balance;
-  const shamCashQr = import.meta.env.VITE_SHAM_CASH_QR_URL?.trim();
-  const shamCashAccount = import.meta.env.VITE_SHAM_CASH_ACCOUNT?.trim();
-
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen]);
+  const wallet = useWalletBalance(accountId);
+  const balance = wallet.data?.balancePoints;
 
   if (isRestoring || (accessToken && isLoading)) {
     return (
@@ -744,11 +676,6 @@ function ProfileContent({ demoAccount }) {
 
   const activeSection = navigation.find((item) => item.id === active);
   const ActiveIcon = activeSection?.icon ?? Package;
-
-  const handleSelectSection = (id) => {
-    setActive(id);
-    setDrawerOpen(false);
-  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -772,18 +699,70 @@ function ProfileContent({ demoAccount }) {
                 كل حكاياتك الصغيرة، بمكان واحد.
               </p>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => setDrawerOpen(true)}
-              aria-label="فتح قائمة الحساب"
-              aria-expanded={drawerOpen}
-              className="shrink-0 rounded-full border-primary/20 bg-background text-primary hover:bg-loopie-soft-blue lg:hidden"
-            >
-              <Menu aria-hidden="true" />
-            </Button>
           </motion.div>
+
+          <motion.section
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            whileHover={{ y: -2 }}
+            whileTap={{ scale: 0.995 }}
+            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className="mb-4 min-w-0 overflow-hidden rounded-3xl border border-primary/20 sm:mb-5 bg-linear-to-l from-loopie-blue-100/45 via-loopie-blue-100/15 to-background p-4 shadow-sm sm:p-6"
+            aria-labelledby="points-balance-title"
+          >
+            <div className="grid min-w-0 items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-5 md:grid-cols-[minmax(0,1fr)_auto_auto]">
+              <div className="min-w-0">
+                <h2
+                  id="points-balance-title"
+                  className="flex items-center gap-2 text-sm font-extrabold text-primary sm:text-base"
+                >
+                  <Wallet aria-hidden="true" className="size-5 shrink-0" />
+                  رصيد نقاطي
+                </h2>
+                <div className="mt-2 text-2xl leading-tight font-extrabold wrap-anywhere tabular-nums text-foreground sm:text-4xl">
+                  {wallet.isPending ? (
+                    <LoadingIndicator
+                      compact
+                      className="items-start"
+                      label="جارٍ تحميل الرصيد"
+                    />
+                  ) : balance == null ? (
+                    "—"
+                  ) : (
+                    <>
+                      <bdi>{formatPoints(balance)}</bdi>{" "}
+                      <span className="text-base font-semibold">نقطة</span>
+                    </>
+                  )}
+                </div>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                  استخدمي نقاطك لشراء القطع واستمتعي بتجربة Loopie الدائرية.
+                </p>
+              </div>
+              <div
+                aria-hidden="true"
+                className="relative isolate hidden size-20 place-items-center md:grid lg:size-24"
+              >
+                <span className="absolute inset-x-0 bottom-2 -z-10 h-12 rounded-full bg-loopie-pink-100/55" />
+                <LoopieMascot
+                  pose="heart"
+                  className="size-20 lg:size-24 [&_.loopie-mascot]:h-full! [&_.loopie-mascot]:w-full!"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="storefront"
+                size="lg"
+                shadow="soft"
+                icon={Plus}
+                onClick={() => setTopUpOpen(true)}
+                className="w-full sm:w-auto"
+              >
+                اشحن نقاطك
+              </Button>
+            </div>
+            <QueryError query={wallet} message="تعذّر تحديث رصيد النقاط." />
+          </motion.section>
 
           {profileError && !demoAccount && (
             <div
@@ -804,14 +783,14 @@ function ProfileContent({ demoAccount }) {
               </motion.button>
             </div>
           )}
-          <div className="grid items-start gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[19rem_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-6 xl:grid-cols-[19rem_minmax(0,1fr)]">
             <motion.aside
               initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
               whileHover={{ y: -2 }}
               whileTap={{ scale: 0.992 }}
               transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-              className="hidden rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/55 via-loopie-gold-100/30 to-loopie-pink-100/50 p-5 shadow-surface transition-shadow duration-200 hover:shadow-md lg:sticky lg:top-24 lg:block"
+              className="min-w-0 rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/55 via-loopie-gold-100/30 to-loopie-pink-100/50 p-3 shadow-surface sm:p-4 lg:sticky lg:top-24 lg:p-5"
               aria-label="قائمة الحساب"
             >
               <SidebarContent
@@ -819,105 +798,44 @@ function ProfileContent({ demoAccount }) {
                 user={user}
                 demoAccount={demoAccount}
                 active={active}
-                onSelect={handleSelectSection}
+                onSelect={setActive}
               />
             </motion.aside>
 
-            <div className="min-w-0 space-y-5">
-              <motion.section
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.995 }}
-                transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-                className="overflow-hidden rounded-3xl border border-primary/20 bg-linear-to-l from-loopie-blue-100/45 via-loopie-blue-100/15 to-background p-4 shadow-sm sm:p-6"
-                aria-labelledby="points-balance-title"
+            <motion.section
+              key={active}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -1.5 }}
+              whileTap={{ scale: 0.996 }}
+              transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+              className="min-h-72 min-w-0 overflow-hidden rounded-3xl border border-primary/15 bg-primary-foreground p-3 shadow-surface sm:p-6"
+              aria-labelledby="profile-section-title"
+            >
+              <header
+                className={
+                  active === "orders"
+                    ? "sr-only"
+                    : "mb-5 flex items-center gap-3 border-b border-primary/15 pb-4"
+                }
               >
-                <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1fr)_auto_auto] xl:gap-5">
-                  <div className="min-w-0">
-                    <h2
-                      id="points-balance-title"
-                      className="flex items-center gap-2 text-sm font-extrabold text-primary sm:text-base"
-                    >
-                      <Wallet aria-hidden="true" className="size-5 shrink-0" />
-                      رصيد نقاطي
-                    </h2>
-                    <div className="mt-2 text-3xl font-extrabold tabular-nums text-foreground sm:text-4xl">
-                      {data.wallet.isPending ? (
-                        <LoadingIndicator
-                          compact
-                          className="items-start"
-                          label="جارٍ تحميل الرصيد"
-                        />
-                      ) : balance == null ? (
-                        "—"
-                      ) : (
-                        <>
-                          <bdi>{formatPoints(balance)}</bdi>{" "}
-                          <span className="text-base font-semibold">نقطة</span>
-                        </>
-                      )}
-                    </div>
-                    <p className="mt-2 max-w-xl text-sm leading-7 text-muted-foreground">
-                      استخدمي نقاطك لشراء القطع واستمتعي بتجربة Loopie الدائرية.
-                    </p>
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="relative isolate hidden size-24 place-items-center sm:grid lg:size-28"
-                  >
-                    <span className="absolute inset-x-0 bottom-2 -z-10 h-12 rounded-full bg-loopie-pink-100/55" />
-                    <LoopieMascot
-                      pose="heart"
-                      className="size-24 lg:size-28 [&_.loopie-mascot]:h-full! [&_.loopie-mascot]:w-full!"
-                    />
-                  </div>
-                  <Button
-                    type="button"
-                    variant="storefront"
-                    size="lg"
-                    shadow="soft"
-                    icon={Plus}
-                    onClick={() => setTopUpOpen(true)}
-                    className="w-full sm:col-span-2 sm:w-fit xl:col-span-1"
-                  >
-                    اشحن نقاطك
-                  </Button>
-                </div>
-                <QueryError
-                  query={data.wallet}
-                  message="تعذّر تحديث رصيد النقاط."
-                />
-              </motion.section>
-
-              <motion.section
-                key={active}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                whileHover={{ y: -1.5 }}
-                whileTap={{ scale: 0.996 }}
-                transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-                className="min-h-72 overflow-hidden rounded-3xl border border-primary/15 bg-primary-foreground p-4 shadow-surface sm:p-6"
-                aria-labelledby="profile-section-title"
-              >
-                <header
-                  className={
-                    active === "orders"
-                      ? "sr-only"
-                      : "mb-5 flex items-center gap-3 border-b border-primary/15 pb-4"
-                  }
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-loopie-soft-blue text-primary">
+                  <ActiveIcon aria-hidden="true" className="size-5" />
+                </span>
+                <h2
+                  id="profile-section-title"
+                  className="min-w-0 wrap-break-word text-heading-sm"
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-loopie-soft-blue text-primary">
-                    <ActiveIcon aria-hidden="true" className="size-5" />
-                  </span>
-                  <h2 id="profile-section-title" className="text-heading-sm">
-                    {activeSection?.label}
-                  </h2>
-                  {active === "information" &&
-                    accessToken &&
-                    !demoAccount &&
-                    user && <AccountSettings key={user.id} user={user} />}
-                </header>
+                  {activeSection?.label}
+                </h2>
+                {active === "information" &&
+                  accessToken &&
+                  !demoAccount &&
+                  user && <AccountSettings key={user.id} user={user} />}
+              </header>
+              {active === "children" ? (
+                <ChildrenSection userId={user?.id} />
+              ) : (
                 <ProfileSection
                   active={active}
                   user={user}
@@ -925,105 +843,17 @@ function ProfileContent({ demoAccount }) {
                   favoriteIds={favoriteIds}
                   onFavorite={toggleFavorite}
                 />
-              </motion.section>
-            </div>
+              )}
+            </motion.section>
           </div>
         </SectionContainer>
       </main>
 
-      {drawerOpen && (
-        <div
-          dir="rtl"
-          className="fixed inset-0 z-50 flex justify-start bg-black/40 backdrop-blur-[1px] lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="قائمة الحساب"
-        >
-          <motion.div
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-            className="flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto border-s border-primary/15 bg-linear-to-br from-loopie-blue-100/65 via-loopie-gold-100/40 to-loopie-pink-100/50 p-5 shadow-surface"
-          >
-            <div className="mb-4 flex items-center justify-between border-b border-primary/15 pb-3">
-              <span className="text-sm font-bold text-primary">
-                قائمة الحساب
-              </span>
-              <motion.button
-                type="button"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.94 }}
-                transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                onClick={() => setDrawerOpen(false)}
-                aria-label="إغلاق قائمة الحساب"
-                className="inline-flex size-9 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground"
-              >
-                <X aria-hidden="true" className="size-5" />
-              </motion.button>
-            </div>
-            <SidebarContent
-              name={name}
-              user={user}
-              demoAccount={demoAccount}
-              active={active}
-              onSelect={handleSelectSection}
-            />
-          </motion.div>
-          <button
-            type="button"
-            aria-label="إغلاق القائمة"
-            className="flex-1 cursor-default"
-            onClick={() => setDrawerOpen(false)}
-          />
-        </div>
-      )}
-
-      <Dialog open={topUpOpen} onOpenChange={setTopUpOpen}>
-        <DialogContent
-          dir="rtl"
-          className="rounded-3xl border-primary/20 bg-background text-foreground"
-        >
-          <DialogTitle className="pe-10">شحن النقاط عبر شام كاش</DialogTitle>
-          <DialogDescription className="mt-3 leading-7">
-            حوّلي المبلغ إلى حساب Loopie عبر شام كاش، ثم احتفظي بإشعار التحويل
-            لمراجعته. لا يتم خصم أو إضافة نقاط تلقائياً من هذه النافذة.
-          </DialogDescription>
-          {shamCashQr ? (
-            <img
-              src={shamCashQr}
-              alt="رمز QR لحساب Loopie على شام كاش"
-              className="mx-auto mt-5 aspect-square max-h-56 rounded-2xl border border-primary/10 object-contain p-2"
-            />
-          ) : (
-            <div className="mt-5 grid min-h-40 place-items-center rounded-2xl border border-dashed border-primary/25 bg-muted/40 p-5 text-center">
-              <div>
-                <CircleHelp
-                  aria-hidden="true"
-                  className="mx-auto size-8 text-primary"
-                />
-                <p className="mt-3 text-sm font-semibold">
-                  رمز QR لحساب الشركة غير مُعدّ حالياً.
-                </p>
-              </div>
-            </div>
-          )}
-          {shamCashAccount && (
-            <p className="mt-4 rounded-xl bg-muted/60 p-3 text-sm">
-              حساب شام كاش:{" "}
-              <bdi dir="ltr" className="font-bold">
-                {shamCashAccount}
-              </bdi>
-            </p>
-          )}
-          <ol className="mt-4 list-inside list-decimal space-y-2 text-sm leading-6 text-muted-foreground">
-            <li>امسحي رمز QR أو استخدمي رقم الحساب المعروض.</li>
-            <li>
-              أرسلي إشعار التحويل إلى خدمة العملاء لمراجعته وإضافة النقاط إلى
-              رصيدك.
-            </li>
-          </ol>
-        </DialogContent>
-      </Dialog>
+      <TopupDialog
+        userId={accountId}
+        open={topUpOpen}
+        onOpenChange={setTopUpOpen}
+      />
     </MotionConfig>
   );
 }
