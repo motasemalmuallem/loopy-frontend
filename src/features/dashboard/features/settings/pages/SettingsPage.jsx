@@ -30,15 +30,20 @@ import { PointsSettings } from "../components/PointsSettings";
 import { TopupReview } from "../components/TopupReview";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { SettingsCatalog } from "../components/SettingsCatalog";
+import { ContactLinksSettings } from "../components/ContactLinksSettings";
 
 const sections = {
   general: "عام",
   sizes: "المقاسات",
   delivery: "نقاط الاستلام",
   points: "النقاط",
+  contacts: "روابط التواصل",
 };
 
 function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
+  if (section === "contacts") {
+    return <ContactLinksSettings dir={dir} />;
+  }
   if (section === "points") {
     return (
       <PointsSettings value={value} onChange={onChange} disabled={disabled} />
@@ -192,34 +197,38 @@ export default function SettingsPage() {
                   disabled={mutation.isPending}
                 />
               </fieldset>
-              <div className="flex flex-wrap items-center gap-3 border-t pt-4">
-                <Button
-                  icon={Save}
-                  loading={mutation.isPending}
-                  disabled={!dirty || !valid}
-                  onClick={() =>
-                    mutation.mutate(
-                      { section, value },
-                      {
-                        onSuccess: () => {
-                          setDraft(null);
-                          toast.success("تم حفظ التغييرات");
+              {section !== "contacts" && (
+                <div className="flex flex-wrap items-center gap-3 border-t pt-4">
+                  <Button
+                    icon={Save}
+                    loading={mutation.isPending}
+                    disabled={!dirty || !valid}
+                    onClick={() =>
+                      mutation.mutate(
+                        { section, value },
+                        {
+                          onSuccess: () => {
+                            setDraft(null);
+                            toast.success("تم حفظ التغييرات");
+                          },
                         },
-                      },
-                    )
-                  }
-                >
-                  حفظ التغييرات
-                </Button>
-                {dirty && (
-                  <p role="status" className="text-sm text-muted-foreground">
-                    {valid
-                      ? "لديك تغييرات غير محفوظة."
-                      : "صحّح القيم غير الصالحة قبل الحفظ."}
-                  </p>
-                )}
-              </div>
-              {section === "points" && !isMockMode && <TopupReview dir={dir} />}
+                      )
+                    }
+                  >
+                    حفظ التغييرات
+                  </Button>
+                  {dirty && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {valid
+                        ? "لديك تغييرات غير محفوظة."
+                        : "صحّح القيم غير الصالحة قبل الحفظ."}
+                    </p>
+                  )}
+                </div>
+              )}
+              {section === "points" && !isMockMode && (
+                <TopupReview dir={dir} />
+              )}
             </TabsContent>
           </Tabs>
         )}

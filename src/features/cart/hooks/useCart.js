@@ -7,7 +7,7 @@ import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession.js";
 import { storefrontQueryKeys as keys } from "@/shared/api/storefrontQueryKeys.js";
 import { addCartItem, getCart, toCartLine } from "../api/commerce.js";
-import { mergeGuestCart, queueGuestLine } from "../store/guestCart.js";
+import { getCartWithGuestMerge, queueGuestLine } from "../store/guestCart.js";
 
 function useCartAccess() {
   const restoring = useAuthStore((state) => state.isRestoring);
@@ -27,7 +27,14 @@ export function useCartQuery() {
   return useQuery({
     queryKey: keys.cart(userId),
     queryFn: ({ signal }) =>
-      (!isMockMode && mergeGuestCart()) || getCart(signal),
+      isMockMode
+        ? getCart(signal)
+        : getCartWithGuestMerge(signal, (error) => {
+            toast.warning("تعذّر دمج سلة الضيف. عم نحمّل سلة حسابك.", {
+              id: "guest-cart-merge",
+              description: error?.status === 400 ? error.message : undefined,
+            });
+          }),
     retry: false,
     enabled: !restoring && userId != null,
   });
