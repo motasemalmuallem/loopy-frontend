@@ -18,6 +18,11 @@ export const storefrontQueryKeys = {
   wallet: (userId) => accountResource(userId, "wallet"),
   profile: (userId) => accountResource(userId, "profile"),
   notifications: (userId) => accountResource(userId, "notifications"),
+  notificationList: (userId, params) => [
+    ...accountResource(userId, "notifications"),
+    "list",
+    params,
+  ],
   unreadCount: (userId) => [
     ...accountResource(userId, "notifications"),
     "unread-count",

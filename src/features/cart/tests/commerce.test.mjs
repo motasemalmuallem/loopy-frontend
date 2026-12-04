@@ -10,6 +10,7 @@ let session;
 let seller;
 let sellerMock;
 let priceReview;
+let storefrontState;
 const previousMockSetting = process.env.VITE_USE_MOCKS;
 
 before(async () => {
@@ -32,6 +33,9 @@ before(async () => {
   seller = await load("seller/api/submissions.js");
   sellerMock = await load("seller/mocks/submissions.mock.js");
   priceReview = await load("seller/api/price-review.js");
+  storefrontState = await server.ssrLoadModule(
+    "/src/shared/mocks/storefrontState.js",
+  );
   const { signIn } = await load("auth/api/authApi.js");
   await signIn("reem@example.com", "loopie123", "email");
 });
@@ -276,4 +280,40 @@ test("the cart can remove and clear items before checking out a mixed order", as
     preview.balance - preview.total,
   );
   assert.deepEqual((await commerce.getCart()).items, []);
+});
+
+test("user notifications match the API response shape and support read actions", async () => {
+  const { mockAccount, notify } = storefrontState;
+  const referenceId = crypto.randomUUID();
+  const baseline = (await account.getUnreadCount()).unreadCount;
+
+  notify(mockAccount(), "تم تحديث حالة طلبك.", {
+    kind: "order",
+    referenceId,
+    status: "confirmed",
+  });
+
+  const result = await account.listNotifications({
+    q: referenceId,
+    page: 1,
+    size: 5,
+  });
+  assert.equal(result.total, 1);
+  assert.equal(result.page, 1);
+  assert.equal(result.pages, 1);
+  assert.equal(result.size, 5);
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].details.message, "تم تحديث حالة طلبك.");
+  assert.equal(result.rows[0].readAt, null);
+  assert.equal((await account.getUnreadCount()).unreadCount, baseline + 1);
+
+  await account.markNotificationRead(result.rows[0].id);
+  assert.ok(
+    (await account.listNotifications({ q: referenceId, page: 1, size: 5 }))
+      .rows[0].readAt,
+  );
+  assert.equal((await account.getUnreadCount()).unreadCount, baseline);
+
+  await account.markAllNotificationsRead();
+  assert.equal((await account.getUnreadCount()).unreadCount, 0);
 });

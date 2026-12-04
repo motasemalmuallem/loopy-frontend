@@ -155,7 +155,11 @@ export function mockCheckout(key) {
   account.orders.unshift(order);
   account.cart.length = 0;
   account.idempotency.set(`checkout:${key}`, order);
-  notify(account, "تم إنشاء طلبك.");
+  notify(account, "تم إنشاء طلبك.", {
+    kind: rentals.length ? "rental" : "order",
+    referenceId: order.id,
+    status: order.status,
+  });
   return order;
 }
 
@@ -206,5 +210,9 @@ export function applyMockRentalStatus(userId, rentalId, status) {
     account.rentals = account.rentals.filter(({ id }) => id !== rentalId);
     productStatuses.delete(rental.productId);
   }
-  notify(account, "تم تحديث حالة الإيجار.");
+  notify(account, "تم تحديث حالة الإيجار.", {
+    kind: "rental",
+    referenceId: rental.id,
+    status: rental.status,
+  });
 }

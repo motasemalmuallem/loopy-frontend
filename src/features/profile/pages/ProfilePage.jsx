@@ -4,15 +4,13 @@ import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   Baby,
   CalendarDays,
-  ChevronLeft,
-  Clock3,
   Languages,
   Mail,
   MapPin,
   Package,
   Phone,
   Plus,
-  RefreshCw,
+  // RefreshCw,
   ShieldCheck,
   Store,
   UserRound,
@@ -21,13 +19,6 @@ import {
 import { MotionConfig, motion } from "motion/react";
 import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/components/ui/tabs";
-import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
@@ -39,12 +30,13 @@ import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { getRoleLabel } from "@/features/auth/utils/authRoles.js";
 import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
-import { useCatalog } from "@/features/products/hooks/useCatalog";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { ProfileOrderCard } from "../components/ProfileOrderCard.jsx";
+// import { ProfileOrders } from "../components/ProfileOrders.jsx";
+import { ProfileRentals } from "../components/ProfileRentals.jsx";
+import { QueryError } from "../components/ProfileQueryError.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
-import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
+// import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
 import { ChildrenSection } from "@/features/children/components/ChildrenSection.jsx";
 
 import { WalletActivity } from "@/features/wallet/components/WalletActivity.jsx";
@@ -53,13 +45,14 @@ import { useWalletBalance } from "@/features/wallet/hooks/useWallet.js";
 import { formatPoints } from "@/features/wallet/utils/points.js";
 
 const navigation = [
-  { id: "orders", label: "طلباتي", icon: Package },
+  // { id: "orders", label: "طلباتي", icon: Package },
+  { id: "rentals", label: "إيجاراتي", icon: CalendarDays },
   { id: "wallet", label: "حركة النقاط", icon: Wallet },
-  {
-    id: "subscriptions",
-    label: "اشتراكاتي وصناديق الاشتراك",
-    icon: RefreshCw,
-  },
+  // {
+  //   id: "subscriptions",
+  //   label: "اشتراكاتي وصناديق الاشتراك",
+  //   icon: RefreshCw,
+  // },
   { id: "information", label: "معلوماتي", icon: UserRound },
   { id: "sale-requests", label: "عروض البيع", icon: Store },
   { id: "children", label: "ملفات الأطفال", icon: Baby },
@@ -71,11 +64,6 @@ const accountDateFormat = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
   timeZone: "Asia/Damascus",
 });
-const orderDateFormat = new Intl.DateTimeFormat("ar-SY", {
-  dateStyle: "long",
-  timeZone: "Asia/Damascus",
-});
-
 function formatDate(value, formatter = accountDateFormat) {
   if (!value) return null;
   const date = new Date(value);
@@ -86,235 +74,10 @@ function displayValue(value) {
   return value || "غير متوفر";
 }
 
-function getExpectedReturn(rental) {
-  if (rental.dueDate) return formatDate(rental.dueDate);
-  const items = rental.items?.length ? rental.items : [rental];
-  const dates = items
-    .filter(
-      ({ startDate, months }) =>
-        typeof startDate === "string" && Number.isInteger(months) && months > 0,
-    )
-    .map(({ startDate, months }) => {
-      const date = new Date(`${startDate}T12:00:00`);
-      date.setMonth(date.getMonth() + months);
-      return date;
-    })
-    .filter((date) => !Number.isNaN(date.getTime()));
-
-  return dates.length ? formatDate(Math.max(...dates)) : null;
-}
-
-const deliveryStatusLabels = {
-  pending_delivery: "بانتظار التوصيل",
-  out_for_delivery: "قيد التوصيل",
-  delivered: "تم التوصيل",
-  with_customer: "لدى العميل",
-  return_in_progress: "قيد الإرجاع",
-  returned: "تم الإرجاع",
-};
-
-function QueryError({ query, message }) {
-  if (!query.isError) return null;
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4 text-sm text-error"
-      role="alert"
-    >
-      <span>{message}</span>
-      <motion.button
-        type="button"
-        whileHover={{ y: -1 }}
-        whileTap={{ scale: 0.96 }}
-        transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-        onClick={() => query.refetch()}
-        disabled={query.isFetching}
-        className="inline-flex items-center gap-2 font-bold underline disabled:opacity-60"
-      >
-        <RefreshCw aria-hidden="true" className="size-4" />
-        {query.isFetching ? "جارٍ إعادة المحاولة..." : "إعادة المحاولة"}
-      </motion.button>
-    </motion.div>
-  );
-}
-
-function LoadingState() {
-  return <LoadingIndicator label="جارٍ تحميل البيانات..." />;
-}
-
 function ProfileSection({ active, user, data }) {
-  const { data: catalog = [] } = useCatalog({
-    enabled: active === "orders" && Boolean(data.orders.data?.length),
-  });
-  const [showAllOrders, setShowAllOrders] = useState(false);
-
-  if (active === "orders") {
-    const orders = [...(data.orders.data ?? [])].sort(
-      (a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0),
-    );
-    const visibleOrders = showAllOrders ? orders : orders.slice(0, 1);
-    const productImages = new Map(catalog.map(({ id, image }) => [id, image]));
-    const rentals = data.rentals.data ?? [];
-    const orderTabStyle =
-      "min-w-0 px-2 text-sm sm:text-base hover:bg-loopie-soft-blue data-[state=active]:border-primary/15! data-[state=active]:bg-loopie-blue-100! data-[state=active]:text-primary!";
-
-    return (
-      <Tabs dir="rtl" defaultValue="purchases" className="gap-5">
-        <TabsList
-          aria-label="الطلبات والإيجارات"
-          className="grid w-full grid-cols-2 rounded-full border-primary/15 bg-background/70"
-        >
-          <TabsTrigger
-            value="purchases"
-            className={orderTabStyle + " rounded-full"}
-          >
-            <Package aria-hidden="true" /> طلباتي
-          </TabsTrigger>
-          <TabsTrigger
-            value="rentals"
-            className={orderTabStyle + " rounded-full"}
-          >
-            <CalendarDays aria-hidden="true" /> إيجاراتي
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent
-          value="purchases"
-          className="min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <h3
-            id="profile-purchases-title"
-            className="mb-3 flex items-center gap-2 font-bold"
-          >
-            <Package aria-hidden="true" className="size-5 text-primary" />
-            {showAllOrders ? "كل الطلبات" : "آخر الطلبات"}
-          </h3>
-          {data.orders.isPending ? (
-            <LoadingState />
-          ) : data.orders.isError ? (
-            <QueryError query={data.orders} message="تعذّر تحميل المشتريات." />
-          ) : orders.length ? (
-            <div className="space-y-3">
-              {visibleOrders.map((order) => {
-                const completed = [
-                  "completed",
-                  "confirmed",
-                  "delivered",
-                ].includes(order.status);
-                return (
-                  <ProfileOrderCard
-                    key={order.id}
-                    order={order}
-                    date={formatDate(order.createdAt, orderDateFormat)}
-                    catalogImage={order.items
-                      ?.map(({ productId, itemId }) =>
-                        productImages.get(productId ?? itemId),
-                      )
-                      .find(Boolean)}
-                    points={
-                      order.pointsSpent == null
-                        ? null
-                        : formatPoints(order.pointsSpent)
-                    }
-                    statusLabel={
-                      deliveryStatusLabels[order.status] ??
-                      (completed ? "مكتمل" : "قيد المعالجة")
-                    }
-                    completed={completed}
-                  />
-                );
-              })}
-              {orders.length > 1 && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  icon={Clock3}
-                  className="text-primary hover:bg-loopie-soft-blue"
-                  onClick={() => setShowAllOrders((all) => !all)}
-                  aria-expanded={showAllOrders}
-                >
-                  {showAllOrders ? "عرض آخر طلب" : "عرض كل الطلبات"}
-                  <ChevronLeft aria-hidden="true" />
-                </Button>
-              )}
-            </div>
-          ) : (
-            <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
-              لا توجد مشتريات مسجلة.
-            </p>
-          )}
-        </TabsContent>
-        <TabsContent
-          value="rentals"
-          className="min-w-0 rounded-2xl focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <h3
-            id="profile-rentals-title"
-            className="mb-3 flex items-center gap-2 font-bold"
-          >
-            <Clock3 aria-hidden="true" className="size-5 text-primary" />
-            الإيجارات
-          </h3>
-          {data.rentals.isPending ? (
-            <LoadingState />
-          ) : data.rentals.isError ? (
-            <QueryError query={data.rentals} message="تعذّر تحميل الإيجارات." />
-          ) : rentals.length ? (
-            <div className="space-y-3">
-              {rentals.map((rental) => (
-                <motion.article
-                  key={rental.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  whileHover={{ y: -2 }}
-                  whileTap={{ scale: 0.994 }}
-                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="rounded-2xl border border-primary/15 bg-background/80 p-4 shadow-2xs transition-colors hover:border-primary/25 hover:shadow-xs"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <strong>
-                      {rental.productName ??
-                        rental.items?.map((item) => item.name).join("، ") ??
-                        "إيجار"}
-                    </strong>
-                    <span className="rounded-full bg-loopie-soft-blue px-3 py-1 text-xs font-bold text-primary">
-                      {deliveryStatusLabels[rental.status] ??
-                        (rental.status === "active"
-                          ? "قيد الإيجار"
-                          : rental.status === "pending"
-                            ? "بانتظار التأكيد"
-                            : rental.status)}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    الإرجاع المتوقع:{" "}
-                    {getExpectedReturn(rental) ?? "غير محدد في بيانات الإيجار"}
-                  </p>
-                  {rental.status === "active" && (
-                    <motion.button
-                      type="button"
-                      disabled
-                      whileHover={{ y: -1 }}
-                      whileTap={{ scale: 0.97 }}
-                      transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-                      title="تحويل الإيجار إلى شراء غير متاح قبل توفير العملية في خدمة الإيجارات."
-                      className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full border border-primary/20 px-4 text-sm font-bold text-primary opacity-60"
-                    >
-                      تحويل الإيجار إلى شراء
-                    </motion.button>
-                  )}
-                </motion.article>
-              ))}
-            </div>
-          ) : (
-            <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
-              لا توجد إيجارات مسجلة.
-            </p>
-          )}
-        </TabsContent>
-      </Tabs>
-    );
+  // if (active === "orders") return <ProfileOrders data={data} />;
+  if (active === "rentals") {
+    return <ProfileRentals accountId={user?.id} query={data.rentals} />;
   }
 
   if (active === "wallet") {
@@ -325,9 +88,9 @@ function ProfileSection({ active, user, data }) {
     return <SaleRequestsSection userId={user?.id} />;
   }
 
-  if (active === "subscriptions") {
-    return <ProfileSubscriptions userId={user?.id} />;
-  }
+  // if (active === "subscriptions") {
+  //   return <ProfileSubscriptions userId={user?.id} />;
+  // }
 
   const sellerProfile = user?.sellerProfile ?? user?.seller_profile;
   const sellerStatus =
@@ -482,19 +245,19 @@ function ProfileContent({ demoAccount }) {
   const user = demoAccount ?? fetchedUser ?? storedUser;
   const accountId = user?.id;
   const name = user?.fullName ?? user?.name ?? "حسابي";
-  const data = useProfileData(accountId);
+  const data = useProfileData(accountId, { includeOrders: false });
   const [search, setSearch] = useSearchParams();
   const requestedTab = search.get("tab");
   const active = navigation.some(
     ({ id }) => id === requestedTab && (id !== "children" || !demoAccount),
   )
     ? requestedTab
-    : "orders";
+    : "rentals";
   function setActive(tab) {
     setSearch(
       (current) => {
         const next = new URLSearchParams(current);
-        if (tab === "orders") next.delete("tab");
+        if (tab === "rentals") next.delete("tab");
         else next.set("tab", tab);
         return next;
       },
@@ -663,7 +426,7 @@ function ProfileContent({ demoAccount }) {
             >
               <header
                 className={
-                  active === "orders"
+                  active === "rentals"
                     ? "sr-only"
                     : "mb-5 flex items-center gap-3 border-b border-primary/15 pb-4"
                 }

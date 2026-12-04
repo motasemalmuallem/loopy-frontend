@@ -1,4 +1,8 @@
 export const initialFilters = {
+  mode: "all",
+  sizeId: "",
+  months: "",
+  availability: "",
   search: "",
   condition: "",
   offer: "",
@@ -20,6 +24,10 @@ export function invalidCatalogRanges(filters) {
     (from !== "" && to !== "" && Number(from) > Number(to));
 
   return {
+    months: Boolean(
+      filters.months &&
+      (Number(filters.months) < 1 || Number(filters.months) > 120),
+    ),
     age: invalidNumberRange(filters.ageFrom, filters.ageTo),
     height: invalidNumberRange(filters.heightFrom, filters.heightTo),
     price: invalidNumberRange(filters.minPrice, filters.maxPrice),
