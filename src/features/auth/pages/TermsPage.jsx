@@ -1,7 +1,7 @@
 import { paths } from "@/app/router/paths.js";
 import { ArrowLeft, Home } from "lucide-react";
 import { Link } from "react-router";
-import "./SigninPage.css";
+import "./SignInPage.css";
 
 export default function TermsPage() {
   return (
