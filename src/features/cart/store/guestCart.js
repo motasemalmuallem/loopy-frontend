@@ -1,4 +1,4 @@
-import { mergeCart } from "../api/commerce.js";
+import { getCart, mergeCart } from "../api/commerce.js";
 
 const key = "loopie.guest-cart";
 let mergeInFlight;
@@ -40,4 +40,15 @@ export function mergeGuestCart() {
       mergeInFlight = null;
     });
   return mergeInFlight;
+}
+
+export async function getCartWithGuestMerge(signal, onMergeError) {
+  try {
+    const merged = await mergeGuestCart();
+    if (merged) return merged;
+  } catch (error) {
+    signal?.throwIfAborted();
+    onMergeError(error);
+  }
+  return getCart(signal);
 }
