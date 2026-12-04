@@ -6,7 +6,6 @@ import {
   LogIn,
   Menu,
   Bell,
-  Search,
   ShoppingCart,
   Truck,
   UserRound,
@@ -158,17 +157,6 @@ export function Navbar() {
           </Collapsible.Content>
 
           <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-4">
-            <button
-              className={
-                iconButtonBase +
-                " cursor-not-allowed text-primary/55 max-[360px]:hidden"
-              }
-              type="button"
-              aria-label="البحث"
-              disabled
-            >
-              <Search aria-hidden="true" />
-            </button>
             {canUseStorefront && (
               <>
                 <NavLink
