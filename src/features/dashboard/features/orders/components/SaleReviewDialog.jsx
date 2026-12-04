@@ -6,6 +6,9 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { listSizes } from "../../subscriptions/api/subscriptions.api.js";
+import { subscriptionQueryKeys } from "../../subscriptions/hooks/subscription-query-keys.js";
 import {
   Alert,
   AlertDescription,
@@ -40,6 +43,8 @@ export function SaleWorkflowDetails({ listing, showProduct = false }) {
       : []),
     ["العميل", listing.sellerName],
     ["البريد الإلكتروني", listing.customerEmail],
+    ["عدد الصور", listing.imageCount],
+    ["سعر البيع بالنقاط", listing.pricePoints],
     [
       "النقاط المقدّرة",
       listing.estimate &&
@@ -55,10 +60,13 @@ export function SaleWorkflowDetails({ listing, showProduct = false }) {
     ["استلم بواسطة", listing.receipt?.confirmedBy],
     [
       "وقت الاستلام",
-      listing.receipt &&
-        new Date(listing.receipt.at).toLocaleString("ar-SY", {
-          timeZone: "Asia/Damascus",
-        }),
+      (listing.receipt?.at || listing.receivedAt) &&
+        new Date(listing.receipt?.at ?? listing.receivedAt).toLocaleString(
+          "ar-SY",
+          {
+            timeZone: "Asia/Damascus",
+          },
+        ),
     ],
   ];
   return (
@@ -82,6 +90,101 @@ export function SaleWorkflowDetails({ listing, showProduct = false }) {
           ))}
       </dl>
     </>
+  );
+}
+
+const preparationSteps = {
+  received: ["IN_WAREHOUSE", "نقل إلى المستودع"],
+  in_warehouse: ["WASHING", "بدء التنظيف"],
+  washing: ["PHOTOGRAPHED", "تأكيد التصوير"],
+};
+
+export function SalePreparationActions({ status, pending, onSave }) {
+  const [pricePoints, setPricePoints] = useState("");
+  const [sizeId, setSizeId] = useState("");
+  const canPublish = status === "photographed";
+  const sizes = useQuery({
+    queryKey: subscriptionQueryKeys.sizes,
+    queryFn: ({ signal }) => listSizes({ signal }),
+    enabled: canPublish,
+  });
+  const step = preparationSteps[status];
+  if (step) {
+    return (
+      <Button
+        loading={pending}
+        onClick={() => onSave("prepare", { status: step[0] })}
+      >
+        {step[1]}
+      </Button>
+    );
+  }
+  if (!canPublish) return null;
+  const price = pricePoints.trim();
+  const validPrice = /^(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/.test(price);
+  const valid = validPrice && sizes.data?.some(({ id }) => id === sizeId);
+  return (
+    <form
+      className="grid gap-3 rounded-surface border p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (valid && !pending)
+          onSave("publish", { pricePoints: price, sizeId });
+      }}
+    >
+      <label className="grid gap-1 text-label">
+        سعر البيع بالنقاط
+        <Input
+          inputMode="decimal"
+          dir="ltr"
+          required
+          value={pricePoints}
+          onChange={(event) => setPricePoints(event.target.value)}
+        />
+      </label>
+      {price && !validPrice && (
+        <p role="alert" className="text-sm text-destructive">
+          أدخل سعراً صالحاً، مثل 10.75.
+        </p>
+      )}
+      <div className="grid gap-1 text-label">
+        <span id="sale-publish-size-label">المقاس</span>
+        <Select
+          value={sizeId}
+          onValueChange={setSizeId}
+          dir={getDashboardDirection()}
+        >
+          <SelectTrigger
+            aria-labelledby="sale-publish-size-label"
+            disabled={!sizes.data?.length}
+          >
+            <SelectValue
+              placeholder={
+                sizes.isPending ? "جارٍ تحميل المقاسات…" : "اختر المقاس"
+              }
+            />
+          </SelectTrigger>
+          <SelectContent>
+            {sizes.data?.map(({ id, label }) => (
+              <SelectItem key={id} value={id}>
+                {label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      {sizes.isError && (
+        <Button type="button" variant="outline" onClick={() => sizes.refetch()}>
+          إعادة تحميل المقاسات
+        </Button>
+      )}
+      {sizes.isSuccess && !sizes.data.length && (
+        <p role="status">لا توجد مقاسات متاحة.</p>
+      )}
+      <Button type="submit" loading={pending} disabled={!valid}>
+        نشر العرض
+      </Button>
+    </form>
   );
 }
 

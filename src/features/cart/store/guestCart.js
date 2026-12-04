@@ -18,8 +18,9 @@ export function queueGuestLine(line) {
     ...lines.filter(
       (entry) =>
         line.kind !== entry.kind ||
-        (line.variantId ?? line.bundleId) !==
-          (entry.variantId ?? entry.bundleId),
+        (line.variantId ?? line.bundleId ?? line.priceOptionId) !==
+          (entry.variantId ?? entry.bundleId ?? entry.priceOptionId) ||
+        line.sizeId !== entry.sizeId,
     ),
     line,
   ];

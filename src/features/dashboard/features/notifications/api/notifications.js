@@ -36,9 +36,9 @@ export async function markRead({ accountId, ids }) {
 }
 
 /** @returns {Promise<Task[]>} */
-export async function listTasks() {
+export async function listTasks(signal) {
   if (!mockEnabled) {
-    const { data } = await apiClient.get("/admin/tasks");
+    const { data } = await apiClient.get("/admin/tasks", { signal });
     return data;
   }
   requireAdmin();
@@ -90,9 +90,9 @@ export async function listTasks() {
   ].sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 }
 
-export async function listNotifications(accountId) {
+export async function listNotifications(accountId, signal) {
   if (!mockEnabled) {
-    const { data } = await apiClient.get("/admin/notifications");
+    const { data } = await apiClient.get("/admin/notifications", { signal });
     return data;
   }
   const tasks = await listTasks();

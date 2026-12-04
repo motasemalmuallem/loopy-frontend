@@ -4,6 +4,7 @@ import {
 } from "@/shared/api/storefrontRequest.js";
 import {
   mockAccount,
+  now,
   owned,
   paginate,
 } from "@/shared/mocks/storefrontState.js";
@@ -54,13 +55,45 @@ export const listProfileRentals = (signal) =>
   ]);
 
 export const listNotifications = (params, signal) =>
-  storefrontRequest("/notifications", { params, signal, paginated: true }, () =>
-    paginate(mockAccount().notifications, params),
+  storefrontRequest(
+    "/notifications",
+    { params, signal, paginated: true },
+    () => {
+      const page = Math.max(1, Math.trunc(Number(params?.page)) || 1);
+      const size = Math.min(
+        100,
+        Math.max(1, Math.trunc(Number(params?.size)) || 20),
+      );
+      const query = params?.q?.trim().toLowerCase();
+      const matching = mockAccount().notifications.filter((notification) =>
+        !query
+          ? true
+          : [
+              notification.kind,
+              notification.status,
+              notification.referenceId,
+              ...Object.values(notification.details),
+            ]
+              .join(" ")
+              .toLowerCase()
+              .includes(query),
+      );
+      const total = matching.length;
+      return {
+        rows: matching.slice((page - 1) * size, page * size),
+        total,
+        page,
+        pages: Math.ceil(total / size),
+        size,
+      };
+    },
   );
 
 export const getUnreadCount = (signal) =>
   storefrontRequest("/notifications/unread-count", { signal }, () => ({
-    count: mockAccount().notifications.filter(({ read }) => !read).length,
+    unreadCount: mockAccount().notifications.filter(
+      ({ readAt }) => readAt == null,
+    ).length,
   }));
 
 export const markNotificationRead = (id) =>
@@ -68,12 +101,12 @@ export const markNotificationRead = (id) =>
     `/notifications/${resourceId(id)}/read`,
     { method: "patch" },
     () => {
-      owned(mockAccount().notifications, id).read = true;
+      owned(mockAccount().notifications, id).readAt = now();
     },
   );
 
 export const markAllNotificationsRead = () =>
   storefrontRequest("/notifications/read-all", { method: "patch" }, () => {
     for (const notification of mockAccount().notifications)
-      notification.read = true;
+      notification.readAt ??= now();
   });

@@ -8,9 +8,21 @@ export function BoxOfferDetails({ offer, onRequestPackage, requestDisabled }) {
   return (
     <div className="grid gap-6">
       <section aria-labelledby="box-offer-items-title" className="grid gap-3">
-        <h3 id="box-offer-items-title" className="text-heading-sm">
-          {boxOfferText.includedItems}
-        </h3>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h3 id="box-offer-items-title" className="text-heading-sm">
+            {boxOfferText.includedItems}
+          </h3>
+          <Button
+            type="button"
+            variant="storefrontSecondary"
+            className="min-h-12 w-full rounded-full sm:w-fit"
+            onClick={onRequestPackage}
+            disabled={requestDisabled}
+          >
+            <ShoppingBag aria-hidden="true" />
+            إضافة الصندوق للسلة
+          </Button>
+        </div>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {offer.items.map((item) => (
             <li
@@ -74,15 +86,6 @@ export function BoxOfferDetails({ offer, onRequestPackage, requestDisabled }) {
           <h3 className="text-sm font-semibold">{boxOfferText.countdown}</h3>
           <CountdownTimer endsAt={offer.endsAt} />
         </div>
-        <Button
-          type="button"
-          className="min-h-12 w-full rounded-full sm:col-span-2 sm:w-fit"
-          onClick={onRequestPackage}
-          disabled={requestDisabled}
-        >
-          <ShoppingBag aria-hidden="true" />
-          إضافة الصندوق للسلة
-        </Button>
       </section>
 
       {offer.terms.length > 0 && (

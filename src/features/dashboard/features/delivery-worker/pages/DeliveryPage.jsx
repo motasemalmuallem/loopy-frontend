@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { isMockMode } from "@/lib/api/apiConfig.js";
+import LiveDeliveryPage from "../components/LiveDeliveryPage.jsx";
 import { useSession } from "@/features/auth/store/demoSession";
 import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
@@ -62,6 +63,15 @@ import {
 } from "@/features/rental/api/rental-api";
 
 export default function DeliveryPage() {
+  const accountId = useAuthStore((state) => state.user?.id);
+  return isMockMode ? (
+    <MockDeliveryPage />
+  ) : (
+    <LiveDeliveryPage accountId={accountId} />
+  );
+}
+
+function MockDeliveryPage() {
   const legacyAccount = useSession((state) => state.account);
   const account = useAuthStore((state) => state.user) ?? legacyAccount;
   const token = useAuthStore((state) => state.accessToken);

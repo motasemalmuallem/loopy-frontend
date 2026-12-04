@@ -21,7 +21,7 @@ export function HeroSection() {
               className="text-[clamp(2rem,3.5vw,3.75rem)] leading-[1.45] font-extrabold"
             >
               ملابس بتكبر مع طفلك،
-              <span className="block text-primary">والفرحة بتكمل.</span>
+              <span className="block text-primary">وفرحة بين الكل بتدور</span>
             </h1>
           </ContentReveal>
           <ContentReveal
@@ -51,7 +51,7 @@ export function HeroSection() {
               >
                 <a href="#piece-journey">
                   <CircleHelp aria-hidden="true" />
-                  كيف بتشتغل؟
+                  شو مصير كل قطعة عنا؟
                 </a>
               </Button>
             </div>

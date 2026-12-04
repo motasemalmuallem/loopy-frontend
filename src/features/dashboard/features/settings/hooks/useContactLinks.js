@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { reportMutationError } from "@/lib/query/reportMutationError.js";
+import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import {
   createAdminContactLink,
   disableAdminContactLink,
@@ -21,7 +22,12 @@ function useContactLinkMutation(mutationFn) {
   return useMutation({
     mutationFn,
     onSuccess: () =>
-      client.invalidateQueries({ queryKey: adminContactLinkKeys.all }),
+      Promise.all([
+        client.invalidateQueries({ queryKey: adminContactLinkKeys.all }),
+        client.invalidateQueries({
+          queryKey: storefrontQueryKeys.contactLinks,
+        }),
+      ]),
     onError: (error) => reportMutationError(error),
   });
 }

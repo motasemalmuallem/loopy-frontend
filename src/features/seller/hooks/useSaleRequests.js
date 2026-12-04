@@ -3,11 +3,27 @@ import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import {
   getSubmission,
   getSubmissionHistory,
+  getSubmissionImage,
+  acceptPrice,
   listPickupPoints,
   listSubmissions,
   rejectPrice,
-  submitSaleDelivery,
 } from "../api/submissions.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+
+export function useSaleRequestImage(userId, requestId, imageId) {
+  return useQuery({
+    queryKey: [
+      ...storefrontQueryKeys.submissions(userId),
+      requestId,
+      "image",
+      imageId,
+    ],
+    queryFn: ({ signal }) => getSubmissionImage(requestId, imageId, signal),
+    enabled: Boolean(userId && requestId && imageId && !isMockMode),
+    staleTime: 60_000,
+  });
+}
 
 export function useSaleRequests(userId, requestId, needsPickupPoints) {
   const key = storefrontQueryKeys.submissions(userId);
@@ -33,8 +49,10 @@ export function useSaleRequests(userId, requestId, needsPickupPoints) {
     enabled: needsPickupPoints,
   });
   const decision = useMutation({
-    mutationFn: (data) =>
-      data ? submitSaleDelivery(requestId, data) : rejectPrice(requestId),
+    mutationFn: (data) => {
+      if (!data) return rejectPrice(requestId);
+      return acceptPrice(requestId, data);
+    },
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
   return { list, detail, history, pickup, decision };

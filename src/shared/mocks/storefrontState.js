@@ -110,11 +110,14 @@ export function recordPoints(account, amount, type, reference) {
   });
 }
 
-export function notify(account, message) {
+export function notify(account, message, { kind, referenceId, status }) {
   account.notifications.unshift({
     id: crypto.randomUUID(),
-    message,
-    read: false,
+    kind,
+    referenceId,
+    status,
+    details: { message },
     createdAt: now(),
+    readAt: null,
   });
 }

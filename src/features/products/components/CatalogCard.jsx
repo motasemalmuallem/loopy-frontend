@@ -8,12 +8,14 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Link, useNavigate } from "react-router";
+import { paths } from "@/app/router/paths.js";
 import {
   useFavoriteIds,
   useToggleFavorite,
 } from "@/features/favorites/hooks/useFavorites";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
+import { useRentalFavorites } from "@/features/favorites/hooks/useRentalFavorites.js";
 import { cn } from "@/lib/cn.js";
 import { catalogOfferPrice } from "../utils/filterCatalog";
 
@@ -28,14 +30,39 @@ export function CatalogCard({
   const reduceMotion = useReducedMotion();
   const navigate = useNavigate();
   const canUseStorefront = useCanUseStorefront();
-  const saved = useFavoriteIds().includes(product.id);
+  const productId =
+    product.productId ?? (product.offerType ? null : product.id);
+  const savedSale = useFavoriteIds().includes(productId);
   const toggle = useToggleFavorite();
-  const condition = product.condition === "new" ? "جديد" : "مستعمل";
-  const detailsPath = `/products/${encodeURIComponent(product.id)}`;
+  const rentalModelId = product.rentals?.[0]?.garmentModelId;
+  const rentalFavorites = useRentalFavorites(Boolean(rentalModelId));
+  const savedRental =
+    rentalFavorites.query.data?.some(
+      ({ garmentModelId }) => garmentModelId === rentalModelId,
+    ) ?? false;
+  const condition = { new: "جديد", used: "مستعمل" }[product.condition];
+  const rentalDetails =
+    rentalModelId &&
+    (offer === "rent" || product.offerType === "rental" || !productId);
+  const saved = rentalDetails ? savedRental : savedSale;
+  const rentalFavoriteBusy =
+    rentalFavorites.query.isPending ||
+    rentalFavorites.query.isError ||
+    rentalFavorites.change.isPending;
+
+  function toggleRentalFavorite() {
+    rentalFavorites.change.mutate({ id: rentalModelId, saved: !savedRental });
+  }
+  const detailsPath = rentalDetails
+    ? `${paths.rentalProducts}/${encodeURIComponent(rentalModelId)}`
+    : productId
+      ? `${paths.products}/${encodeURIComponent(productId)}`
+      : null;
   const marketplace = Boolean(marketplaceView);
   const list = marketplaceView === "list";
-  const canBuy = catalogOfferPrice(product, "buy") != null;
-  const canRent = catalogOfferPrice(product, "rent") != null;
+  const canBuy = product.isForSale ?? catalogOfferPrice(product, "buy") != null;
+  const canRent =
+    product.isForRent ?? catalogOfferPrice(product, "rent") != null;
   const showBuy = canBuy && offer !== "rent";
   const showRent = canRent && offer !== "buy";
   const price = catalogOfferPrice(product, offer);
@@ -43,14 +70,14 @@ export function CatalogCard({
 
   const handleCardClick = (e) => {
     if (e.target.closest("button, a, input, select, textarea")) return;
-    navigate(detailsPath);
+    if (detailsPath) navigate(detailsPath);
   };
 
   const handleCardKeyDown = (e) => {
     if (e.target !== e.currentTarget) return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      navigate(detailsPath);
+      if (detailsPath) navigate(detailsPath);
     }
   };
 
@@ -104,26 +131,30 @@ export function CatalogCard({
         ) : (
           <Shirt aria-hidden="true" className="size-12 text-primary/50" />
         )}
-        {!marketplace && (
+        {!marketplace && condition && (
           <span className="absolute start-3 top-3 rounded-full bg-background px-3 py-1 text-label text-muted-foreground">
             {condition}
           </span>
         )}
-        {canUseStorefront && (
-          <button
-            type="button"
-            className={cn(
-              "absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-background text-muted-foreground motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary",
-              marketplace &&
-                "start-2 end-auto top-2 z-20 bg-primary-foreground text-primary shadow-sm hover:bg-loopie-soft-blue",
-            )}
-            aria-pressed={saved}
-            aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
-            onClick={() => toggle(product.id)}
-          >
-            <Heart aria-hidden="true" className="size-5" />
-          </button>
-        )}
+        {canUseStorefront &&
+          (rentalDetails ? rentalFavorites.active : productId) && (
+            <button
+              type="button"
+              className={cn(
+                "absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-background text-muted-foreground motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary",
+                marketplace &&
+                  "start-2 end-auto top-2 z-20 bg-primary-foreground text-primary shadow-sm hover:bg-loopie-soft-blue",
+              )}
+              aria-pressed={saved}
+              disabled={Boolean(rentalDetails) && rentalFavoriteBusy}
+              aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
+              onClick={
+                rentalDetails ? toggleRentalFavorite : () => toggle(productId)
+              }
+            >
+              <Heart aria-hidden="true" className="size-5" />
+            </button>
+          )}
       </div>
       <div
         className={cn(
@@ -144,7 +175,7 @@ export function CatalogCard({
               </span>
             )}
             {showRent && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-loopie-gold-100 px-2 py-1 text-caption text-foreground">
+              <span className="inline-flex items-center gap-1 rounded-full bg-loopie-blue-100 px-2 py-1 text-caption text-primary">
                 <CalendarDays aria-hidden="true" className="size-3.5" /> للإيجار
               </span>
             )}
@@ -156,7 +187,7 @@ export function CatalogCard({
             marketplace && "text-base leading-snug font-extrabold sm:text-lg",
           )}
         >
-          {marketplace ? (
+          {marketplace && detailsPath ? (
             <Link
               to={detailsPath}
               className="focus-visible:outline-none after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-primary"
@@ -189,9 +220,11 @@ export function CatalogCard({
                 </span>
               )}
             </p>
-            <span className="rounded-full bg-loopie-soft-blue px-2 py-0.5 text-primary">
-              {condition}
-            </span>
+            {condition && (
+              <span className="rounded-full bg-loopie-soft-blue px-2 py-0.5 text-primary">
+                {condition}
+              </span>
+            )}
           </div>
         ) : (
           <p className="mt-1 mb-4 text-sm text-muted-foreground">
@@ -217,12 +250,21 @@ export function CatalogCard({
                 {marketplace ? pointsFormat.format(price) : price}
               </bdi>{" "}
               نقطة
-              {marketplace && rentalPrice && (
+              {marketplace && rentalPrice && !product.offerType && (
                 <span className="text-caption"> / شهر</span>
               )}
             </strong>
           )}
-          {marketplace && (
+          {product.offerType === "both" &&
+            showBuy &&
+            showRent &&
+            product.rentalPriceFrom != null && (
+              <p className="text-sm text-muted-foreground">
+                الإيجار من{" "}
+                <bdi>{pointsFormat.format(product.rentalPriceFrom)}</bdi> نقطة
+              </p>
+            )}
+          {marketplace && detailsPath && (
             <span
               aria-hidden="true"
               className="ms-auto grid size-8 shrink-0 place-items-center rounded-full bg-loopie-soft-blue text-primary group-hover:bg-primary group-hover:text-primary-foreground motion-safe:transition-colors"
@@ -243,10 +285,36 @@ export function CatalogCard({
             </Link>
           )}
         </div>
-        {canUseStorefront && !marketplace && (
-          <div className="mt-2 flex flex-wrap gap-2 border-t border-dashed border-border/60 pt-3 [&>button]:min-h-11 [&>button]:flex-1 [&>button]:basis-28 [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:px-2">
-            <AddToCartButton product={product} />
-            <AddRentalToCart product={product} />
+        {canUseStorefront && (!marketplace || product.offerType) && (
+          <div className="relative z-20 mt-2 flex flex-wrap gap-2 border-t border-dashed border-border/60 pt-3 [&>button]:min-h-11 [&>button]:flex-1 [&>button]:basis-28 [&>button]:justify-center [&>button]:whitespace-nowrap [&>button]:px-2">
+            {showBuy && productId && (
+              <AddToCartButton
+                product={{ ...product, id: productId }}
+                disabled={product.stock <= 0}
+              />
+            )}
+            {showRent && (
+              <AddRentalToCart
+                product={product}
+                variant={marketplace ? "storefront" : undefined}
+                className={
+                  marketplace ? "rounded-full text-sm font-bold" : undefined
+                }
+              />
+            )}
+            {showRent && !rentalDetails && rentalFavorites.active && (
+              <button
+                type="button"
+                className="rounded-full border border-border px-3 text-button text-primary hover:bg-muted"
+                aria-pressed={savedRental}
+                disabled={rentalFavoriteBusy}
+                onClick={toggleRentalFavorite}
+              >
+                {savedRental
+                  ? "إزالة الإيجار من المفضلة"
+                  : "احفظ الإيجار بالمفضلة"}
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -1,8 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
-import { isMockMode } from "@/lib/api/apiConfig.js";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -14,11 +13,13 @@ import {
 } from "@/shared/components/ui/dialog";
 import { useSaleRequests } from "../hooks/useSaleRequests.js";
 import { isSaleReadRouteMissing } from "../api/submissions.js";
+import { SaleRequestImages } from "./SaleRequestImages.jsx";
 
 const labels = {
   SUBMITTED: "بانتظار المراجعة",
   PENDING_REVIEW: "بانتظار المراجعة",
   APPROVED: "بانتظار قرارك على التقييم",
+  PRICE_ACCEPTED: "تم قبول التقييم",
   PRICE_REJECTED: "تم رفض التقييم",
   AWAITING_RECEIPT: "بانتظار الاستلام",
   PICKUP_ASSIGNED: "تم إسناد الاستلام",
@@ -39,13 +40,15 @@ const dateFormat = new Intl.DateTimeFormat("ar-SY", {
 });
 
 export function SaleRequestsSection({ userId }) {
-  const [id, setId] = useState(null);
+  const [search, setSearch] = useSearchParams();
+  const id = search.get("request");
   const [method, setMethod] = useState("pickup");
   const [confirmReject, setConfirmReject] = useState(false);
+  const [accepting, setAccepting] = useState(false);
   const { list, detail, history, pickup, decision } = useSaleRequests(
     userId,
     id,
-    !isMockMode && Boolean(id) && method === "dropoff",
+    Boolean(id) && accepting && method === "dropoff",
   );
   const rows = list.data?.requests ?? list.data?.data ?? [];
   const detailRouteMissing = isSaleReadRouteMissing(detail.error);
@@ -53,40 +56,48 @@ export function SaleRequestsSection({ userId }) {
     detail.data ??
     (detailRouteMissing ? rows.find((row) => row.id === id) : undefined);
   const canDecide =
-    !isMockMode && request?.status === "APPROVED" && !request.deliveryMethod;
+    request?.status?.toUpperCase() === "APPROVED" && !request.deliveryMethod;
 
-  function openDetails(requestId) {
+  function setRequest(requestId) {
     decision.reset();
     setMethod("pickup");
     setConfirmReject(false);
-    setId(requestId);
+    setAccepting(false);
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (requestId) next.set("request", requestId);
+        else next.delete("request");
+        return next;
+      },
+      { replace: true },
+    );
   }
 
   async function saveDecision(data) {
     try {
       await decision.mutateAsync(data);
       setConfirmReject(false);
-      toast.success(
-        data
-          ? "تم تسجيل طريقة التسليم. الطلب بانتظار الاستلام."
-          : "تم رفض التقييم.",
-      );
+      setAccepting(false);
+      toast.success(data ? "تم قبول التقييم." : "تم رفض التقييم.");
     } catch {
       // The dialog keeps the action and displays the server error.
     }
   }
 
-  function submitDelivery(event) {
+  function submitAcceptance(event) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const value = String(form.get("handover") ?? "").trim();
     if (!value) return;
-    const point = pickup.data?.find(({ id }) => id === value);
-    const information =
-      method === "pickup"
-        ? value
-        : [point?.name, point?.address].filter(Boolean).join("، ");
-    if (information) void saveDecision({ method, information });
+    if (method === "pickup") {
+      void saveDecision({ handoverMethod: "home_pickup", address: value });
+    } else if (pickup.data?.some(({ id }) => id === value)) {
+      void saveDecision({
+        handoverMethod: "drop_off_point",
+        pickupPointId: value,
+      });
+    }
   }
 
   return (
@@ -123,7 +134,7 @@ export function SaleRequestsSection({ userId }) {
                 variant="outline"
                 size="sm"
                 className="justify-self-start"
-                onClick={() => openDetails(entry.id)}
+                onClick={() => setRequest(entry.id)}
               >
                 عرض التفاصيل
               </Button>
@@ -139,7 +150,7 @@ export function SaleRequestsSection({ userId }) {
       <Dialog
         open={Boolean(id)}
         onOpenChange={(open) => {
-          if (!open && !decision.isPending) setId(null);
+          if (!open && !decision.isPending) setRequest(null);
         }}
       >
         <DialogContent dir="rtl">
@@ -167,6 +178,11 @@ export function SaleRequestsSection({ userId }) {
           ) : (
             request && (
               <div className="grid gap-3 text-sm">
+                <SaleRequestImages
+                  userId={userId}
+                  requestId={request.id}
+                  images={request.images}
+                />
                 {request.description && (
                   <p className="wrap-anywhere">{request.description}</p>
                 )}
@@ -175,12 +191,13 @@ export function SaleRequestsSection({ userId }) {
                     عدد القطع <bdi>{request.stock}</bdi>
                   </p>
                 )}
-                {request.estimateMinPoints != null &&
-                  request.estimateMaxPoints != null && (
+                {(request.estimateMinPoints ?? request.minPoints) != null &&
+                  (request.estimateMaxPoints ?? request.maxPoints) != null && (
                     <p>
                       التقييم المتوقع{" "}
                       <bdi>
-                        {request.estimateMinPoints}–{request.estimateMaxPoints}
+                        {request.estimateMinPoints ?? request.minPoints}–
+                        {request.estimateMaxPoints ?? request.maxPoints}
                       </bdi>{" "}
                       نقطة
                     </p>
@@ -203,10 +220,37 @@ export function SaleRequestsSection({ userId }) {
                     سبب الرفض: {request.rejectionReason}
                   </p>
                 )}
-                {canDecide && (
+                {canDecide && !accepting && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      disabled={decision.isPending}
+                      onClick={() => {
+                        setConfirmReject(false);
+                        decision.reset();
+                        setAccepting(true);
+                      }}
+                    >
+                      قبول التقييم
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={decision.isPending}
+                      onClick={() =>
+                        confirmReject
+                          ? saveDecision(null)
+                          : setConfirmReject(true)
+                      }
+                    >
+                      {confirmReject ? "تأكيد رفض التقييم" : "رفض التقييم"}
+                    </Button>
+                  </div>
+                )}
+                {canDecide && accepting && (
                   <form
                     className="grid gap-2 rounded-xl border border-border p-3"
-                    onSubmit={submitDelivery}
+                    onSubmit={submitAcceptance}
                   >
                     <label className="grid gap-1">
                       طريقة التسليم
@@ -268,19 +312,18 @@ export function SaleRequestsSection({ userId }) {
                           (method === "dropoff" && !pickup.data?.length)
                         }
                       >
-                        تسجيل طريقة التسليم
+                        تأكيد قبول التقييم
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         disabled={decision.isPending}
-                        onClick={() =>
-                          confirmReject
-                            ? saveDecision(null)
-                            : setConfirmReject(true)
-                        }
+                        onClick={() => {
+                          decision.reset();
+                          setAccepting(false);
+                        }}
                       >
-                        {confirmReject ? "تأكيد رفض التقييم" : "رفض التقييم"}
+                        إلغاء
                       </Button>
                     </div>
                   </form>

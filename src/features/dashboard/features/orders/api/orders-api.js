@@ -1,5 +1,8 @@
 import { getStorage, productCatalog } from "../mocks/purchaseState.js";
-import { saleRequestProductSchema } from "@/features/dashboard/features/products/schemas/product.schema.js";
+import {
+  adminSaleEditSchema,
+  saleRequestProductSchema,
+} from "@/features/dashboard/features/products/schemas/product.schema.js";
 import { saleRequestFixtures } from "../mocks/sale-requests.mock";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import {
@@ -8,6 +11,11 @@ import {
 } from "@/features/dashboard/features/products/utils/product-rules";
 import { adminData } from "@/shared/mocks/admin-data.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import apiClient from "@/lib/api/apiClient.js";
+import {
+  assignDeliveryWorker,
+  listAdminDeliveryWorkers,
+} from "../../delivery-worker/api/admin-delivery.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import {
   demoAccounts,
@@ -22,6 +30,13 @@ export const saleStatusLabels = {
   pending_review: "بانتظار المراجعة",
   approved: "مقبول · بانتظار اختيار التسليم",
   awaiting_receipt: "بانتظار الاستلام",
+  pickup_assigned: "تم تعيين عامل الاستلام",
+  pickup_refused: "رُفض الاستلام",
+  price_rejected: "رُفض التقييم",
+  received: "تم الاستلام",
+  in_warehouse: "في المستودع",
+  washing: "قيد التنظيف",
+  photographed: "تم التصوير",
   published: "منشور",
   rejected: "مرفوض",
 };
@@ -171,11 +186,71 @@ export function publishedSaleProducts() {
       }),
     );
 }
-export async function listOrderProducts() {
-  if (!mockEnabled) return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH");
+const saleListingPath = (id) =>
+  `/admin/sale-requests/${encodeURIComponent(id)}`;
+
+function normalizeSaleListing(row) {
+  return {
+    ...row,
+    condition: row.condition.toLowerCase(),
+    status: row.status.toLowerCase(),
+    minAge: row.minAgeMonths,
+    maxAge: row.maxAgeMonths,
+    minHeight: row.minHeightCm,
+    maxHeight: row.maxHeightCm,
+    sellerId: row.seller?.id,
+    sellerName: row.seller?.fullName ?? row.seller?.name,
+    customerEmail: row.seller?.email,
+    imageCount: row.images?.length,
+    images: [],
+    estimate:
+      row.estimateMinPoints != null && row.estimateMaxPoints != null
+        ? { minPoints: row.estimateMinPoints, maxPoints: row.estimateMaxPoints }
+        : undefined,
+    delivery: row.deliveryMethod
+      ? { method: row.deliveryMethod, information: row.deliveryInformation }
+      : undefined,
+  };
+}
+
+export async function getSaleListing(id, signal) {
+  const { data } = await apiClient.get(saleListingPath(id), { signal });
+  return normalizeSaleListing(data);
+}
+
+export async function prepareSaleListing(id, input) {
+  await apiClient.put(saleListingPath(id) + "/preparation", input);
+}
+
+export async function publishSaleListing(id, input) {
+  await apiClient.post(saleListingPath(id) + "/publish", input);
+}
+
+export async function listOrderProducts({ signal } = {}) {
+  if (!mockEnabled) {
+    const load = (page) =>
+      apiClient.get("/admin/sale-requests", {
+        params: { page, size: 100 },
+        signal,
+      });
+    const { data } = await load(1);
+    const rows = [...data.rows];
+    for (let page = 2; page <= data.pages; page++) {
+      rows.push(...(await load(page)).data.rows);
+    }
+    return rows.map(normalizeSaleListing);
+  }
   requireAdmin();
   await mockRequest(() => undefined);
   return readSaleListings();
+}
+
+export async function countPendingSaleListings({ signal } = {}) {
+  const { data } = await apiClient.get("/admin/sale-requests", {
+    params: { status: "PENDING_REVIEW", page: 1, size: 1 },
+    signal,
+  });
+  return data.total;
 }
 
 export async function createSaleListing(input) {
@@ -209,11 +284,38 @@ export async function createSaleListing(input) {
 
 export async function updateSaleListing(id, input) {
   if (!mockEnabled) {
-    const fields = await validateSaleListing(input);
-    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
-      method: "patch",
-      data: { id, ...fields },
-    });
+    const {
+      name,
+      description,
+      condition,
+      stock,
+      minAge,
+      maxAge,
+      minHeight,
+      maxHeight,
+    } = adminSaleEditSchema.parse(input.values);
+    const fields = {
+      name,
+      description,
+      condition: condition.toUpperCase(),
+      stock,
+      minAge,
+      maxAge,
+      minHeight,
+      maxHeight,
+    };
+    const files = input.files ?? [];
+    if (!files.length) {
+      const { data } = await apiClient.patch(saleListingPath(id), fields);
+      return data;
+    }
+    const body = new FormData();
+    for (const [key, value] of Object.entries(fields)) {
+      if (value != null) body.append(key, value);
+    }
+    for (const file of files) body.append("images", file);
+    const { data } = await apiClient.patch(saleListingPath(id), body);
+    return data;
   }
   requireAdmin();
   await mockRequest(() => undefined);
@@ -313,10 +415,14 @@ export async function listMySaleRequests() {
 
 export async function approveSaleListing(id, { minPoints, maxPoints }) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
-      method: "patch",
-      data: { id, action: "approve", minPoints, maxPoints },
-    });
+    const { data } = await apiClient.post(
+      `/admin/sale-requests/${encodeURIComponent(id)}/approve`,
+      {
+        minPoints: String(minPoints),
+        maxPoints: String(maxPoints),
+      },
+    );
+    return data;
   }
   await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
@@ -345,10 +451,11 @@ export async function approveSaleListing(id, { minPoints, maxPoints }) {
 
 export async function rejectSaleListing(id, reason) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
-      method: "patch",
-      data: { id, action: "reject", reason },
-    });
+    const { data } = await apiClient.post(
+      `/admin/sale-requests/${encodeURIComponent(id)}/reject`,
+      { reason },
+    );
+    return data;
   }
   await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
@@ -389,9 +496,9 @@ export async function selectSaleDelivery(id, { method, information }) {
   });
 }
 
-export async function listDeliveryWorkers() {
+export async function listDeliveryWorkers({ signal } = {}) {
   if (!mockEnabled) {
-    const workers = await configuredRequest("VITE_ADMIN_DELIVERY_WORKERS_PATH");
+    const workers = await listAdminDeliveryWorkers(signal);
     if (
       !Array.isArray(workers) ||
       workers.some(
@@ -416,10 +523,7 @@ export async function listDeliveryWorkers() {
 
 export async function assignSaleWorker(id, { workerId }) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
-      method: "patch",
-      data: { id, action: "assignWorker", workerId },
-    });
+    return assignDeliveryWorker({ kind: "sale_pickup", id, workerId });
   }
   await mockRequest(() => undefined);
   return transitionSale(id, (listing) => {
@@ -577,10 +681,8 @@ export async function confirmSaleReceipt(id, { finalPoints, notes = "" }) {
 }
 export async function deleteSaleListing(id) {
   if (!mockEnabled) {
-    return configuredRequest("VITE_ADMIN_SALE_LISTINGS_PATH", {
-      method: "delete",
-      params: { id },
-    });
+    await apiClient.delete(saleListingPath(id));
+    return;
   }
   await mockRequest(() => undefined);
   return withSaleWriteLock(() => {

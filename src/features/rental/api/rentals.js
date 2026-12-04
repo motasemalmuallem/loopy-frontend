@@ -4,10 +4,13 @@ const adminRoot = "/admin/rentals";
 
 const config = { mockContract: true };
 
-export async function listRentalCatalog(signal) {
+export async function listRentalCatalog(signal, params) {
   const { data } = await apiClient.get("/rentals/catalog", {
     ...config,
     signal,
+    params,
+    skipAuthToken: true,
+    skipAuthRefresh: true,
   });
   return data;
 }

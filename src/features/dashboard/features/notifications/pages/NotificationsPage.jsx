@@ -12,6 +12,8 @@ import {
 import { PageFrame } from "@/shared/components/ui/page-frame";
 import { PageHeader } from "@/shared/components/ui/page-header";
 import { SummaryMetrics } from "@/shared/components/ui/summary-metrics";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { DeliveryTasks } from "../../delivery-worker/components/AdminDelivery";
 import { NotificationRecords } from "../components/NotificationRecords";
 import {
   useMarkRead,
@@ -52,9 +54,15 @@ export default function NotificationsPage() {
           }))}
         />
         <Tabs defaultValue="notifications" dir={direction}>
-          <TabsList aria-label="الإشعارات والمهام">
+          <TabsList
+            aria-label="الإشعارات والمهام"
+            className="h-auto! max-w-full flex-wrap"
+          >
             <TabsTrigger value="notifications">الإشعارات</TabsTrigger>
             <TabsTrigger value="tasks">المهام</TabsTrigger>
+            {!isMockMode && (
+              <TabsTrigger value="delivery">مهام التوصيل</TabsTrigger>
+            )}
           </TabsList>
           <TabsContent value="notifications" className="min-w-0 space-y-3 pt-3">
             <DashboardSectionHeading
@@ -70,6 +78,11 @@ export default function NotificationsPage() {
               <QueryState query={notifications} />
             )}
           </TabsContent>
+          {!isMockMode && (
+            <TabsContent value="delivery" className="min-w-0 pt-3">
+              <DeliveryTasks dir={direction} />
+            </TabsContent>
+          )}
           <TabsContent value="tasks" className="min-w-0 space-y-3 pt-3">
             <DashboardSectionHeading
               title="قائمة المهام"

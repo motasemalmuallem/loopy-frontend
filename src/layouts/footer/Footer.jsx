@@ -190,12 +190,12 @@ export function Footer({ storyButtonShadow } = {}) {
         <div className="flex flex-wrap justify-between gap-x-8 gap-y-3 border-t border-primary/15 py-5 text-xs text-muted-foreground">
           <p>© {new Date().getFullYear()} لوبي. بكل حب وعناية.</p>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <span role="link" aria-disabled="true">
+            <Link to={paths.terms} className={footerLink}>
               الخصوصية
-            </span>
-            <span role="link" aria-disabled="true">
+            </Link>
+            <Link to={paths.terms} className={footerLink}>
               الشروط والأحكام
-            </span>
+            </Link>
             <span>صُنع للصغار… ولعالمهم الكبير</span>
           </div>
         </div>

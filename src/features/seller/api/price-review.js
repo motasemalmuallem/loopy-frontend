@@ -109,7 +109,11 @@ export async function submitSaleForPriceReview(input) {
     status: "approved",
     createdAt: now(),
   });
-  notify(account, `تم اعتماد سعر قطعتك: ${mockApprovedPrice} نقطة.`);
+  notify(account, `تم اعتماد سعر قطعتك: ${mockApprovedPrice} نقطة.`, {
+    kind: "sale_request",
+    referenceId: savedSubmission.id,
+    status: savedSubmission.status,
+  });
 
   return {
     id: savedSubmission.id,

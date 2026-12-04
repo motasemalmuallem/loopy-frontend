@@ -22,6 +22,7 @@ export function ProductImage({
   product,
   index = 0,
   admin = false,
+  defer = false,
   alt = "",
   className,
 }) {
@@ -34,14 +35,32 @@ export function ProductImage({
     admin && (adminImageReference(src) ?? entry?.id ?? storageKey);
   const accountId = useAuthStore((state) => state.user?.id);
   const img = useRef(null);
+  const placeholder = useRef(null);
+  const [nearViewport, setNearViewport] = useState(false);
+  const observe = defer && typeof IntersectionObserver !== "undefined";
   const [failedSrc, setFailedSrc] = useState(null);
   const { data: blob } = useQuery({
     queryKey: ["admin", "product-image", accountId, product.id, reference],
     queryFn: ({ signal }) => getProductImage(product.id, reference, signal),
-    enabled: Boolean(reference && accountId),
+    enabled: Boolean(reference && accountId && (!observe || nearViewport)),
     retry: false,
     staleTime: Infinity,
   });
+
+  useEffect(() => {
+    const element = placeholder.current;
+    if (!observe || !element || nearViewport) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        setNearViewport(true);
+        observer.disconnect();
+      },
+      { rootMargin: "240px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [observe, nearViewport, reference, blob]);
 
   useEffect(() => {
     const element = img.current;
@@ -55,6 +74,7 @@ export function ProductImage({
   if (!imageKey || failedSrc === imageKey || (reference && !blob)) {
     return (
       <span
+        ref={placeholder}
         className={cn("text-muted-foreground", className)}
         role={alt ? "img" : undefined}
         aria-label={alt || undefined}
@@ -71,6 +91,8 @@ export function ProductImage({
       ref={img}
       src={reference ? undefined : src}
       alt={alt}
+      loading={defer && !reference ? "lazy" : undefined}
+      decoding="async"
       className={className}
       onError={() => setFailedSrc(imageKey)}
     />

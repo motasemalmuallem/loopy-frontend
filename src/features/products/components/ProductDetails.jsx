@@ -16,6 +16,7 @@ import {
   useToggleFavorite,
 } from "@/features/favorites/hooks/useFavorites.js";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart.jsx";
+import { useRentalFavorites } from "@/features/favorites/hooks/useRentalFavorites.js";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton.jsx";
 import cleanMascot from "@/assets/icons/clean.svg";
 import { Badge } from "@/shared/components/ui/badge.jsx";
@@ -100,7 +101,7 @@ function ProductImage({ product }) {
   );
 }
 
-function ProductPrice({ price, rental = false }) {
+function ProductPrice({ price, rental = false, from = false }) {
   const Icon = rental ? CalendarDays : ShoppingCart;
   return (
     <div
@@ -116,20 +117,27 @@ function ProductPrice({ price, rental = false }) {
       </p>
       <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
         <strong className="text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
+          {from && "من "}
           <bdi>{pointsFormat.format(price)}</bdi>
         </strong>
         <span className="text-sm font-semibold text-foreground">
-          {rental ? "نقطة / شهر" : "نقطة"}
+          {rental && !from ? "نقطة / شهر" : "نقطة"}
         </span>
       </p>
     </div>
   );
 }
 
-export function ProductDetails({ product }) {
+export function ProductDetails({ product, garmentModelId }) {
   const canUseStorefront = useCanUseStorefront();
-  const saved = useFavoriteIds().includes(product.id);
+  const savedSale = useFavoriteIds().includes(product.id);
   const toggleFavorite = useToggleFavorite();
+  const rentalFavorites = useRentalFavorites(Boolean(garmentModelId));
+  const saved = garmentModelId
+    ? (rentalFavorites.query.data?.some(
+        (favorite) => favorite.garmentModelId === garmentModelId,
+      ) ?? false)
+    : savedSale;
   const legacy = listLegacyProductPreviews().find(
     ({ id }) => homeCatalogIds[id] === product.id,
   );
@@ -157,10 +165,16 @@ export function ProductDetails({ product }) {
         سم
       </>
     ) : null;
-  const purchasePrice = catalogOfferPrice(product, "buy");
+  const purchasePrice = garmentModelId
+    ? null
+    : catalogOfferPrice(product, "buy");
   const rentalPrice = catalogOfferPrice(product, "rent");
   const rentalDuration = product.rentalDurationLabel ?? product.rentalDuration;
-  const available = product.stock > 0;
+  const available = garmentModelId
+    ? product.rentals.some(
+        ({ availableStock, options }) => availableStock > 0 && options.length,
+      )
+    : product.stock > 0;
   const metadata = [
     {
       id: "description",
@@ -174,19 +188,41 @@ export function ProductDetails({ product }) {
       id: "size",
       label: "المقاسات",
       Icon: Ruler,
-      content: (age || height) && (
+      content: garmentModelId ? (
         <dl className="grid gap-2 sm:grid-cols-2 sm:gap-3">
-          {age && (
-            <ProductDetailFact icon={CalendarDays} label="العمر">
-              {age}
-            </ProductDetailFact>
-          )}
-          {height && (
-            <ProductDetailFact icon={Ruler} label="الطول">
-              {height}
-            </ProductDetailFact>
+          {product.rentals.map(
+            ({ sizeId, sizeLabel, availableStock, options }) => (
+              <ProductDetailFact key={sizeId} icon={Ruler} label={sizeLabel}>
+                {availableStock > 0 && options.length ? (
+                  <ul>
+                    {options.map(({ id, months, pricePoints }) => (
+                      <li key={id}>
+                        {months} شهر · {pointsFormat.format(pricePoints)} نقطة
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  "غير متوفر"
+                )}
+              </ProductDetailFact>
+            ),
           )}
         </dl>
+      ) : (
+        (age || height) && (
+          <dl className="grid gap-2 sm:grid-cols-2 sm:gap-3">
+            {age && (
+              <ProductDetailFact icon={CalendarDays} label="العمر">
+                {age}
+              </ProductDetailFact>
+            )}
+            {height && (
+              <ProductDetailFact icon={Ruler} label="الطول">
+                {height}
+              </ProductDetailFact>
+            )}
+          </dl>
+        )
       ),
     },
     {
@@ -223,7 +259,7 @@ export function ProductDetails({ product }) {
               {available ? "متوفر" : "غير متوفر"}
             </Badge>
           </div>
-          {canUseStorefront && (
+          {canUseStorefront && (!garmentModelId || rentalFavorites.active) && (
             <Button
               type="button"
               variant="outline"
@@ -231,7 +267,17 @@ export function ProductDetails({ product }) {
               className="shrink-0 rounded-full border-primary/25 bg-background text-primary shadow-xs hover:border-primary/45 hover:bg-loopie-soft-blue hover:shadow-sm aria-pressed:border-secondary aria-pressed:bg-secondary/20 aria-pressed:text-error aria-pressed:[&>svg]:fill-secondary"
               aria-pressed={saved}
               aria-label={`${saved ? "إزالة من" : "إضافة إلى"} المفضلة: ${product.name}`}
-              onClick={() => toggleFavorite(product.id)}
+              disabled={
+                Boolean(garmentModelId) && rentalFavorites.change.isPending
+              }
+              onClick={() =>
+                garmentModelId
+                  ? rentalFavorites.change.mutate({
+                      id: garmentModelId,
+                      saved: !saved,
+                    })
+                  : toggleFavorite(product.id)
+              }
             >
               <Heart aria-hidden="true" className="size-5" />
             </Button>
@@ -245,7 +291,13 @@ export function ProductDetails({ product }) {
         {(purchasePrice != null || rentalPrice != null) && (
           <div className="grid gap-2 min-[360px]:grid-cols-2 sm:gap-3">
             {purchasePrice != null && <ProductPrice price={purchasePrice} />}
-            {rentalPrice != null && <ProductPrice price={rentalPrice} rental />}
+            {rentalPrice != null && (
+              <ProductPrice
+                price={rentalPrice}
+                rental
+                from={Boolean(garmentModelId)}
+              />
+            )}
           </div>
         )}
         {(age || height || rentalDuration) && (

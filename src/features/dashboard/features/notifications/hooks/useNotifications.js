@@ -14,9 +14,9 @@ export function useNotifications(enabled = true) {
   const accountId = useAccountId();
   return useQuery({
     queryKey: ["admin", "notifications", accountId],
-    queryFn: () => listNotifications(accountId),
+    queryFn: ({ signal }) => listNotifications(accountId, signal),
     enabled: enabled && Boolean(accountId),
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }
 
@@ -24,7 +24,7 @@ export function useTasks() {
   const accountId = useAccountId();
   return useQuery({
     queryKey: ["admin", "notification-tasks", accountId],
-    queryFn: listTasks,
+    queryFn: ({ signal }) => listTasks(signal),
     enabled: Boolean(accountId),
   });
 }
