@@ -136,14 +136,49 @@ export const getOrder = (id, signal) =>
     owned(mockAccount().orders, id),
   );
 
-export const listRentals = (signal) =>
-  storefrontRequest("/rentals", { signal }, () => [...mockAccount().rentals]);
+export async function listRentals(signal) {
+  const loadPage = (page) =>
+    storefrontRequest("/rentals", { params: { page }, signal }, () => ({
+      rows: [...mockAccount().rentals],
+      pages: 1,
+    }));
+
+  const first = await loadPage(1);
+  const rentals = [...first.rows];
+  for (let page = 2; page <= first.pages; page++) {
+    const result = await loadPage(page);
+    rentals.push(...result.rows);
+  }
+  return rentals;
+}
 
 export function convertRentalToPurchase(id, key) {
   const idempotencyKey = requireIdempotencyKey(key);
+  if (!isMockMode) return purchaseRental(id);
   return storefrontRequest(
-    `/rentals/${resourceId(id)}/convert-to-purchase`,
-    { method: "post", idempotencyKey },
+    `/rentals/${resourceId(id)}/purchase`,
+    { method: "post" },
     () => mockConvertRental(id, idempotencyKey),
+  );
+}
+
+export const getRental = (id, signal) =>
+  storefrontRequest(`/rentals/${resourceId(id)}`, { signal }, () => {
+    const rental = owned(mockAccount().rentals, id);
+    return {
+      ...rental,
+      conversionPricePoints: Math.max(0, rental.buyPrice - rental.rentPrice),
+    };
+  });
+
+export function purchaseRental(id) {
+  return storefrontRequest(
+    `/rentals/${resourceId(id)}/purchase`,
+    { method: "post" },
+    () => {
+      const rental = owned(mockAccount().rentals, id);
+      mockConvertRental(id, id);
+      return { ...rental, status: "PURCHASED" };
+    },
   );
 }
