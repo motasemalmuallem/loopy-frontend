@@ -1,11 +1,11 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { SaleRequestsSection } from "@/features/seller/components/SaleRequestsSection.jsx";
 import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   Baby,
   CalendarDays,
   ChevronLeft,
   Clock3,
-  Heart,
   Languages,
   Mail,
   MapPin,
@@ -14,7 +14,6 @@ import {
   Plus,
   RefreshCw,
   ShieldCheck,
-  Shirt,
   Store,
   UserRound,
   Wallet,
@@ -29,7 +28,7 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
 import { useState } from "react";
-import { Link, Navigate, useSearchParams } from "react-router";
+import { Navigate, useSearchParams } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import {
@@ -40,22 +39,9 @@ import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { getRoleLabel } from "@/features/auth/utils/authRoles.js";
 import SignOutButton from "@/features/auth/components/SignOutButton.jsx";
 import useCurrentUser from "@/features/auth/hooks/useCurrentUser.js";
-import { ProductCard } from "@/features/products/components/ProductCard";
-import { listLegacyProductPreviews } from "@/features/products/api/legacy-product-previews.js";
-import "@/features/products/styles/home-products.css";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
-import {
-  useFavoriteIds,
-  useToggleFavorite,
-} from "@/features/favorites/hooks/useFavorites";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
 import { ProfileOrderCard } from "../components/ProfileOrderCard.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
 import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
@@ -66,11 +52,8 @@ import { TopupDialog } from "@/features/wallet/components/TopupDialog.jsx";
 import { useWalletBalance } from "@/features/wallet/hooks/useWallet.js";
 import { formatPoints } from "@/features/wallet/utils/points.js";
 
-const MotionLink = motion.create(Link);
-
 const navigation = [
   { id: "orders", label: "طلباتي", icon: Package },
-  { id: "favorites", label: "القطع المفضلة", icon: Heart },
   { id: "wallet", label: "حركة النقاط", icon: Wallet },
   {
     id: "subscriptions",
@@ -78,6 +61,7 @@ const navigation = [
     icon: RefreshCw,
   },
   { id: "information", label: "معلوماتي", icon: UserRound },
+  { id: "sale-requests", label: "عروض البيع", icon: Store },
   { id: "children", label: "ملفات الأطفال", icon: Baby },
 ];
 
@@ -129,27 +113,6 @@ const deliveryStatusLabels = {
   returned: "تم الإرجاع",
 };
 
-function EmptyState({ icon: Icon, title, description, action }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      whileHover={{ y: -2 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/35 via-background to-loopie-pink-100/25 px-5 py-10 text-center shadow-xs sm:px-8"
-    >
-      <span className="mx-auto grid size-14 place-items-center rounded-full bg-primary/10 text-primary shadow-2xs">
-        <Icon aria-hidden="true" className="size-6" />
-      </span>
-      <h3 className="mt-4 font-bold">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-muted-foreground">
-        {description}
-      </p>
-      {action}
-    </motion.div>
-  );
-}
-
 function QueryError({ query, message }) {
   if (!query.isError) return null;
   return (
@@ -181,149 +144,11 @@ function LoadingState() {
   return <LoadingIndicator label="جارٍ تحميل البيانات..." />;
 }
 
-function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
-  const {
-    data: catalog = [],
-    isPending: catalogPending,
-    isError: catalogError,
-    refetch,
-  } = useCatalog({
-    enabled:
-      active === "favorites" ||
-      (active === "orders" && Boolean(data.orders.data?.length)),
+function ProfileSection({ active, user, data }) {
+  const { data: catalog = [] } = useCatalog({
+    enabled: active === "orders" && Boolean(data.orders.data?.length),
   });
   const [showAllOrders, setShowAllOrders] = useState(false);
-  const [detailsProduct, setDetailsProduct] = useState(null);
-  const homeFavoriteProducts = listLegacyProductPreviews().filter((product) =>
-    favoriteIds.includes(product.id),
-  );
-  const catalogFavorites = catalog.filter((product) =>
-    favoriteIds.includes(product.id),
-  );
-
-  if (active === "favorites") {
-    if (catalogPending && favoriteIds.some((id) => typeof id === "string")) {
-      return <LoadingState />;
-    }
-    if (catalogError && favoriteIds.some((id) => typeof id === "string")) {
-      return (
-        <div
-          className="rounded-2xl border border-error/30 p-4 text-sm text-error"
-          role="alert"
-        >
-          تعذّر تحميل القطع المحفوظة.
-          <motion.button
-            type="button"
-            whileHover={{ y: -1 }}
-            whileTap={{ scale: 0.96 }}
-            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
-            className="ms-2 font-bold underline"
-            onClick={() => refetch()}
-          >
-            إعادة المحاولة
-          </motion.button>
-        </div>
-      );
-    }
-    if (!homeFavoriteProducts.length && !catalogFavorites.length) {
-      return (
-        <EmptyState
-          icon={Heart}
-          title={
-            favoriteIds.length
-              ? "القطع المحفوظة غير متاحة حالياً"
-              : "ما في قطع بالمفضلة بعد"
-          }
-          description="احفظي القطع التي تعجبك لتجديها هنا بسهولة."
-          action={
-            <MotionLink
-              to="/products"
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.97 }}
-              transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-              className="mt-4 inline-flex min-h-11 items-center rounded-full bg-primary px-5 font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-            >
-              تصفّحي المنتجات
-            </MotionLink>
-          }
-        />
-      );
-    }
-    return (
-      <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {homeFavoriteProducts.map((product) => (
-            <motion.div
-              key={product.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.99 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="home-products [&>.product-card]:max-w-none"
-            >
-              <ProductCard
-                product={product}
-                saved
-                onFavorite={onFavorite}
-                onDetails={setDetailsProduct}
-              />
-            </motion.div>
-          ))}
-          {catalogFavorites.map((product) => (
-            <motion.article
-              key={product.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -3 }}
-              whileTap={{ scale: 0.99 }}
-              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col rounded-3xl border border-primary/15 bg-background/90 p-4 shadow-xs transition-shadow duration-200 hover:shadow-md"
-            >
-              <div className="grid aspect-4/3 place-items-center overflow-hidden rounded-2xl bg-muted">
-                {product.image ? (
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="size-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <Shirt
-                    aria-hidden="true"
-                    className="size-12 text-primary/50"
-                  />
-                )}
-              </div>
-              <h3 className="mt-4 font-bold">{product.name}</h3>
-              <p className="mt-2 text-sm text-primary">
-                <bdi>{product.price}</bdi> نقطة
-              </p>
-            </motion.article>
-          ))}
-        </div>
-        <Dialog
-          open={Boolean(detailsProduct)}
-          onOpenChange={(open) => !open && setDetailsProduct(null)}
-        >
-          {detailsProduct && (
-            <DialogContent
-              dir="rtl"
-              className="rounded-3xl border-primary/20 bg-background text-foreground"
-            >
-              <DialogTitle className="pe-10">{detailsProduct.name}</DialogTitle>
-              <DialogDescription className="mt-3">
-                {detailsProduct.desc}
-              </DialogDescription>
-              <p className="mt-3 font-bold text-primary">
-                {detailsProduct.price} نقطة
-              </p>
-            </DialogContent>
-          )}
-        </Dialog>
-      </>
-    );
-  }
 
   if (active === "orders") {
     const orders = [...(data.orders.data ?? [])].sort(
@@ -496,6 +321,10 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
     return <WalletActivity userId={user?.id} />;
   }
 
+  if (active === "sale-requests") {
+    return <SaleRequestsSection userId={user?.id} />;
+  }
+
   if (active === "subscriptions") {
     return <ProfileSubscriptions userId={user?.id} />;
   }
@@ -539,7 +368,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
     });
   }
   return (
-    <dl className="grid gap-3 sm:grid-cols-2">
+    <dl dir="rtl" className="grid gap-3 text-right sm:grid-cols-2">
       {accountDetails.map(({ label, icon: Icon, value }) => (
         <motion.div
           key={label}
@@ -548,17 +377,19 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.992 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="relative min-w-0 rounded-2xl border border-primary/10 bg-background/80 p-4 ps-16 transition-colors hover:border-primary/20"
+          className="relative flex min-w-0 items-start gap-3.5 rounded-2xl border border-primary/10 bg-background/80 p-4 text-right transition-colors hover:border-primary/20"
         >
-          <dt className="text-xs text-muted-foreground">
-            <span className="absolute start-4 top-4 grid size-9 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
-              <Icon aria-hidden="true" className="size-4" />
-            </span>
-            {label}
-          </dt>
-          <dd className="mt-1 text-sm font-semibold wrap-anywhere">
-            <bdi>{displayValue(value)}</bdi>
-          </dd>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
+            <Icon aria-hidden="true" className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1 text-right">
+            <dt className="text-xs leading-normal text-muted-foreground">
+              {label}
+            </dt>
+            <dd className="mt-1 text-sm leading-relaxed font-semibold wrap-anywhere text-foreground">
+              <bdi>{displayValue(value)}</bdi>
+            </dd>
+          </div>
         </motion.div>
       ))}
     </dl>
@@ -567,9 +398,9 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
 
 function SidebarContent({ name, user, demoAccount, active, onSelect }) {
   return (
-    <div className="grid min-w-0 gap-3 lg:gap-4">
-      <div>
-        <div className="flex min-w-0 items-center gap-3 border-b border-primary/15 pb-3 lg:pb-5">
+    <div dir="rtl" className="grid min-w-0 gap-3 text-right lg:gap-4">
+      <div className="min-w-0 text-right">
+        <div className="flex min-w-0 items-start gap-3.5 border-b border-primary/15 pb-3 text-right lg:pb-5">
           <motion.span
             whileHover={{ scale: 1.05, rotate: -3 }}
             whileTap={{ scale: 0.95 }}
@@ -584,9 +415,11 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
               <UserRound aria-hidden="true" className="size-7" />
             )}
           </motion.span>
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-extrabold">{name}</h2>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
+          <div className="min-w-0 flex-1 text-right">
+            <h2 className="wrap-break-word text-right text-base font-extrabold">
+              {name}
+            </h2>
+            <p className="mt-1 break-all text-right text-xs leading-relaxed text-muted-foreground sm:text-sm">
               <bdi>{displayValue(user?.email)}</bdi>
             </p>
             <span className="mt-2 inline-flex rounded-full bg-background/80 px-3 py-1 text-xs font-bold text-primary ring-1 ring-primary/15">
@@ -595,7 +428,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
           </div>
         </div>
         <nav
-          className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:mt-4 lg:flex lg:flex-col"
+          className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:mt-4 lg:flex lg:flex-col lg:items-stretch lg:gap-1"
           aria-label="أقسام الحساب"
         >
           {navigation
@@ -609,15 +442,17 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
                 transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
                 onClick={() => onSelect(id)}
                 aria-current={active === id ? "page" : undefined}
-                className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start text-xs leading-snug font-bold sm:text-sm lg:min-h-12 lg:gap-2.5 lg:rounded-2xl lg:px-3.5 text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
+                className="flex w-full min-h-11 min-w-0 items-center justify-start gap-2.5 rounded-xl px-2.5 py-2 text-right text-xs leading-snug font-bold sm:text-sm lg:min-h-12 lg:gap-3 lg:rounded-2xl lg:px-3.5 text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="min-w-0 wrap-break-word">{label}</span>
+                <span className="min-w-0 flex-1 text-right wrap-break-word">
+                  {label}
+                </span>
               </motion.button>
             ))}
         </nav>
       </div>
-      <div className="flex justify-end border-t border-primary/15 pt-2 lg:mt-1 lg:block lg:pt-3">
+      <div className="flex justify-start border-t border-primary/15 pt-2 lg:mt-1 lg:block lg:pt-3">
         <motion.div
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.98 }}
@@ -625,7 +460,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
         >
           <SignOutButton
             demo={Boolean(demoAccount)}
-            className="flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 lg:w-full text-start text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-60"
+            className="flex min-h-11 items-center justify-start gap-2.5 rounded-2xl px-3.5 lg:w-full text-right text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-60"
           />
         </motion.div>
       </div>
@@ -647,11 +482,25 @@ function ProfileContent({ demoAccount }) {
   const user = demoAccount ?? fetchedUser ?? storedUser;
   const accountId = user?.id;
   const name = user?.fullName ?? user?.name ?? "حسابي";
-  const favoriteIds = useFavoriteIds();
-  const toggleFavorite = useToggleFavorite();
   const data = useProfileData(accountId);
-  const [active, setActive] = useState("orders");
   const [search, setSearch] = useSearchParams();
+  const requestedTab = search.get("tab");
+  const active = navigation.some(
+    ({ id }) => id === requestedTab && (id !== "children" || !demoAccount),
+  )
+    ? requestedTab
+    : "orders";
+  function setActive(tab) {
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (tab === "orders") next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
+  }
   const topUpOpen = search.has("topUp");
   function setTopUpOpen(open) {
     const next = new URLSearchParams(search);
@@ -833,16 +682,11 @@ function ProfileContent({ demoAccount }) {
                   !demoAccount &&
                   user && <AccountSettings key={user.id} user={user} />}
               </header>
+
               {active === "children" ? (
                 <ChildrenSection userId={user?.id} />
               ) : (
-                <ProfileSection
-                  active={active}
-                  user={user}
-                  data={data}
-                  favoriteIds={favoriteIds}
-                  onFavorite={toggleFavorite}
-                />
+                <ProfileSection active={active} user={user} data={data} />
               )}
             </motion.section>
           </div>

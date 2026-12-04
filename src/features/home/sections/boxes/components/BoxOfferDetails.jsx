@@ -27,16 +27,20 @@ export function BoxOfferDetails({ offer, onRequestPackage, requestDisabled }) {
                     {item.type}
                   </p>
                 </div>
-                <Badge variant="success" className="shrink-0">
-                  {item.condition}
-                </Badge>
+                {item.condition && (
+                  <Badge variant="success" className="shrink-0">
+                    {item.condition}
+                  </Badge>
+                )}
               </div>
-              <dl className="mt-4 border-t border-primary/10 pt-3">
-                <dt className="text-sm text-muted-foreground">
-                  {boxOfferText.sizeOrAge}
-                </dt>
-                <dd className="mt-1 font-medium">{item.size}</dd>
-              </dl>
+              {item.size && (
+                <dl className="mt-4 border-t border-primary/10 pt-3">
+                  <dt className="text-sm text-muted-foreground">
+                    {boxOfferText.sizeOrAge}
+                  </dt>
+                  <dd className="mt-1 font-medium">{item.size}</dd>
+                </dl>
+              )}
             </li>
           ))}
         </ul>
@@ -81,25 +85,27 @@ export function BoxOfferDetails({ offer, onRequestPackage, requestDisabled }) {
         </Button>
       </section>
 
-      <section
-        aria-labelledby="box-offer-terms-title"
-        className="grid gap-3 rounded-2xl border border-primary/15 bg-background/70 p-4 sm:p-5"
-      >
-        <h3 id="box-offer-terms-title" className="text-heading-sm">
-          {boxOfferText.termsTitle}
-        </h3>
-        <ul className="grid gap-2">
-          {offer.terms.map((term) => (
-            <li key={term} className="flex items-start gap-2 text-sm">
-              <Check
-                aria-hidden="true"
-                className="mt-0.5 size-4 shrink-0 text-success"
-              />
-              <span>{term}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {offer.terms.length > 0 && (
+        <section
+          aria-labelledby="box-offer-terms-title"
+          className="grid gap-3 rounded-2xl border border-primary/15 bg-background/70 p-4 sm:p-5"
+        >
+          <h3 id="box-offer-terms-title" className="text-heading-sm">
+            {boxOfferText.termsTitle}
+          </h3>
+          <ul className="grid gap-2">
+            {offer.terms.map((term) => (
+              <li key={term} className="flex items-start gap-2 text-sm">
+                <Check
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-success"
+                />
+                <span>{term}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

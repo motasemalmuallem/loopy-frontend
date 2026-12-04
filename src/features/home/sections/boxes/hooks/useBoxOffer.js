@@ -1,15 +1,17 @@
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
-import { getBoxOffer } from "../api/box-offer.api.js";
+import { getBoxOffer, listBoxes } from "../api/box-offer.api.js";
 
 export const boxOfferQueryKey = storefrontQueryKeys.featuredBox;
 
-export function useBoxOfferQuery() {
+export function useBoxOfferQuery({ id, includeDetails = false } = {}) {
   const query = useQuery({
-    queryKey: boxOfferQueryKey,
-    queryFn: getBoxOffer,
+    queryKey: includeDetails
+      ? [...storefrontQueryKeys.boxes, "detail", id ?? "featured"]
+      : boxOfferQueryKey,
+    queryFn: ({ signal }) => getBoxOffer({ signal, id, includeDetails }),
     staleTime: 60_000,
   });
   useEffect(() => {
@@ -18,4 +20,12 @@ export function useBoxOfferQuery() {
     }
   }, [query.error, query.isError]);
   return query;
+}
+
+export function useBundleList(params) {
+  return useQuery({
+    queryKey: [...storefrontQueryKeys.boxes, "list", params],
+    queryFn: ({ signal }) => listBoxes(params, signal),
+    placeholderData: keepPreviousData,
+  });
 }

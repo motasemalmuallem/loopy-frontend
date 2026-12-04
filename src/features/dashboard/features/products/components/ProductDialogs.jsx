@@ -23,16 +23,16 @@ function ProductActivity({ activity, t }) {
       <h3 className="font-semibold">{t("activity")}</h3>
       <ol className="divide-y rounded-surface border px-3">
         {activity.map(({ type, actor, at, before, after }, index) => (
-          <li className="grid gap-1 py-2 text-sm" key={index}>
+          <li className="grid gap-1.5 py-2.5 text-sm" key={index}>
             <span>
               {t(type)}{" "}
               {before != null && (
-                <bdi>
+                <bdi className="mx-1 rounded-md bg-muted px-2 py-0.5 text-xs">
                   {before} → {after}
                 </bdi>
               )}
             </span>
-            <span className="text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {actor ?? "—"} · <time dateTime={at}>{productTimestamp(at)}</time>
             </span>
           </li>
@@ -73,12 +73,12 @@ export function ProductDetails({
         closeLabel={t("close")}
         className="w-full overflow-y-auto sm:max-w-lg"
       >
-        <SheetHeader className="pe-12">
+        <SheetHeader className="border-b pb-4 pe-12">
           <SheetTitle>{product.name}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
         </SheetHeader>
-        <div className="grid gap-5 px-4 pb-6">
-          <div className="grid grid-cols-2 gap-2">
+        <div className="grid gap-5 px-4 py-4 pb-6">
+          <div className="grid grid-cols-2 gap-2.5 rounded-surface border bg-muted/20 p-2.5">
             {(product.images?.length
               ? product.images
               : (product.imageDetails ?? [])
@@ -89,25 +89,33 @@ export function ProductDetails({
                 index={index}
                 admin={adminImages}
                 alt={product.name + " " + (index + 1)}
-                className="aspect-square w-full rounded-surface bg-muted object-contain"
+                className="aspect-square w-full rounded-surface bg-muted object-contain p-1"
               />
             ))}
           </div>
-          <p className="whitespace-pre-wrap wrap-anywhere">
-            {product.description || "—"}
-          </p>
-          <dl className="grid grid-cols-2 gap-3">
+          <div className="rounded-surface border p-3.5">
+            <p className="text-xs font-medium text-muted-foreground">
+              {t("descriptionField")}
+            </p>
+            <p className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">
+              {product.description || "—"}
+            </p>
+          </div>
+          <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {Object.entries(fields)
               .filter(
                 ([key, value]) =>
                   value != null && (showPrice || key !== "price"),
               )
               .map(([key, value]) => (
-                <div key={key} className="min-w-0">
+                <div
+                  key={key}
+                  className="min-w-0 rounded-surface border p-3"
+                >
                   <dt className="text-sm text-muted-foreground">
                     {key === "finalPoints" ? "النقاط النهائية للتقييم" : t(key)}
                   </dt>
-                  <dd className="wrap-anywhere">
+                  <dd className="mt-1 text-sm font-medium wrap-anywhere">
                     {key === "status" && renderStatus ? (
                       renderStatus(product)
                     ) : ["status", "availability"].includes(key) ? (
@@ -124,9 +132,13 @@ export function ProductDetails({
           {children}
           {query?.isPending && <LoadingIndicator label={t("loading")} />}
           {query?.isError && (
-            <div role="alert">
+            <div role="alert" className="grid gap-2 rounded-surface border p-3">
               <p>{t("loadError")}</p>
-              <Button variant="outline" onClick={() => query.refetch()}>
+              <Button
+                variant="outline"
+                onClick={() => query.refetch()}
+                className="w-fit"
+              >
                 {t("retry")}
               </Button>
             </div>
@@ -140,7 +152,7 @@ export function ProductDetails({
               {product.orderHistory.length ? (
                 <ul className="divide-y rounded-surface border px-3">
                   {product.orderHistory.map((order, index) => (
-                    <li key={index} className="grid gap-1 py-2 text-sm">
+                    <li key={index} className="grid gap-1 py-2.5 text-sm">
                       <Link
                         className="w-fit font-medium text-primary underline"
                         to={
@@ -150,7 +162,7 @@ export function ProductDetails({
                       >
                         <bdi>{order.id}</bdi>
                       </Link>
-                      <p className="text-muted-foreground">
+                      <p className="text-xs text-muted-foreground">
                         {productDate(order.createdAt)} · {t("quantity")}{" "}
                         {order.quantity} · {t("unitPrice")} {order.unitPoints}
                       </p>
@@ -158,7 +170,9 @@ export function ProductDetails({
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">{t("noOrders")}</p>
+                <p className="rounded-surface border p-3 text-sm text-muted-foreground">
+                  {t("noOrders")}
+                </p>
               )}
             </section>
           )}

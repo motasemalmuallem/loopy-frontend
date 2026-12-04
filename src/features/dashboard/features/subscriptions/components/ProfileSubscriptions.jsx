@@ -507,6 +507,8 @@ export default function ProfileSubscriptions({ userId }) {
 
   return (
     <div className="space-y-6">
+      {/* قسم الخطط المتاحة مخفي مؤقتاً بدون حذف */}
+      {/*
       <section aria-labelledby="my-subscriptions-plans" className="space-y-3">
         <h3
           id="my-subscriptions-plans"
@@ -660,6 +662,7 @@ export default function ProfileSubscriptions({ userId }) {
         <QueryError query={sizesQuery} message="تعذّر تحميل المقاسات." />
         <QueryError query={pickupQuery} message="تعذّر تحميل نقاط الاستلام." />
       </section>
+      */}
 
       <section aria-labelledby="my-subscriptions-list" className="space-y-3">
         <h3

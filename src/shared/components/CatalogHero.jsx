@@ -5,7 +5,11 @@ import { paths } from "@/app/router/paths";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import mascot from "@/assets/icons/clean.svg";
 
-export function CatalogHero() {
+export function CatalogHero({
+  title = "منتجاتنا",
+  description = "تشكيلة متنوعة من ملابس الأطفال للبيع والإيجار.",
+  icon: Icon = Shirt,
+}) {
   const reduceMotion = useReducedMotion();
 
   return (
@@ -32,15 +36,13 @@ export function CatalogHero() {
             </Link>
             <ChevronLeft aria-hidden="true" className="size-4" />
             <span aria-current="page" className="text-foreground">
-              منتجاتنا
+              {title}
             </span>
           </nav>
           <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl lg:text-7xl">
-            منتجاتنا
+            {title}
           </h1>
-          <p className="mt-3 text-body lg:text-lg">
-            تشكيلة متنوعة من ملابس الأطفال للبيع والإيجار.
-          </p>
+          <p className="mt-3 text-body lg:text-lg">{description}</p>
         </div>
         <motion.div
           aria-hidden="true"
@@ -51,7 +53,7 @@ export function CatalogHero() {
           className="relative hidden min-h-36 items-center justify-center sm:flex lg:min-h-44"
         >
           <div className="absolute inset-x-6 top-1/2 -rotate-6 rounded-full border-t-2 border-dashed border-loopie-blue-400/65" />
-          <Shirt className="absolute end-6 top-1/3 size-10 -rotate-12 text-foreground lg:size-12" />
+          <Icon className="absolute end-6 top-1/3 size-10 -rotate-12 text-foreground lg:size-12" />
           <Sparkles className="absolute end-1/3 top-2 size-7 rotate-12 text-primary" />
           <img
             src={mascot}

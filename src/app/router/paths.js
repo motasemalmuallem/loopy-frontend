@@ -1,6 +1,7 @@
 export const paths = {
   home: "/",
   featuredBox: "/boxes/featured",
+  bundles: "/bundles",
   products: "/products",
   sellPiece: "/sell-piece",
   requestPiece: "/request-piece",
