@@ -1,8 +1,10 @@
 import { useRef, useState } from "react";
 import {
+  ArrowUpRight,
   Bell,
   Boxes,
   Check,
+  ClipboardCheck,
   Eye,
   MoreHorizontal,
   Shirt,
@@ -10,6 +12,7 @@ import {
   Repeat2,
 } from "lucide-react";
 import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections";
+import { Link } from "react-router";
 import { Filter } from "@/features/dashboard/ui/select-filter";
 import { date } from "@/features/dashboard/api/admin-api";
 import { Badge } from "@/shared/components/ui/badge";
@@ -49,6 +52,11 @@ import {
 } from "@/shared/components/ui/table";
 
 const icons = {
+  order: ShoppingBag,
+  sale: Shirt,
+  rental: Repeat2,
+  box: Boxes,
+  care: ClipboardCheck,
   products: Shirt,
   orders: ShoppingBag,
   boxes: Boxes,
@@ -139,6 +147,14 @@ function NotificationActions({ row, tasks, status, timestamp, markRead }) {
             )}
           </dl>
           <DialogFooter>
+            {row.href && (
+              <Button asChild>
+                <Link to={row.href}>
+                  فتح السجل
+                  <ArrowUpRight aria-hidden="true" />
+                </Link>
+              </Button>
+            )}
             <DialogClose asChild>
               <Button variant="outline">إغلاق</Button>
             </DialogClose>
@@ -166,7 +182,9 @@ export function NotificationRecords({ records, tasks = false, markRead }) {
       (!filter ||
         (tasks
           ? (row.completed ? "completed" : "pending") === filter
-          : !row.read)),
+          : filter === "unread"
+            ? !row.read
+            : row.read)),
   );
   const pages = Math.ceil(filtered.length / pageSize);
   const current = Math.min(page, Math.max(1, pages));
@@ -202,7 +220,10 @@ export function NotificationRecords({ records, tasks = false, markRead }) {
                   ["pending", "معلّقة"],
                   ["completed", "مكتملة"],
                 ]
-              : [["unread", "غير مقروءة"]]),
+              : [
+                  ["unread", "غير مقروءة"],
+                  ["read", "مقروءة"],
+                ]),
           ]}
         />
         {tasks && (
