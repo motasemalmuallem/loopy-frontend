@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { paths } from "@/app/router/paths.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession.js";
 import { storefrontQueryKeys as keys } from "@/shared/api/storefrontQueryKeys.js";
-import { addCartItem, getCart } from "../api/commerce.js";
+import { addCartItem, getCart, toCartLine } from "../api/commerce.js";
+import { mergeGuestCart, queueGuestLine } from "../store/guestCart.js";
 
 function useCartAccess() {
   const restoring = useAuthStore((state) => state.isRestoring);
   const token = useAuthStore((state) => state.accessToken);
   const user = useAuthStore((state) => state.user);
   const demo = useSession((state) => state.account);
-  const account = token ? user : demo;
+  const account = token ? user : isMockMode ? demo : null;
   return {
     restoring: restoring || Boolean(token && !user),
     account,
@@ -24,7 +26,9 @@ export function useCartQuery() {
   const { userId, restoring } = useCartAccess();
   return useQuery({
     queryKey: keys.cart(userId),
-    queryFn: ({ signal }) => getCart(signal),
+    queryFn: ({ signal }) =>
+      (!isMockMode && mergeGuestCart()) || getCart(signal),
+    retry: false,
     enabled: !restoring && userId != null,
   });
 }
@@ -72,6 +76,14 @@ export function useAddCartItem() {
   function add(data, onSuccess) {
     if (restoring) return;
     if (!account) {
+      if (!isMockMode) {
+        try {
+          queueGuestLine(toCartLine(data));
+        } catch (error) {
+          toast.error(error.message);
+          return;
+        }
+      }
       navigate(paths.signIn, { state: { from: location } });
       return;
     }

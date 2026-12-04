@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { motion } from "motion/react";
 import { useNavigate } from "react-router";
+import { paths } from "@/app/router/paths.js";
 import clothesIcon from "@/assets/icons/clothes.svg";
 import { CustomerSaleForm } from "@/features/dashboard/features/orders/components/CustomerSaleForm.jsx";
 import { Footer } from "@/layouts/footer/Footer.jsx";
@@ -14,7 +15,15 @@ export default function SellPiecePage() {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, []);
 
-  const content = <CustomerSaleForm standalone onClose={() => navigate("/")} />;
+  const content = (
+    <CustomerSaleForm
+      standalone
+      onClose={() => navigate(paths.home)}
+      onSubmitted={() =>
+        navigate(`${paths.profile}?tab=sale-requests`, { replace: true })
+      }
+    />
+  );
 
   return (
     <>
@@ -152,7 +161,8 @@ export default function SellPiecePage() {
                 من قطعة قديمة… لفرحة جديدة.
               </h2>
               <p className="text-sm leading-7 text-muted-foreground sm:text-base">
-                ورجينا القطعة واحكيلنا عن حالتها. بعد المراجعة، منقدّم تقييم بالنقاط لتستخدمها بقطع تانية.
+                ورجينا القطعة واحكيلنا عن حالتها. بعد المراجعة، منقدّم تقييم
+                بالنقاط لتستخدمها بقطع تانية.
               </p>
               <ul className="mx-auto inline-block list-disc space-y-1.5 pr-5 text-start text-sm leading-7 text-muted-foreground sm:mx-0 sm:block sm:text-base">
                 <li>صوّر القطعة بإضاءة واضحة.</li>

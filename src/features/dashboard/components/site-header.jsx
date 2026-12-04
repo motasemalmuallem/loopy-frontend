@@ -1,5 +1,6 @@
 import SignOutButton from "@/features/auth/components/SignOutButton";
 import { useAuthStore } from "@/features/auth/store/authStore";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useNotifications } from "@/features/dashboard/features/notifications/hooks/useNotifications";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { Link } from "react-router";
@@ -14,74 +15,85 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "../../../shared/components/ui/dropdown-menu";
+
+const toolbarButton =
+  "size-11 shrink-0 rounded-xl border border-sidebar-border bg-sidebar text-foreground shadow-none transition-colors hover:border-primary/25 hover:bg-sidebar-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
+
 export function SiteHeader({ title, dark, onTheme, worker = false }) {
   const { account } = useSession();
   const accessToken = useAuthStore((state) => state.accessToken);
-  const unread =
-    useNotifications(!worker).data?.filter((row) => !row.read).length ?? 0;
+  const unread = useNotifications(!worker).data?.unreadCount ?? 0;
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-2 border-b bg-card px-3 py-2 md:px-6">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-sidebar-border bg-sidebar px-3 py-2.5 md:min-h-16 md:px-6 md:py-0">
       <a href="#dashboard-main" className="sr-only focus:not-sr-only">
         تخطّي إلى المحتوى
       </a>
-      <SidebarTrigger className="size-10" />
-      <span className="me-auto text-label">{title}</span>
-      <Badge variant="warning">بيانات تجريبية</Badge>
-      {!worker && (
+      <div className="flex min-w-0 items-center gap-2.5">
+        <SidebarTrigger className={toolbarButton} />
+        <span className="text-sm font-semibold text-foreground">{title}</span>
+      </div>
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
+        {isMockMode && <Badge variant="warning">بيانات تجريبية</Badge>}
+        {!worker && (
+          <Button
+            asChild
+            variant="ghost"
+            size="icon"
+            className={toolbarButton + " w-auto min-w-11 px-2"}
+          >
+            <Link aria-label="الإشعارات والمهام" to="/admin/notifications">
+              <Bell />
+              {unread > 0 && (
+                <Badge variant="secondary">
+                  {new Intl.NumberFormat("ar-SY").format(unread)}
+                  <span className="sr-only"> غير مقروءة</span>
+                </Badge>
+              )}
+            </Link>
+          </Button>
+        )}
         <Button
-          asChild
           variant="ghost"
           size="icon"
-          className="w-auto min-w-9 px-2"
+          className={toolbarButton}
+          aria-label="تبديل المظهر"
+          aria-pressed={dark}
+          onClick={onTheme}
         >
-          <Link aria-label="الإشعارات والمهام" to="/admin/notifications">
-            <Bell />
-            {unread > 0 && (
-              <Badge variant="secondary">
-                {new Intl.NumberFormat("ar-SY").format(unread)}
-                <span className="sr-only"> غير مقروءة</span>
-              </Badge>
-            )}
-          </Link>
+          {dark ? <Sun /> : <Moon />}
         </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="تبديل المظهر"
-        aria-pressed={dark}
-        onClick={onTheme}
-      >
-        {dark ? <Sun /> : <Moon />}
-      </Button>
-      {worker && accessToken ? (
-        <SignOutButton />
-      ) : (
-        <DropdownMenu dir={getDashboardDirection()}>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label={account?.name ?? title}
-            >
-              <UserRound />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent>
-            {!worker && (
-              <DropdownMenuItem asChild>
-                <Link to="/admin/settings?tab=security">حساب الإدارة</Link>
+        {worker && accessToken ? (
+          <SignOutButton />
+        ) : (
+          <DropdownMenu dir={getDashboardDirection()}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                className={toolbarButton}
+                aria-label={
+                  account?.name ? `قائمة حساب ${account.name}` : "قائمة الحساب"
+                }
+              >
+                <UserRound />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              {!worker && (
+                <DropdownMenuItem asChild>
+                  <Link to="/admin/settings?tab=security">حساب الإدارة</Link>
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem
+                asChild
+                onSelect={(event) => event.preventDefault()}
+              >
+                <SignOutButton demo={!accessToken} className="w-full" />
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem
-              asChild
-              onSelect={(event) => event.preventDefault()}
-            >
-              <SignOutButton demo={!accessToken} className="w-full" />
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
     </header>
   );
 }

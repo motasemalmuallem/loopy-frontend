@@ -44,7 +44,7 @@ const navLinkClass =
   "relative w-fit cursor-pointer rounded-sm underline decoration-transparent underline-offset-6 hover:text-primary hover:decoration-loopie-blue-400 focus-visible:text-primary focus-visible:decoration-loopie-blue-400 motion-safe:transition-[color,text-decoration-color] motion-safe:duration-200 aria-[current=page]:text-primary lg:aria-[current=page]:after:absolute lg:aria-[current=page]:after:-bottom-3 lg:aria-[current=page]:after:left-1/2 lg:aria-[current=page]:after:size-2 lg:aria-[current=page]:after:-translate-x-1/2 lg:aria-[current=page]:after:rounded-full lg:aria-[current=page]:after:bg-current";
 
 export function Navbar() {
-  const cartCount = useCartQuery().data?.items.length ?? 0;
+  const cartCount = useCartQuery().data?.items?.length ?? 0;
   useMergeGuestFavorites();
   const [open, setOpen] = useState(false);
   const menuButton = useRef(null);

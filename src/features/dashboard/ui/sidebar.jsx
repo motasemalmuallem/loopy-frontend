@@ -2,7 +2,7 @@ import { SidebarContext, useSidebar } from "../hooks/sidebar-context.js";
 import * as React from "react";
 import { cva } from "class-variance-authority";
 import { cn } from "@/lib/cn.js";
-import { PanelRightIcon } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Slot } from "radix-ui";
 import { useIsMobile } from "@/features/dashboard/hooks/use-mobile";
 import { Button } from "@/shared/components/ui/button";
@@ -211,13 +211,15 @@ function Sidebar({
   );
 }
 function SidebarTrigger({ className, onClick, ...props }) {
-  const { toggleSidebar } = useSidebar();
+  const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
   return (
     <Button
       data-sidebar="trigger"
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon"
+      aria-expanded={isMobile ? openMobile : open}
+      title="تبديل القائمة الجانبية"
       className={cn("size-7", className)}
       onClick={(event) => {
         onClick?.(event);
@@ -225,7 +227,7 @@ function SidebarTrigger({ className, onClick, ...props }) {
       }}
       {...props}
     >
-      <PanelRightIcon />
+      <Menu aria-hidden="true" />
       <span className="sr-only">تبديل القائمة الجانبية</span>
     </Button>
   );

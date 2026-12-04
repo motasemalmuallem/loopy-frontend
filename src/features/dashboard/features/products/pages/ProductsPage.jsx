@@ -1,3 +1,5 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useCallback, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -13,12 +15,11 @@ import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
 import { PageHeader } from "../../../../../shared/components/ui/page-header";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { RecordListPanel, RecordListFooter } from "../../../ui/record-list";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { TablePagination } from "../../../ui/table-pagination";
-import { Skeleton } from "../../../../../shared/components/ui/skeleton";
 import ProductFilters from "../components/ProductFilters";
 import ProductForm from "../components/ProductForm";
 import { ProductCommand, ProductDetails } from "../components/ProductDialogs";
@@ -91,8 +92,8 @@ export default function ProductsPage() {
       await mutation.mutateAsync({ type, payload });
       toast.success(t("success"));
       setModal(null);
-    } catch {
-      toast.error(t("failed"));
+    } catch (error) {
+      toast.error(error?.status && error.message ? error.message : t("failed"));
     } finally {
       lock.current = false;
     }
@@ -141,13 +142,14 @@ export default function ProductsPage() {
           </Button>
         }
       />
-      <ContentPanel animated aria-busy={query.isFetching}>
+      <DashboardPanel animated aria-busy={query.isFetching}>
         <SummaryMetrics
           label={t("title")}
           items={stats.map(([key, label, icon]) => ({
             label: t(label),
             icon,
-            value: data ? number.format(data.stats[key]) : "—",
+            value:
+              data?.stats[key] == null ? "—" : number.format(data.stats[key]),
             tone:
               key === "published"
                 ? "success"
@@ -157,7 +159,10 @@ export default function ProductsPage() {
           }))}
         />
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-heading-sm">{t("listings")}</h2>
+          <DashboardSectionHeading
+            title={t("listings")}
+            description="راجع حالة المنتجات وأسعارها وتوفّرها."
+          />
           <Button
             icon={Download}
             variant="outline"
@@ -189,21 +194,14 @@ export default function ProductsPage() {
               }
             />
           )}
-          {query.isPending && (
-            <div
-              role="status"
-              aria-label={t("loading")}
-              className="grid gap-2 p-4"
-            >
-              {Array.from({ length: 5 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full" />
-              ))}
-            </div>
-          )}
+          {query.isPending && <LoadingIndicator label={t("loading")} />}
           {data && (
             <>
               {data.rows.length ? (
                 <ProductsTable
+                  adminImages
+                  showProductId={false}
+                  centerProductName
                   rows={data.rows}
                   sellers={data.sellers}
                   t={t}
@@ -234,7 +232,7 @@ export default function ProductsPage() {
             </>
           )}
         </RecordListPanel>
-      </ContentPanel>
+      </DashboardPanel>
       {form && (
         <ProductForm
           product={modal.product}
@@ -245,6 +243,7 @@ export default function ProductsPage() {
       )}
       {modal?.action === "view" && (
         <ProductDetails
+          adminImages
           product={detail.data ?? modal.product}
           query={detail}
           sellers={data.sellers}

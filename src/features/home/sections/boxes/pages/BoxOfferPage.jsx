@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { ArrowRight } from "lucide-react";
 import { motion } from "motion/react";
 import { Link, useLocation } from "react-router";
@@ -14,7 +15,12 @@ const MotionLink = motion.create(Link);
 export default function BoxOfferPage() {
   const location = useLocation();
   const { add, disabled } = useAddCartItem();
-  const { data: offer, isError, isPending } = useBoxOfferQuery();
+  const id = new URLSearchParams(location.search).get("bundle");
+  const {
+    data: offer,
+    isError,
+    isPending,
+  } = useBoxOfferQuery({ id, includeDetails: true });
   const backPath = location.state?.from || "/";
 
   function requestPackage() {
@@ -244,9 +250,10 @@ export default function BoxOfferPage() {
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto max-w-5xl rounded-3xl border border-primary/15 bg-background/85 px-4 py-12 text-center shadow-surface sm:px-6"
             >
-              <p role="status" className="text-sm text-muted-foreground sm:text-base">
-                {boxOfferText.loading}
-              </p>
+              <LoadingIndicator
+                label={boxOfferText.loading}
+                className="text-sm text-muted-foreground sm:text-base"
+              />
             </motion.div>
           )}
 
@@ -259,7 +266,10 @@ export default function BoxOfferPage() {
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto max-w-5xl rounded-3xl border border-error/25 bg-error/5 px-4 py-12 text-center shadow-surface sm:px-6"
             >
-              <p role="alert" className="text-sm font-medium text-error sm:text-base">
+              <p
+                role="alert"
+                className="text-sm font-medium text-error sm:text-base"
+              >
                 {boxOfferText.loadError}
               </p>
             </motion.div>
@@ -294,7 +304,7 @@ export default function BoxOfferPage() {
                 <BoxOfferDetails
                   offer={offer}
                   onRequestPackage={requestPackage}
-                  requestDisabled={disabled}
+                  requestDisabled={disabled || offer.available === false}
                 />
               </motion.div>
             </article>

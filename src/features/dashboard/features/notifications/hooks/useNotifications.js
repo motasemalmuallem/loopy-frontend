@@ -1,10 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useSession } from "@/features/auth/store/demoSession";
+import { useAuthStore } from "@/features/auth/store/authStore";
 import { listNotifications, listTasks, markRead } from "../api/notifications";
 
+function useAccountId() {
+  const userId = useAuthStore((state) => state.user?.id);
+  const demoId = useSession((state) => state.account?.id);
+  return userId ?? demoId;
+}
+
 export function useNotifications(enabled = true) {
-  const accountId = useSession((state) => state.account?.id);
+  const accountId = useAccountId();
   return useQuery({
     queryKey: ["admin", "notifications", accountId],
     queryFn: () => listNotifications(accountId),
@@ -14,18 +21,20 @@ export function useNotifications(enabled = true) {
 }
 
 export function useTasks() {
+  const accountId = useAccountId();
   return useQuery({
-    queryKey: ["admin", "notification-tasks"],
+    queryKey: ["admin", "notification-tasks", accountId],
     queryFn: listTasks,
+    enabled: Boolean(accountId),
   });
 }
 
 export function useMarkRead() {
-  const accountId = useSession((state) => state.account?.id);
+  const accountId = useAccountId();
   const client = useQueryClient();
   return useMutation({
     mutationFn: (ids) => markRead({ accountId, ids }),
-    onSuccess: () =>
+    onSettled: () =>
       client.invalidateQueries({
         queryKey: ["admin", "notifications", accountId],
       }),

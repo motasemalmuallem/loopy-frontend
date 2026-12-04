@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { Link, useLocation, useNavigate } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import AuthFrame from "../components/AuthFrame.jsx";
 import { PasswordField } from "../components/AuthFields.jsx";
+import { OtpFields } from "../components/OtpFields.jsx";
 import {
   getAuthError,
   resetPasswordSchema,
@@ -14,24 +16,30 @@ import { useResetPassword } from "../hooks/useAuthMutations.js";
 export default function ResetPasswordPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const token = location.state?.token ?? params.get("token");
+  const challenge = location.state?.challenge;
   const [visible, setVisible] = useState({});
   const [formError, setFormError] = useState("");
   const reset = useResetPassword();
   const {
     register,
     handleSubmit,
+    control,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { password: "", confirmPassword: "" },
+    defaultValues: { code: "", password: "", confirmPassword: "" },
   });
+  const code = useWatch({ control, name: "code" });
 
-  async function submit({ password }) {
+  async function submit({ code, password }) {
     setFormError("");
     try {
-      await reset.mutateAsync({ token, password });
+      await reset.mutateAsync({
+        challengeId: challenge.challengeId,
+        code,
+        newPassword: password,
+      });
       navigate(paths.signIn + "?reset=1", {
         replace: true,
         state: { from: location.state?.from },
@@ -44,15 +52,33 @@ export default function ResetPasswordPage() {
   return (
     <AuthFrame
       title="إعادة تعيين كلمة المرور"
-      intro="اختر كلمة مرور جديدة لحساب لوبي."
+      intro="أدخل رمز التحقق الذي وصلك واختر كلمة مرور جديدة."
     >
       {formError && (
         <p className="auth-alert auth-alert-error" role="alert">
           {formError}
         </p>
       )}
-      {token ? (
-        <form className="auth-form" onSubmit={handleSubmit(submit)} noValidate>
+      {challenge?.challengeId ? (
+        <form
+          className="auth-form auth-reset-form"
+          onSubmit={handleSubmit(submit)}
+          noValidate
+        >
+          {challenge.demoCode && (
+            <p className="auth-alert auth-alert-success" role="status">
+              رمز المحاكاة <bdi>{challenge.demoCode}</bdi>
+            </p>
+          )}
+          <OtpFields
+            code={code}
+            disabled={isSubmitting}
+            error={errors.code?.message}
+            onChange={(value) => {
+              setValue("code", value, { shouldValidate: Boolean(errors.code) });
+              setFormError("");
+            }}
+          />
           {["password", "confirmPassword"].map((name) => (
             <PasswordField
               key={name}
@@ -60,7 +86,7 @@ export default function ResetPasswordPage() {
               label={
                 name === "password"
                   ? "كلمة المرور الجديدة"
-                  : "تأكيد كلمة المرور"
+                  : "تأكيد كلمة المرور الجديدة"
               }
               autoComplete="new-password"
               register={register}
@@ -76,17 +102,35 @@ export default function ResetPasswordPage() {
             />
           ))}
           <button type="submit" className="auth-submit" disabled={isSubmitting}>
-            {isSubmitting ? "جارٍ الحفظ…" : "حفظ كلمة المرور"}
+            {isSubmitting ? (
+              <>
+                <LoaderCircle aria-hidden="true" className="auth-spinner" />
+                جارٍ الحفظ…
+              </>
+            ) : (
+              <>
+                حفظ كلمة المرور
+                <ArrowLeft aria-hidden="true" size={18} />
+              </>
+            )}
           </button>
         </form>
       ) : (
         <p className="auth-alert auth-alert-warning" role="status">
-          افتح رابط إعادة التعيين من الرسالة التي وصلتك.
+          اطلب رمز إعادة التعيين أولاً.
         </p>
       )}
+      <div className="auth-divider">
+        <span>أو</span>
+      </div>
       <p className="auth-switch-link">
-        <Link to={paths.forgotPassword} state={{ from: location.state?.from }}>
-          طلب رابط جديد
+        <Link
+          className="auth-back-link"
+          to={paths.forgotPassword}
+          state={{ from: location.state?.from }}
+        >
+          طلب رمز جديد
+          <ArrowLeft aria-hidden="true" size={15} />
         </Link>
       </p>
     </AuthFrame>

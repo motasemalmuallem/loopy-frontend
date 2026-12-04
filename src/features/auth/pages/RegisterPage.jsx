@@ -55,20 +55,8 @@ export default function RegisterPage() {
         password: values.password,
       });
 
-      if (result.verification) {
-        navigate(paths.verifyOtp, {
-          replace: true,
-          state: {
-            verification: result.verification,
-            identifier: normalizeIdentifier(values.identifier, identifierType),
-            from: location.state?.from,
-          },
-        });
-        return;
-      }
-
       if (!result.session) {
-        navigate("/sign-in?registered=1", {
+        navigate(paths.signIn + "?registered=1", {
           replace: true,
           state: { from: location.state?.from },
         });

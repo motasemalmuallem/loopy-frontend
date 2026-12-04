@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, Home, RotateCcw } from "lucide-react";
@@ -64,12 +65,10 @@ export default function ProductDetailPage() {
             </ol>
           </nav>
           {query.isPending ? (
-            <p
+            <LoadingIndicator
+              label="جارٍ تحميل تفاصيل القطعة…"
               className="rounded-3xl border border-primary/15 p-8 text-center text-muted-foreground"
-              role="status"
-            >
-              جارٍ تحميل تفاصيل القطعة…
-            </p>
+            />
           ) : query.isError || !product ? (
             <section className="grid justify-items-center gap-3 rounded-3xl border border-dashed border-border/50 bg-loopie-soft-blue p-8 text-center">
               <h1 className="text-heading-md">تفاصيل القطعة</h1>

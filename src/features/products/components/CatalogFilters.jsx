@@ -7,7 +7,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
-import { initialFilters } from "../utils/filterCatalog";
+import { catalogMockEnabled } from "../api/catalogConfig";
 
 const fieldClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-border/35 bg-background px-3 text-sm font-normal text-foreground transition-colors hover:border-primary/60";
@@ -16,17 +16,26 @@ const offerTypes = [
   ["buy", "للبيع", ShoppingCart],
   ["rent", "للإيجار", CalendarDays],
 ];
-const numericFields = [
-  ["age", "العمر (بالأشهر)"],
-  ["height", "الطول (سم)"],
-  ["minPrice", "أقل سعر"],
-  ["maxPrice", "أعلى سعر"],
+const ranges = [
+  ["age", "العمر (بالأشهر)", "ageFrom", "ageTo"],
+  ["height", "الطول (سم)", "heightFrom", "heightTo"],
+  ["date", "تاريخ إضافة المنتج", "dateFrom", "dateTo"],
+  ["price", "السعر (بالنقاط)", "minPrice", "maxPrice"],
 ];
 
-export function CatalogFilters({ filters, onChange, invalidPrice }) {
-  const hasFilters = Object.entries(filters).some(
-    ([name, value]) => name !== "sort" && value !== "",
-  );
+export function CatalogFilters({
+  filters,
+  onChange,
+  search,
+  onSearchChange,
+  onReset,
+  invalidRanges,
+}) {
+  const hasFilters =
+    search !== "" ||
+    Object.entries(filters).some(
+      ([name, value]) => !["search", "sort"].includes(name) && value !== "",
+    );
   const activeCount = Object.entries(filters).filter(
     ([name, value]) => !["search", "sort"].includes(name) && value !== "",
   ).length;
@@ -60,8 +69,8 @@ export function CatalogFilters({ filters, onChange, invalidPrice }) {
               id="catalog-search"
               type="search"
               name="search"
-              value={filters.search}
-              onChange={update}
+              value={search}
+              onChange={(event) => onSearchChange(event.target.value)}
               placeholder="ابحث باسم القطعة"
               className={fieldClass + " ps-9"}
             />
@@ -80,26 +89,28 @@ export function CatalogFilters({ filters, onChange, invalidPrice }) {
           forceMount
           className="hidden data-[state=open]:block lg:block"
         >
-          <fieldset className="border-t border-border/15 px-4 py-4">
-            <legend className="sr-only">نوع العرض</legend>
-            <p aria-hidden="true" className="mb-3 text-label">
-              نوع العرض
-            </p>
-            <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
-              {offerTypes.map(([value, label, Icon]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={filters.offer === value}
-                  onClick={() => onChange({ ...filters, offer: value })}
-                  className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-primary/25 px-2 text-button text-primary hover:bg-loopie-soft-blue aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:justify-start lg:gap-2 lg:px-3"
-                >
-                  <Icon aria-hidden="true" className="size-4 shrink-0" />
-                  {label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          {catalogMockEnabled && (
+            <fieldset className="border-t border-border/15 px-4 py-4">
+              <legend className="sr-only">نوع العرض</legend>
+              <p aria-hidden="true" className="mb-3 text-label">
+                نوع العرض
+              </p>
+              <div className="grid grid-cols-3 gap-2 lg:grid-cols-1">
+                {offerTypes.map(([value, label, Icon]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filters.offer === value}
+                    onClick={() => onChange({ ...filters, offer: value })}
+                    className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-primary/25 px-2 text-button text-primary hover:bg-loopie-soft-blue aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:justify-start lg:gap-2 lg:px-3"
+                  >
+                    <Icon aria-hidden="true" className="size-4 shrink-0" />
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
           <div className="grid gap-4 border-t border-border/15 p-4">
             <label className="grid gap-1 text-label">
               حالة القطعة
@@ -114,44 +125,61 @@ export function CatalogFilters({ filters, onChange, invalidPrice }) {
                 <option value="used">مستعمل</option>
               </select>
             </label>
-            <div className="grid grid-cols-2 gap-3">
-              {numericFields.map(([name, label]) => {
-                const priceField = name === "minPrice" || name === "maxPrice";
-                return (
-                  <label key={name} className="grid min-w-0 gap-1 text-label">
-                    {label}
-                    {priceField && (
-                      <span className="text-caption text-muted-foreground">
-                        بالنقاط
-                      </span>
-                    )}
-                    <input
-                      type="number"
-                      min="0"
-                      step={priceField ? "any" : "1"}
-                      name={name}
-                      value={filters[name]}
-                      onChange={update}
-                      aria-invalid={
-                        priceField && invalidPrice ? true : undefined
-                      }
-                      aria-describedby={
-                        priceField && invalidPrice
-                          ? "catalog-price-error"
-                          : undefined
-                      }
-                      className={fieldClass}
-                    />
-                  </label>
-                );
-              })}
-            </div>
+            {ranges.map(([key, title, from, to]) => {
+              const invalid = invalidRanges[key];
+              const errorId = `catalog-${key}-error`;
+              const isDate = key === "date";
+              return (
+                <fieldset key={key} className="min-w-0">
+                  <legend className="mb-1 text-label">{title}</legend>
+                  <div
+                    className={
+                      isDate
+                        ? "grid gap-2 sm:grid-cols-2 lg:grid-cols-1"
+                        : "grid grid-cols-2 gap-2"
+                    }
+                  >
+                    {[
+                      [from, "من"],
+                      [to, "إلى"],
+                    ].map(([name, label]) => (
+                      <label
+                        key={name}
+                        className="grid min-w-0 gap-1 text-caption text-muted-foreground"
+                      >
+                        {label}
+                        <input
+                          type={isDate ? "date" : "number"}
+                          min={isDate ? undefined : "0"}
+                          step={isDate ? undefined : "any"}
+                          name={name}
+                          value={filters[name]}
+                          onChange={update}
+                          aria-invalid={invalid || undefined}
+                          aria-describedby={invalid ? errorId : undefined}
+                          className={fieldClass}
+                        />
+                      </label>
+                    ))}
+                  </div>
+                  {invalid && (
+                    <p
+                      id={errorId}
+                      role="alert"
+                      className="mt-1 text-sm text-error"
+                    >
+                      {isDate
+                        ? "تاريخ البداية يجب أن يسبق تاريخ النهاية أو يساويه."
+                        : "أدخل قيماً غير سالبة، وتأكد أن الحد الأدنى لا يتجاوز الحد الأعلى."}
+                    </p>
+                  )}
+                </fieldset>
+              );
+            })}
             <button
               type="button"
               disabled={!hasFilters}
-              onClick={() =>
-                onChange({ ...initialFilters, sort: filters.sort })
-              }
+              onClick={onReset}
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary/25 bg-background px-2 text-button text-primary hover:bg-muted disabled:opacity-60"
             >
               <RotateCcw aria-hidden="true" className="size-4" />
@@ -159,15 +187,6 @@ export function CatalogFilters({ filters, onChange, invalidPrice }) {
             </button>
           </div>
         </Collapsible.Content>
-        {invalidPrice && (
-          <p
-            id="catalog-price-error"
-            role="alert"
-            className="px-4 pb-4 text-sm text-error"
-          >
-            أعلى سعر لازم يكون أكبر من أو يساوي أقل سعر.
-          </p>
-        )}
       </aside>
     </Collapsible.Root>
   );

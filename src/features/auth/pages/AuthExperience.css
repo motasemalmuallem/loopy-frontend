@@ -2,7 +2,7 @@
   margin: 1.5rem 0 0;
   color: var(--muted-foreground);
   font-size: 0.875rem;
-  text-align: center;
+  text-align: center !important;
 }
 
 .auth-switch-link a {

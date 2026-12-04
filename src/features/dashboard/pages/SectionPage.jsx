@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { lazy, Suspense } from "react";
 import { dashboardSections } from "../constants/dashboard-sections";
 import { Records } from "@/features/dashboard/components/Records";
@@ -9,9 +10,11 @@ import SettingsPage from "../features/settings/pages/SettingsPage";
 import { ServicesPage } from "../features/services/pages/ServicesPage";
 
 const OrdersPage = lazy(() =>
-  import("@/features/dashboard/features/orders/pages/OrdersPage.jsx").then(({ OrdersPage }) => ({
-    default: OrdersPage,
-  })),
+  import("@/features/dashboard/features/orders/pages/OrdersPage.jsx").then(
+    ({ OrdersPage }) => ({
+      default: OrdersPage,
+    }),
+  ),
 );
 
 export default function SectionPage({ section }) {
@@ -24,7 +27,9 @@ export default function SectionPage({ section }) {
   const sharedHeader = isUsers || section === "";
 
   return (
-    <PageFrame className={sharedHeader || isOrders ? undefined : "gap-5"}>
+    <PageFrame
+      className={isOrders ? "gap-4" : sharedHeader ? undefined : "gap-5"}
+    >
       {isUsers ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
           <PageHeader
@@ -55,9 +60,7 @@ export default function SectionPage({ section }) {
       ) : section === "orders" ? (
         <Suspense
           fallback={
-            <p role="status" className="p-4">
-              جارٍ تحميل الطلبات…
-            </p>
+            <LoadingIndicator label="جارٍ تحميل الطلبات…" className="p-4" />
           }
         >
           <OrdersPage />

@@ -9,15 +9,15 @@ import {
   getIdentifierType,
   normalizeIdentifier,
 } from "../schemas/authValidation.js";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { recoverySchema } from "@/features/auth/schemas/authValidation.js";
 import { IdentifierField } from "@/features/auth/components/AuthFields.jsx";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 
 export default function ForgotPasswordPage() {
-  const [notice, setNotice] = useState(null);
   const [error, setError] = useState("");
   const location = useLocation();
+  const navigate = useNavigate();
   const recovery = useRequestPasswordReset();
   const {
     register,
@@ -39,9 +39,10 @@ export default function ForgotPasswordPage() {
         identifier: normalizeIdentifier(identifier, identifierType),
         identifierType,
       });
-      setNotice({ token: result?.demoResetToken });
+      navigate(paths.resetPassword, {
+        state: { challenge: result, from: location.state?.from },
+      });
     } catch (error) {
-      setNotice(null);
       setError(getAuthError(error, "recovery", identifierType));
     }
   }
@@ -49,27 +50,11 @@ export default function ForgotPasswordPage() {
   return (
     <AuthFrame
       title="نسيت كلمة المرور؟"
-      intro="أدخل بريدك الإلكتروني أو رقم الجوال وسنرسل لك رابطاً لإعادة تعيين كلمة المرور."
+      intro="أدخل بريدك الإلكتروني أو رقم الجوال لطلب رمز إعادة تعيين كلمة المرور."
     >
       {error && (
         <div className="auth-alert auth-alert-error" role="alert">
           {error}
-        </div>
-      )}
-      {notice && (
-        <div className="auth-alert auth-alert-success" role="status">
-          إذا كان الحساب موجوداً، ستصلك تعليمات إعادة تعيين كلمة المرور.
-          {notice.token && (
-            <p>
-              <Link
-                className="auth-inline-link"
-                to={paths.resetPassword}
-                state={{ token: notice.token, from: location.state?.from }}
-              >
-                فتح رابط إعادة التعيين التجريبي
-              </Link>
-            </p>
-          )}
         </div>
       )}
       <form
@@ -82,7 +67,6 @@ export default function ForgotPasswordPage() {
           register={register}
           error={errors.identifier}
           onChange={() => {
-            setNotice(null);
             setError("");
             clearErrors("identifier");
           }}
@@ -95,7 +79,7 @@ export default function ForgotPasswordPage() {
             </>
           ) : (
             <>
-              إرسال رابط إعادة التعيين
+              إرسال رمز إعادة التعيين
               <ArrowLeft aria-hidden="true" size={18} />
             </>
           )}

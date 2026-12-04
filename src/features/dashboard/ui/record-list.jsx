@@ -1,3 +1,4 @@
+import { cn } from "@/lib/cn.js";
 import { RotateCcw, Search } from "lucide-react";
 import { Button } from "../../../shared/components/ui/button";
 import { Card, CardContent } from "../../../shared/components/ui/card";
@@ -15,6 +16,7 @@ export function RecordListPanel({ children }) {
 export function RecordListToolbar({ children, layout = "wrap" }) {
   return (
     <div
+      data-record-list-toolbar
       className={
         layout === "two-filters"
           ? "grid grid-cols-[repeat(2,minmax(0,7.5rem))_minmax(0,1fr)] items-end gap-x-3 gap-y-4 border-b border-border-subtle bg-muted/55 p-4 sm:grid-cols-[8.5rem_8.5rem_auto] sm:p-5 xl:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_auto]"
@@ -64,11 +66,17 @@ export function RecordClearFilters({ layout = "wrap", ...props }) {
   );
 }
 
-export function RecordListTable(props) {
+export function RecordListTable({ fit = false, className, ...props }) {
   return (
     <Table
       {...props}
-      className="min-w-[38rem] [&_thead]:bg-muted/90 [&_th]:h-12 [&_th]:px-4 [&_th]:text-center [&_th]:font-semibold [&_td]:px-4 [&_td]:py-3 [&_td]:text-center [&_tbody_tr:nth-child(even)]:bg-muted/25 [&_tbody_tr:hover]:bg-primary/5 [&_tbody_tr:focus-within]:bg-primary/5 [&_tbody_tr:nth-child(even):is(:hover,:focus-within)]:bg-primary/5"
+      className={cn(
+        "[&_thead]:bg-muted/90 [&_th]:h-12 [&_th]:text-center [&_th]:font-semibold [&_td]:py-3 [&_td]:text-center [&_tbody_tr:nth-child(even)]:bg-muted/25 [&_tbody_tr:hover]:bg-primary/5 [&_tbody_tr:focus-within]:bg-primary/5 [&_tbody_tr:nth-child(even):is(:hover,:focus-within)]:bg-primary/5",
+        fit
+          ? "table-fixed [&_th]:px-2 [&_td]:px-2 [&_th]:whitespace-normal [&_td]:whitespace-normal [&_th]:wrap-anywhere [&_td]:wrap-anywhere"
+          : "min-w-[38rem] [&_th]:px-4 [&_td]:px-4",
+        className,
+      )}
     />
   );
 }

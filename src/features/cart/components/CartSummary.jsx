@@ -1,4 +1,11 @@
 import { FileText, Wallet } from "lucide-react";
+import { useState } from "react";
+import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { useSession } from "@/features/auth/store/demoSession.js";
+import { TopupDialog } from "@/features/wallet/components/TopupDialog.jsx";
+import { useWalletBalance } from "@/features/wallet/hooks/useWallet.js";
+import { UnifiedCheckout } from "@/features/checkout/components/UnifiedCheckout.jsx";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import mascot from "@/assets/icons/clothes.svg";
 import { CartCheckout } from "./CartCheckout.jsx";
 
@@ -6,7 +13,18 @@ const numberFormat = new Intl.NumberFormat("ar-SY", {
   maximumFractionDigits: 18,
 });
 
-export function CartSummary({ cart, blocked, disabled, mixed }) {
+export function CartSummary({
+  cart,
+  blocked,
+  disabled,
+  mixed,
+  onCheckoutComplete,
+}) {
+  const userId = useAuthStore((state) => state.user?.id);
+  const demoId = useSession((state) => state.account?.id);
+  const [topupOpen, setTopupOpen] = useState(false);
+  const wallet = useWalletBalance(isMockMode ? null : userId);
+  const balance = cart.balance ?? wallet.data?.balancePoints;
   return (
     <aside
       aria-labelledby="cart-summary-title"
@@ -35,7 +53,13 @@ export function CartSummary({ cart, blocked, disabled, mixed }) {
             رصيدك الحالي
           </dt>
           <dd className="font-bold">
-            <bdi>{numberFormat.format(cart.balance)}</bdi> نقطة
+            {balance == null ? (
+              "—"
+            ) : (
+              <>
+                <bdi>{numberFormat.format(balance)}</bdi> نقطة
+              </>
+            )}
           </dd>
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-t border-primary/15 pt-3">
@@ -58,7 +82,28 @@ export function CartSummary({ cart, blocked, disabled, mixed }) {
           بعض العناصر لم تعد متاحة. أزيليها من السلة قبل التأكيد.
         </p>
       )}
-      <CartCheckout cart={cart} blocked={blocked} disabled={disabled} />
+      {isMockMode ? (
+        <CartCheckout
+          cart={cart}
+          blocked={blocked}
+          disabled={disabled}
+          onTopUp={() => setTopupOpen(true)}
+        />
+      ) : (
+        <UnifiedCheckout
+          cart={cart}
+          blocked={blocked}
+          disabled={disabled}
+          balance={balance}
+          onTopUp={() => setTopupOpen(true)}
+          onComplete={onCheckoutComplete}
+        />
+      )}
+      <TopupDialog
+        userId={userId ?? demoId}
+        open={topupOpen}
+        onOpenChange={setTopupOpen}
+      />
       <div
         aria-hidden="true"
         className="relative isolate mx-auto grid w-full max-w-64 place-items-center"

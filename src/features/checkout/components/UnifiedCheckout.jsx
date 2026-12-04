@@ -1,0 +1,264 @@
+import { useRef, useState } from "react";
+import { CreditCard } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/shared/components/ui/dialog";
+import { useCheckout } from "../hooks/useCheckout.js";
+import { hasInsufficientPoints } from "@/features/wallet/utils/points.js";
+
+const fieldClass =
+  "min-h-11 min-w-0 rounded-xl border border-border bg-background px-3 text-sm";
+
+export function UnifiedCheckout({
+  cart,
+  blocked,
+  disabled,
+  balance,
+  onTopUp,
+  onComplete,
+}) {
+  const [open, setOpen] = useState(false);
+  const [locationId, setLocationId] = useState("");
+  const attempt = useRef(null);
+  const inFlight = useRef(false);
+  const missingChildren = cart.items.filter(
+    ({ kind, selection }) =>
+      (kind === "rental" || kind === "subscription") && !selection?.childId,
+  );
+  const { pickup, children, assign, checkout } = useCheckout(
+    open,
+    missingChildren.length > 0,
+  );
+  const locations = pickup.data ?? [];
+  const selectedLocation = locations.find(({ id }) => id === locationId);
+  const busy = assign.isPending || checkout.isPending;
+  const insufficient = hasInsufficientPoints(balance, cart.total);
+  const shortageError =
+    checkout.error?.code === "INSUFFICIENT_POINTS" ||
+    checkout.error?.response?.data?.message?.code === "INSUFFICIENT_POINTS" ||
+    checkout.error?.status === 402;
+
+  async function submit(event) {
+    event.preventDefault();
+    if (
+      !selectedLocation ||
+      blocked ||
+      disabled ||
+      insufficient ||
+      missingChildren.length ||
+      inFlight.current
+    )
+      return;
+    const data = {
+      pickupLocationId: selectedLocation.id,
+      useCart: true,
+      expectedTotalPoints: cart.total,
+    };
+    const signature = JSON.stringify([
+      data,
+      cart.items.map(({ id, quantity, selection }) => [
+        id,
+        quantity,
+        selection,
+      ]),
+    ]);
+    if (attempt.current?.signature !== signature) {
+      attempt.current = { signature, key: crypto.randomUUID() };
+    }
+    inFlight.current = true;
+    try {
+      const receipt = await checkout.mutateAsync({
+        data,
+        key: attempt.current.key,
+      });
+      attempt.current = null;
+      setOpen(false);
+      onComplete(receipt.id);
+    } catch {
+      // The dialog displays the mutation error and keeps the same key for retry.
+    } finally {
+      inFlight.current = false;
+    }
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!busy && !inFlight.current) setOpen(next);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="storefront"
+          size="lg"
+          shadow="soft"
+          icon={CreditCard}
+          className="w-full"
+          disabled={disabled || blocked || !cart.items.length}
+        >
+          مراجعة وإتمام الطلب
+        </Button>
+      </DialogTrigger>
+      <DialogContent dir="rtl">
+        <DialogHeader>
+          <DialogTitle>مراجعة الطلب</DialogTitle>
+          <DialogDescription>
+            اختَر نقطة الاستلام وراجع مجموع النقاط قبل التأكيد.
+          </DialogDescription>
+        </DialogHeader>
+        <form className="grid gap-3" onSubmit={submit}>
+          <p className="rounded-xl bg-muted p-3">
+            المجموع{" "}
+            <strong>
+              <bdi>{cart.total}</bdi> نقطة
+            </strong>
+          </p>
+          {pickup.isPending ? (
+            <LoadingIndicator label="جارٍ تحميل نقاط الاستلام…" />
+          ) : pickup.isError ? (
+            <div role="alert" className="grid justify-items-start gap-2">
+              <p>تعذّر تحميل نقاط الاستلام.</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => pickup.refetch()}
+              >
+                إعادة المحاولة
+              </Button>
+            </div>
+          ) : locations.length ? (
+            <label className="grid min-w-0 gap-1 text-label">
+              نقطة الاستلام
+              <select
+                className={fieldClass}
+                value={locationId}
+                disabled={busy}
+                onChange={(event) => setLocationId(event.target.value)}
+              >
+                <option value="" disabled>
+                  اختَر نقطة الاستلام
+                </option>
+                {locations.map(({ id, name, address }) => (
+                  <option key={id} value={id}>
+                    {name} · {address}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <p role="status">ما في نقاط استلام متاحة حالياً.</p>
+          )}
+          {missingChildren.length > 0 && (
+            <div className="grid gap-2">
+              {children.isPending ? (
+                <LoadingIndicator label="جارٍ تحميل ملفات الأطفال…" />
+              ) : children.isError ? (
+                <div role="alert" className="grid justify-items-start gap-2">
+                  <p>تعذّر تحميل ملفات الأطفال.</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => children.refetch()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                </div>
+              ) : !children.data?.length ? (
+                <p role="status">
+                  أضف ملف طفل من حسابي لتأكيد عناصر الإيجار أو الاشتراك.
+                </p>
+              ) : (
+                missingChildren.map((line) => (
+                  <label
+                    key={line.id}
+                    className="grid min-w-0 gap-1 text-label"
+                  >
+                    ملف الطفل لـ{" "}
+                    {line.title ??
+                      (line.kind === "rental" ? "الإيجار" : "الاشتراك")}
+                    <select
+                      className={fieldClass}
+                      value=""
+                      disabled={busy}
+                      onChange={(event) =>
+                        assign.mutate({ line, childId: event.target.value })
+                      }
+                    >
+                      <option value="" disabled>
+                        اختَر ملف الطفل
+                      </option>
+                      {children.data.map(({ id, nickname }) => (
+                        <option key={id} value={id}>
+                          {nickname}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))
+              )}
+            </div>
+          )}
+          {(insufficient || shortageError) && (
+            <p role="alert" className="text-error">
+              رصيد نقاطك ما بيكفّي لإتمام الطلب.
+            </p>
+          )}
+          {(assign.error || (checkout.error && !shortageError)) && (
+            <p role="alert" className="text-error">
+              {checkout.error?.status === 409
+                ? "تعذّر إتمام الطلب. راجع مجموع النقاط وتوفّر العناصر قبل إعادة المحاولة."
+                : (checkout.error ?? assign.error).message}
+            </p>
+          )}
+          <DialogFooter>
+            {(insufficient || shortageError) && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={() => {
+                  setOpen(false);
+                  onTopUp();
+                }}
+              >
+                اشحن نقاطك
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => setOpen(false)}
+            >
+              إلغاء
+            </Button>
+            <Button
+              type="submit"
+              loading={checkout.isPending}
+              disabled={
+                !selectedLocation ||
+                blocked ||
+                insufficient ||
+                disabled ||
+                busy ||
+                missingChildren.length > 0
+              }
+            >
+              تأكيد وخصم النقاط
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

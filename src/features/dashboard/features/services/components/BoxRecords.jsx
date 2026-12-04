@@ -1,5 +1,5 @@
 import { Boxes, Eye, Package, Percent } from "lucide-react";
-import { number } from "@/features/dashboard/api/admin-api";
+import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
   Dialog,
@@ -13,40 +13,42 @@ import { RowActionButton } from "../../../ui/row-action-button";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
 import { boxAudiences } from "../utils/box-rules.js";
-import { useBoxes } from "../hooks/useBoxes.js";
 import { BoxDialog } from "./BoxDialog";
 import { ServiceRecordList } from "./ServiceRecordList";
 
-export function BoxRecords() {
-  const query = useBoxes();
-  const stats = query.data?.stats;
+export function BoxSummary({ stats }) {
+  if (!stats) return null;
+
+  return (
+    <SummaryMetrics
+      label="ملخّص الصناديق"
+      items={[
+        {
+          label: "إجمالي الصناديق",
+          value: number(stats.total),
+          icon: Boxes,
+          tone: "primary",
+        },
+        {
+          label: "القطع ضمن الصناديق",
+          value: number(stats.items),
+          icon: Package,
+        },
+        {
+          label: "صناديق عليها خصم",
+          value: number(stats.discounted),
+          icon: Percent,
+          tone: "success",
+        },
+      ]}
+    />
+  );
+}
+
+export function BoxRecords({ query }) {
   const ages = (query.data?.ages ?? []).map(([id, age]) => [id, `${age} شهر`]);
   return (
     <div className="space-y-4">
-      {stats && (
-        <SummaryMetrics
-          label="ملخّص الصناديق"
-          items={[
-            {
-              label: "إجمالي الصناديق",
-              value: number(stats.total),
-              icon: Boxes,
-              tone: "primary",
-            },
-            {
-              label: "القطع ضمن الصناديق",
-              value: number(stats.items),
-              icon: Package,
-            },
-            {
-              label: "صناديق عليها خصم",
-              value: number(stats.discounted),
-              icon: Percent,
-              tone: "success",
-            },
-          ]}
-        />
-      )}
       <ServiceRecordList
         query={query}
         serverPaginated
@@ -69,7 +71,7 @@ export function BoxRecords() {
           "العمر",
           "المقاس",
           "مناسب لـ",
-          "المدة",
+          "المدة / الانتهاء",
           "السعر بعد الخصم",
           "الإجراءات",
         ]}
@@ -77,20 +79,32 @@ export function BoxRecords() {
           <TableRow key={box.id}>
             <TableCell className="font-semibold">
               <div className="inline-flex items-center gap-2">
-                <img
-                  src={box.image}
-                  alt=""
-                  className="size-10 rounded-md object-cover"
-                />
+                {box.image && (
+                  <img
+                    src={box.image}
+                    alt=""
+                    className="size-10 rounded-md object-cover"
+                  />
+                )}
                 {box.name}
               </div>
             </TableCell>
             <TableCell>
-              <bdi>{box.age}</bdi> شهر
+              {box.age == null ? (
+                "—"
+              ) : (
+                <>
+                  <bdi>{box.age}</bdi> شهر
+                </>
+              )}
             </TableCell>
             <TableCell>{number(box.height)} سم</TableCell>
             <TableCell>{boxAudiences[box.audience]}</TableCell>
-            <TableCell>{number(box.hours)} ساعة</TableCell>
+            <TableCell>
+              {box.hours == null
+                ? date(box.endsAt)
+                : `${number(box.hours)} ساعة`}
+            </TableCell>
             <TableCell>{number(box.finalPrice)} ل.س</TableCell>
             <TableCell>
               <div className="inline-flex items-center gap-1">
@@ -125,21 +139,29 @@ function BoxDetails({ box }) {
             تفاصيل السعر والقطع ضمن الصندوق.
           </DialogDescription>
         </DialogHeader>
-        <img
-          src={box.image}
-          alt=""
-          className="aspect-video w-full rounded-surface object-cover"
-        />
+        {box.image && (
+          <img
+            src={box.image}
+            alt=""
+            className="aspect-video w-full rounded-surface object-cover"
+          />
+        )}
         <p>
           <s className="text-muted-foreground">{number(box.price)} ل.س</s>{" "}
           <strong>{number(box.finalPrice)} ل.س</strong> · خصم{" "}
           {number(box.discount)}٪
         </p>
-        <ul className="list-inside list-disc text-label">
-          {box.products.map((product) => (
-            <li key={product.id}>{product.name}</li>
-          ))}
-        </ul>
+        {box.products?.length ? (
+          <ul className="list-inside list-disc text-label">
+            {box.products.map((product) => (
+              <li key={product.id}>{product.name}</li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-label">
+            عدد المنتجات: {number(box.productIds?.length ?? 0)}
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

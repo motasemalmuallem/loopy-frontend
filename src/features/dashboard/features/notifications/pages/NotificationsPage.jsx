@@ -1,7 +1,8 @@
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { Bell, ClipboardCheck, ClipboardList } from "lucide-react";
 import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections";
 import { QueryState } from "@/features/dashboard/components/Records";
-import { ContentPanel } from "@/shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   Tabs,
   TabsContent,
@@ -19,9 +20,9 @@ import {
 } from "../hooks/useNotifications";
 
 const stats = [
-  ["unread", "إشعارات غير مقروءة", Bell],
-  ["pending", "مهام معلّقة", ClipboardList],
-  ["completed", "مهام مكتملة", ClipboardCheck],
+  ["unread", "إشعارات غير مقروءة", Bell, "info"],
+  ["pending", "مهام معلّقة", ClipboardList, "warning"],
+  ["completed", "مهام مكتملة", ClipboardCheck, "success"],
 ];
 const number = new Intl.NumberFormat("ar-SY");
 
@@ -33,19 +34,20 @@ export default function NotificationsPage() {
   const completed = tasks.data?.filter((task) => task.completed).length;
   const values = notifications.data &&
     tasks.data && {
-      unread: notifications.data.filter((row) => !row.read).length,
+      unread: notifications.data.unreadCount,
       pending: tasks.data.length - completed,
       completed,
     };
   return (
     <PageFrame dir={direction}>
       <PageHeader title="الإشعارات والمهام" icon={Bell} divided />
-      <ContentPanel>
+      <DashboardPanel>
         <SummaryMetrics
           label="ملخص الإشعارات والمهام"
-          items={stats.map(([key, label, icon]) => ({
+          items={stats.map(([key, label, icon, tone]) => ({
             label,
             icon,
+            tone,
             value: values ? number.format(values[key]) : "—",
           }))}
         />
@@ -54,17 +56,25 @@ export default function NotificationsPage() {
             <TabsTrigger value="notifications">الإشعارات</TabsTrigger>
             <TabsTrigger value="tasks">المهام</TabsTrigger>
           </TabsList>
-          <TabsContent value="notifications" className="min-w-0 pt-3">
+          <TabsContent value="notifications" className="min-w-0 space-y-3 pt-3">
+            <DashboardSectionHeading
+              title="قائمة الإشعارات"
+              description="راجع التنبيهات واقرأ الإشعارات الجديدة."
+            />
             {notifications.data ? (
               <NotificationRecords
-                records={notifications.data}
+                records={notifications.data.rows}
                 markRead={markRead}
               />
             ) : (
               <QueryState query={notifications} />
             )}
           </TabsContent>
-          <TabsContent value="tasks" className="min-w-0 pt-3">
+          <TabsContent value="tasks" className="min-w-0 space-y-3 pt-3">
+            <DashboardSectionHeading
+              title="قائمة المهام"
+              description="تابع المهام المعلّقة والمكتملة."
+            />
             {tasks.data ? (
               <NotificationRecords records={tasks.data} tasks />
             ) : (
@@ -72,7 +82,7 @@ export default function NotificationsPage() {
             )}
           </TabsContent>
         </Tabs>
-      </ContentPanel>
+      </DashboardPanel>
     </PageFrame>
   );
 }

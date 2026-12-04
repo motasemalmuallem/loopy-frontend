@@ -1,16 +1,28 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Bell,
   Boxes,
+  Check,
+  Eye,
+  MoreHorizontal,
   Shirt,
   ShoppingBag,
   Repeat2,
 } from "lucide-react";
-import { useNavigate } from "react-router";
+import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections";
 import { Filter } from "@/features/dashboard/ui/select-filter";
 import { date } from "@/features/dashboard/api/admin-api";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import {
   RecordListPanel,
@@ -22,7 +34,12 @@ import {
 } from "@/features/dashboard/ui/record-list";
 import { TablePagination } from "@/features/dashboard/ui/table-pagination";
 import { RowActionButton } from "@/features/dashboard/ui/row-action-button";
-import { Eye, Check } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import {
   TableBody,
   TableCell,
@@ -37,9 +54,102 @@ const icons = {
   boxes: Boxes,
   exchanges: Repeat2,
 };
+const dateTime = new Intl.DateTimeFormat("ar-SY", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Damascus",
+});
+
+function NotificationActions({ row, tasks, status, timestamp, markRead }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const dir = getDashboardDirection();
+
+  return (
+    <>
+      <DropdownMenu dir={dir}>
+        <DropdownMenuTrigger asChild>
+          <RowActionButton
+            ref={trigger}
+            icon={MoreHorizontal}
+            label={`إجراءات ${row.title} · ${row.reference}`}
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="end"
+          onCloseAutoFocus={(event) => {
+            if (open) event.preventDefault();
+          }}
+        >
+          <DropdownMenuItem onSelect={() => setOpen(true)}>
+            <Eye aria-hidden="true" />
+            عرض التفاصيل
+          </DropdownMenuItem>
+          {!tasks && !row.read && (
+            <DropdownMenuItem
+              disabled={markRead.isPending}
+              onSelect={() => markRead.mutate([row.id])}
+            >
+              <Check aria-hidden="true" />
+              تحديد كمقروء
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          dir={dir}
+          className="max-h-dvh overflow-y-auto text-start"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+        >
+          <DialogHeader>
+            <DialogDescription>
+              {tasks ? "تفاصيل المهمة" : "تفاصيل الإشعار"}
+            </DialogDescription>
+            <DialogTitle className="wrap-anywhere">{row.title}</DialogTitle>
+          </DialogHeader>
+          {row.description && (
+            <p className="rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm whitespace-pre-wrap wrap-anywhere">
+              {row.description}
+            </p>
+          )}
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="text-caption text-muted-foreground">الحالة</dt>
+              <dd className="mt-1">
+                <Badge variant={status.tone}>{status.label}</Badge>
+              </dd>
+            </div>
+            <div>
+              <dt className="text-caption text-muted-foreground">التاريخ</dt>
+              <dd className="mt-1">{timestamp}</dd>
+            </div>
+            {row.reference && (
+              <div className="col-span-2">
+                <dt className="text-caption text-muted-foreground">
+                  مرجع السجل
+                </dt>
+                <dd className="mt-1 wrap-anywhere">
+                  <bdi>{row.reference}</bdi>
+                </dd>
+              </div>
+            )}
+          </dl>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">إغلاق</Button>
+            </DialogClose>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
 
 export function NotificationRecords({ records, tasks = false, markRead }) {
-  const navigate = useNavigate();
   const layout = tasks ? "two-filters" : "wrap";
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState("");
@@ -140,21 +250,18 @@ export function NotificationRecords({ records, tasks = false, markRead }) {
       ) : (
         <>
           <RecordListTable
-            scrollLabel={tasks ? "تمرير المهام" : "تمرير الإشعارات"}
+            fit
+            className="[&_td]:py-1.5"
+            aria-label={tasks ? "المهام" : "الإشعارات"}
           >
             <TableHeader>
               <TableRow>
-                {[
-                  "العنوان",
-                  tasks ? "المرجع والنوع" : "الوصف",
-                  "الحالة",
-                  "التاريخ",
-                  "الإجراءات",
-                ].map((label) => (
-                  <TableHead key={label} className="text-start">
-                    {label}
-                  </TableHead>
-                ))}
+                <TableHead className="max-sm:ps-4! max-sm:text-start!">
+                  {tasks ? "المهمة" : "الإشعار"}
+                </TableHead>
+                <TableHead className="max-sm:w-26">الحالة</TableHead>
+                <TableHead className="hidden sm:table-cell">التاريخ</TableHead>
+                <TableHead className="max-sm:w-16">خيارات</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -163,70 +270,60 @@ export function NotificationRecords({ records, tasks = false, markRead }) {
                 .map((row) => {
                   const Icon = icons[row.id.split(":")[0]] ?? Bell;
                   const done = tasks ? row.completed : row.read;
+                  const status = {
+                    tone: done ? "secondary" : "warning",
+                    label: tasks
+                      ? done
+                        ? "مكتملة"
+                        : "معلّقة"
+                      : done
+                        ? "مقروءة"
+                        : "غير مقروءة",
+                  };
+                  const timestamp = row.timestamp ? (
+                    <time dateTime={row.timestamp} title={row.timestamp}>
+                      {tasks || row.timestamp.length === 10
+                        ? date(row.timestamp)
+                        : dateTime.format(new Date(row.timestamp))}
+                    </time>
+                  ) : (
+                    "—"
+                  );
                   return (
                     <TableRow key={row.id}>
-                      <TableCell>
-                        <span className="flex items-center gap-2">
+                      <TableCell className="max-sm:ps-4! max-sm:text-start!">
+                        <div className="flex items-start gap-2 sm:justify-center">
                           <Icon
-                            className="size-4 shrink-0 text-primary"
+                            className="mt-0.5 size-4 shrink-0 text-primary"
                             aria-hidden
                           />
-                          {row.title}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {tasks ? (
-                          <>
-                            <bdi>{row.reference}</bdi> · {row.type}
-                          </>
-                        ) : (
-                          row.description
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={done ? "secondary" : "warning"}>
-                          {tasks
-                            ? done
-                              ? "مكتملة"
-                              : "معلّقة"
-                            : done
-                              ? "مقروءة"
-                              : "غير مقروءة"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {row.timestamp ? (
-                          <time dateTime={row.timestamp} title={row.timestamp}>
-                            {tasks || row.timestamp.length === 10
-                              ? date(row.timestamp)
-                              : new Intl.DateTimeFormat("ar-SY", {
-                                  dateStyle: "medium",
-                                  timeStyle: "short",
-                                  timeZone: "Asia/Damascus",
-                                }).format(new Date(row.timestamp))}
-                          </time>
-                        ) : (
-                          "—"
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          {row.href && (
-                            <RowActionButton
-                              label={"عرض تفاصيل " + row.reference}
-                              icon={Eye}
-                              onClick={() => navigate(row.href)}
-                            />
-                          )}
-                          {!tasks && !row.read && (
-                            <RowActionButton
-                              label={"تحديد كمقروء " + row.reference}
-                              icon={Check}
-                              disabled={markRead.isPending}
-                              onClick={() => markRead.mutate([row.id])}
-                            />
-                          )}
+                          <div className="min-w-0 space-y-0.5">
+                            <div className="font-medium">{row.title}</div>
+                            {!tasks && row.description && (
+                              <div className="text-caption text-muted-foreground">
+                                {row.description}
+                              </div>
+                            )}
+                            <div className="text-caption text-muted-foreground sm:hidden">
+                              {timestamp}
+                            </div>
+                          </div>
                         </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={status.tone}>{status.label}</Badge>
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
+                        {timestamp}
+                      </TableCell>
+                      <TableCell>
+                        <NotificationActions
+                          row={row}
+                          tasks={tasks}
+                          status={status}
+                          timestamp={timestamp}
+                          markRead={markRead}
+                        />
                       </TableCell>
                     </TableRow>
                   );

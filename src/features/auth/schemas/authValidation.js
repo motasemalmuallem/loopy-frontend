@@ -48,10 +48,10 @@ export const recoverySchema = z.object({
 
 export const resetPasswordSchema = z
   .object({
-    password: requiredPasswordSchema.min(
-      8,
-      "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
-    ),
+    code: verificationSchema.shape.code,
+    password: requiredPasswordSchema
+      .min(8, "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.")
+      .max(128),
     confirmPassword: z.string(),
   })
   .refine(({ password, confirmPassword }) => password === confirmPassword, {

@@ -1,13 +1,13 @@
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useEffect, useState } from "react";
 import { Settings, Save } from "lucide-react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
 import { PageHeader } from "../../../../../shared/components/ui/page-header";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { Button } from "../../../../../shared/components/ui/button";
 import { Input } from "../../../../../shared/components/ui/input";
-import { Switch } from "../../../../../shared/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -15,32 +15,33 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../../../../../shared/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../../../shared/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../../../../shared/components/ui/tabs";
 import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
 import { QueryState } from "@/features/dashboard/components/Records";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { useSaveSettings, useSettings } from "../hooks/useSettings";
 import { validSection } from "../schemas/settings.schema";
 import { PointsSettings } from "../components/PointsSettings";
+import { TopupReview } from "../components/TopupReview";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { SettingsCatalog } from "../components/SettingsCatalog";
 
 const sections = {
   general: "عام",
-  marketplace: "السوق",
   sizes: "المقاسات",
-  delivery: "التوصيل",
+  delivery: "نقاط الاستلام",
   points: "النقاط",
 };
 
 function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
   if (section === "points") {
     return (
-      <PointsSettings
-        value={value}
-        onChange={onChange}
-        dir={dir}
-        disabled={disabled}
-      />
+      <PointsSettings value={value} onChange={onChange} disabled={disabled} />
     );
   }
   if (section === "general") {
@@ -82,17 +83,6 @@ function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
       </div>
     );
   }
-  if (section === "marketplace") {
-    return (
-      <label className="flex items-center gap-3 text-label">
-        <Switch
-          checked={value.approval}
-          onCheckedChange={(approval) => onChange({ approval })}
-        />
-        اشتراط مراجعة المنتجات قبل نشرها
-      </label>
-    );
-  }
   if (section === "family") {
     return ["plans", "rentals"].map((kind) => (
       <SettingsCatalog
@@ -110,7 +100,7 @@ function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
   return (
     <SettingsCatalog
       kind={section}
-      title={section === "sizes" ? "دليل المقاسات" : "مدن التوصيل"}
+      title={section === "sizes" ? "دليل المقاسات" : "دليل نقاط الاستلام"}
       rows={value}
       dir={dir}
       validate={(rows) => validSection(section, rows)}
@@ -157,7 +147,7 @@ export default function SettingsPage() {
         icon={Settings}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
       />
-      <ContentPanel animated>
+      <DashboardPanel animated>
         {!query.data ? (
           <QueryState query={query} />
         ) : (
@@ -185,6 +175,10 @@ export default function SettingsPage() {
               value={section}
               className="min-w-0 space-y-5 pt-4"
             >
+              <DashboardSectionHeading
+                title={sections[section]}
+                description="راجع إعدادات هالقسم واحفظ التغييرات بعد التعديل."
+              />
               <fieldset
                 disabled={mutation.isPending}
                 className="min-w-0 space-y-5"
@@ -225,10 +219,11 @@ export default function SettingsPage() {
                   </p>
                 )}
               </div>
+              {section === "points" && !isMockMode && <TopupReview dir={dir} />}
             </TabsContent>
           </Tabs>
         )}
-      </ContentPanel>
+      </DashboardPanel>
       <ConfirmationDialog
         open={Boolean(nextTab)}
         onOpenChange={(open) => {

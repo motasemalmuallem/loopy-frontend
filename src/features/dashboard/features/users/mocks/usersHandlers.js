@@ -145,7 +145,11 @@ export const usersHandlers = [
       body(adminInputSchema, async (input) => {
         if (accounts.some(({ email }) => email?.toLowerCase() === input.email))
           return failure(409, "CONFLICT", "البريد الإلكتروني مستخدم بالفعل.");
-        return { status: 201, data: publicUser(await addDemoAdmin(input)) };
+        const name = input.name ?? input.email;
+        return {
+          status: 201,
+          data: publicUser(await addDemoAdmin({ ...input, name })),
+        };
       }),
     ),
   },

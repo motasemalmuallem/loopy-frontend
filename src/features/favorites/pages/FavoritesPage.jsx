@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
 import { ChevronLeft, Heart, Home, LayoutGrid, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
@@ -8,12 +9,17 @@ import { SectionContainer } from "@/shared/components/SectionContainer";
 import { Button } from "@/shared/components/ui/button";
 import { CatalogCard } from "@/features/products/components/CatalogCard";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
-import { useFavoriteIds } from "../hooks/useFavorites";
+import { useFavoriteList, useToggleFavorite } from "../hooks/useFavorites";
 
 export default function FavoritesPage() {
-  const ids = useFavoriteIds();
+  const favorites = useFavoriteList();
+  const toggleFavorite = useToggleFavorite();
+  const { ids } = favorites;
   const { data = [], isPending, isError, refetch } = useCatalog();
   const products = data.filter(({ id }) => ids.includes(id));
+  const missing = favorites.records.filter(
+    ({ productId }) => !products.some(({ id }) => id === productId),
+  );
 
   return (
     <>
@@ -62,11 +68,13 @@ export default function FavoritesPage() {
           as="div"
           className="space-y-4 py-6 sm:space-y-5 sm:py-8"
         >
-          {ids.length > 0 && isPending ? (
-            <p role="status" className="rounded-2xl bg-loopie-soft-blue p-5">
-              جارٍ تحميل القطع المحفوظة…
-            </p>
-          ) : ids.length > 0 && isError && !products.length ? (
+          {favorites.isPending || (ids.length > 0 && isPending) ? (
+            <LoadingIndicator
+              label="جارٍ تحميل القطع المحفوظة…"
+              className="rounded-2xl bg-loopie-soft-blue p-5"
+            />
+          ) : favorites.isError ||
+            (ids.length > 0 && isError && !products.length) ? (
             <div
               role="alert"
               className="grid justify-items-start gap-3 rounded-2xl border border-primary/15 bg-loopie-soft-blue p-5"
@@ -75,16 +83,18 @@ export default function FavoritesPage() {
               <Button
                 variant="outline"
                 icon={RotateCcw}
-                onClick={() => refetch()}
+                onClick={() =>
+                  favorites.isError ? favorites.refetch() : refetch()
+                }
               >
                 إعادة المحاولة
               </Button>
             </div>
-          ) : products.length > 0 ? (
+          ) : products.length > 0 || missing.length > 0 ? (
             <>
               <p role="status" className="text-sm text-muted-foreground">
-                <bdi className="font-bold text-primary">{products.length}</bdi>{" "}
-                من القطع المحفوظة
+                <bdi className="font-bold text-primary">{ids.length}</bdi> من
+                القطع المحفوظة
               </p>
               <div className="grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3">
                 {products.map((product, index) => (
@@ -94,6 +104,28 @@ export default function FavoritesPage() {
                     marketplaceView="grid"
                     revealIndex={index}
                   />
+                ))}
+                {missing.map(({ productId, name, available }) => (
+                  <article
+                    key={productId}
+                    className="grid gap-2 rounded-2xl border border-border p-4"
+                  >
+                    <p className="font-bold">{name ?? "قطعة محفوظة"}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {available
+                        ? "تفاصيل القطعة غير متوفرة حالياً."
+                        : "القطعة غير متاحة حالياً."}
+                    </p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="justify-self-start"
+                      onClick={() => toggleFavorite(productId)}
+                    >
+                      إزالة من المفضلة
+                    </Button>
+                  </article>
                 ))}
               </div>
             </>

@@ -9,8 +9,11 @@ export function matchingBoxProducts(products, age, height) {
   return products.filter(
     (product) =>
       !product.pending &&
-      product.minAge <= age.min &&
-      product.maxAge >= age.max &&
-      (!height || (product.minHeight <= height && product.maxHeight >= height)),
+      (product.variantId
+        ? product.ageId === age.id && product.availableStock > 0
+        : product.minAge <= age.min && product.maxAge >= age.max) &&
+      (!height ||
+        ((product.minHeight == null || product.minHeight <= height) &&
+          (product.maxHeight == null || product.maxHeight >= height))),
   );
 }

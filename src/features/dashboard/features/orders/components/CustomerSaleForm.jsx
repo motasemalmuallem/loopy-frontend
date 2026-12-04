@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import ProductForm from "@/features/dashboard/features/products/components/ProductForm";
 import { useSession } from "@/features/auth/store/demoSession.js";
@@ -20,7 +21,12 @@ const customerFormText = (key) =>
     save: "إرسال للمراجعة",
   })[key] ?? productText(key);
 
-export function CustomerSaleForm({ accountId, onClose, standalone = false }) {
+export function CustomerSaleForm({
+  accountId,
+  onClose,
+  onSubmitted = onClose,
+  standalone = false,
+}) {
   const client = useQueryClient();
   const authUserId = useAuthStore((state) => state.user?.id);
   const demoUserId = useSession((state) => state.account?.id);
@@ -32,7 +38,7 @@ export function CustomerSaleForm({ accountId, onClose, standalone = false }) {
 
   function invalidateSaleQueries() {
     void client.invalidateQueries({
-      queryKey: ["sale-requests", queryAccountId],
+      queryKey: storefrontQueryKeys.submissions(queryAccountId),
     });
     void client.invalidateQueries({ queryKey: ["admin", "orders"] });
     void client.invalidateQueries({
@@ -53,7 +59,7 @@ export function CustomerSaleForm({ accountId, onClose, standalone = false }) {
       }
 
       toast.success("تم إرسال العرض للمراجعة.");
-      onClose();
+      onSubmitted();
     },
   });
 
@@ -73,7 +79,7 @@ export function CustomerSaleForm({ accountId, onClose, standalone = false }) {
 
   function closePriceDialog() {
     setReviewOpen(false);
-    if (decisionComplete) onClose();
+    if (decisionComplete) onSubmitted();
   }
 
   function returnToEdit() {

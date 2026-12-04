@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Navigate, Outlet } from "react-router";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useIsAdmin } from "@/features/auth/hooks/useIsAdmin.js";
@@ -7,7 +8,7 @@ export default function StorefrontAccess() {
   const restoring = useAuthStore((state) => state.isRestoring);
   const isAdmin = useIsAdmin();
 
-  if (restoring) return <p role="status">جارٍ التحقق من جلستك…</p>;
+  if (restoring) return <LoadingIndicator label="جارٍ التحقق من جلستك…" />;
   if (isAdmin) {
     return <Navigate replace to={paths.admin} />;
   }

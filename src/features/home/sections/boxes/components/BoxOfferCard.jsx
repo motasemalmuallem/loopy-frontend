@@ -36,18 +36,32 @@ export function BoxOfferCard({ offer }) {
       <div className="mx-auto grid w-full max-w-89 gap-5">
         <CountdownTimer endsAt={offer.endsAt} />
         <BoxPrice price={offer.price} oldPrice={offer.oldPrice} />
-        <Button
-          asChild
-          variant="storefront"
-          shadow="soft"
-          size="lg"
-          className="w-fit max-sm:justify-self-center"
-        >
-          <Link to={paths.featuredBox} state={{ from: paths.home }}>
-            <PackageOpen aria-hidden="true" />
-            {boxOfferText.discover}
-          </Link>
-        </Button>
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-4 md:gap-3">
+          <Button
+            asChild
+            variant="storefront"
+            shadow="soft"
+            size="lg"
+            className="w-fit max-sm:justify-self-center"
+          >
+            <Link
+              to={`${paths.featuredBox}?bundle=${encodeURIComponent(offer.id)}`}
+              state={{ from: paths.home }}
+            >
+              <PackageOpen aria-hidden="true" />
+              {boxOfferText.discover}
+            </Link>
+          </Button>
+
+          <Button
+            asChild
+            variant="outline"
+            size="lg"
+            className="w-fit max-sm:justify-self-center motion-safe:transition-[color,background-color,border-color,box-shadow,translate,scale] motion-safe:duration-200 motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-95"
+          >
+            <Link to={paths.bundles}>عرض كل الباقات</Link>
+          </Button>
+        </div>
       </div>
     </article>
   );

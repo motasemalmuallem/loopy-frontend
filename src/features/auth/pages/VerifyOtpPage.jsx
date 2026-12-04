@@ -1,7 +1,6 @@
-import { getAuthReturnTo } from "../utils/authReturnTo.js";
 import { paths } from "@/app/router/paths.js";
 import { ArrowLeft, Clock, Mail } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -12,13 +11,12 @@ import {
 } from "../hooks/useAuthMutations.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
 
-import { normalizeDigits } from "../utils/normalizeDigits.js";
-
-const OTP_LENGTH = 6;
+import { OtpFields } from "../components/OtpFields.jsx";
+import { getAuthReturnTo } from "../utils/authReturnTo.js";
 
 function formatCountdown(seconds) {
   return [Math.floor(seconds / 60), seconds % 60]
-    .map((part) => String(part).padStart(2, "0"))
+    .map((value) => String(value).padStart(2, "0"))
     .join(":");
 }
 
@@ -40,16 +38,11 @@ export default function VerifyOtpPage() {
     defaultValues: { code: "" },
   });
   const code = useWatch({ control, name: "code" });
-  const digits = Array.from(
-    { length: OTP_LENGTH },
-    (_, index) => code[index]?.trim() ?? "",
-  );
   const busy = isSubmitting || resend.isPending;
   const [secondsLeft, setSecondsLeft] = useState(
-    verification?.retryAfterSeconds ?? 59,
+    verification?.retryAfterSeconds ?? 0,
   );
   const [notice, setNotice] = useState("");
-  const inputs = useRef([]);
 
   useEffect(() => {
     if (!secondsLeft) return undefined;
@@ -60,34 +53,15 @@ export default function VerifyOtpPage() {
     return () => window.clearTimeout(timer);
   }, [secondsLeft]);
 
-  function setDigitsFrom(value, startAt = 0) {
-    const numeric = normalizeDigits(value)
-      .replace(/\D/g, "")
-      .slice(0, OTP_LENGTH - startAt);
-    const next = [...digits];
-    next.splice(startAt, numeric.length, ...numeric);
-    setValue("code", next.map((digit) => digit || " ").join(""));
-    const focusIndex = Math.min(startAt + numeric.length, OTP_LENGTH - 1);
-    inputs.current[focusIndex]?.focus();
-    setNotice("");
-  }
-
   async function submitCode({ code }) {
     setNotice("");
     try {
       const session = await verify.mutateAsync({
-        challengeId: verification.id,
+        challengeId: verification.challengeId,
         code,
       });
-      if (session?.accessToken) {
-        navigate(getAuthReturnTo(location.state?.from, session.user?.role), {
-          replace: true,
-        });
-        return;
-      }
-      navigate(paths.signIn + "?verified=1", {
+      navigate(getAuthReturnTo(location.state?.from, session.user?.role), {
         replace: true,
-        state: { from: location.state?.from },
       });
     } catch (error) {
       setNotice(getAuthError(error, "verify"));
@@ -97,30 +71,18 @@ export default function VerifyOtpPage() {
   async function resendCode() {
     setNotice("");
     try {
-      const challenge = await resend.mutateAsync({
-        challengeId: verification.id,
+      const next = await resend.mutateAsync({
+        challengeId: verification.challengeId,
       });
-      setVerification(challenge);
-      setSecondsLeft(challenge.retryAfterSeconds ?? 59);
+      setVerification(next);
       setValue("code", "");
+      setSecondsLeft(next.retryAfterSeconds);
     } catch (error) {
       setNotice(getAuthError(error, "verify"));
     }
   }
 
-  function handleKeyDown(event, index) {
-    if (event.key === "Backspace" && !digits[index] && index > 0) {
-      inputs.current[index - 1]?.focus();
-    }
-    if (event.key === "ArrowLeft" && index > 0) {
-      inputs.current[index - 1]?.focus();
-    }
-    if (event.key === "ArrowRight" && index < OTP_LENGTH - 1) {
-      inputs.current[index + 1]?.focus();
-    }
-  }
-
-  if (!verification?.id) {
+  if (!verification?.challengeId) {
     return (
       <AuthFrame
         title="تأكيد الحساب"
@@ -153,50 +115,14 @@ export default function VerifyOtpPage() {
         </p>
       )}
       <form className="auth-form" onSubmit={handleSubmit(submitCode)}>
-        <div
-          className="auth-otp-fields"
-          dir="ltr"
-          role="group"
-          aria-label="رمز التحقق"
-        >
-          {digits.map((digit, index) => (
-            <input
-              key={index}
-              ref={(element) => {
-                inputs.current[index] = element;
-              }}
-              aria-label={`الخانة ${index + 1} من ${OTP_LENGTH}`}
-              autoComplete={index === 0 ? "one-time-code" : "off"}
-              inputMode="numeric"
-              disabled={busy}
-              maxLength={OTP_LENGTH}
-              onChange={(event) => {
-                const entered = normalizeDigits(event.target.value).replace(
-                  /\D/g,
-                  "",
-                );
-                if (entered.length > 1) {
-                  setDigitsFrom(entered, index);
-                  return;
-                }
-                const next = [...digits];
-                next[index] = entered;
-                setValue("code", next.map((digit) => digit || " ").join(""));
-                if (entered && index < OTP_LENGTH - 1) {
-                  inputs.current[index + 1]?.focus();
-                }
-                setNotice("");
-              }}
-              onKeyDown={(event) => handleKeyDown(event, index)}
-              onPaste={(event) => {
-                event.preventDefault();
-                setDigitsFrom(event.clipboardData.getData("text"), index);
-              }}
-              type="text"
-              value={digit}
-            />
-          ))}
-        </div>
+        <OtpFields
+          code={code}
+          disabled={busy}
+          onChange={(value) => {
+            setValue("code", value);
+            setNotice("");
+          }}
+        />
         <div className="auth-otp-resend">
           <p className="auth-otp-countdown">
             <Clock aria-hidden="true" size={16} />

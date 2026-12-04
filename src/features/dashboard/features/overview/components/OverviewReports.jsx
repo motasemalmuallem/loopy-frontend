@@ -9,10 +9,13 @@ import {
   CardDescription,
 } from "../../../../../shared/components/ui/card";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import { ContentPanel } from "../../../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
-import { ToggleGroup, ToggleGroupItem } from "../../../../../shared/components/ui/toggle-group";
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from "../../../../../shared/components/ui/toggle-group";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { RecentOrders } from "./RecentOrders";
 import {
@@ -37,9 +40,9 @@ export function OverviewReports() {
 
   if (!query.data) {
     return (
-      <ContentPanel>
+      <DashboardPanel>
         <QueryState query={query} />
-      </ContentPanel>
+      </DashboardPanel>
     );
   }
 
@@ -71,7 +74,7 @@ export function OverviewReports() {
   ).sort(([, first], [, second]) => second - first);
 
   return (
-    <ContentPanel animated>
+    <DashboardPanel animated>
       <SummaryMetrics
         label="ملخّص العمليات"
         items={metrics.map(([label, value, icon]) => ({
@@ -87,10 +90,13 @@ export function OverviewReports() {
       >
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="overview-charts-title" className="text-heading-sm">
+            <h2
+              id="overview-charts-title"
+              className="text-heading-md text-primary"
+            >
               نشاط المتجر والخدمات
             </h2>
-            <p className="text-caption text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               البيانات حتى <time dateTime={asOf}>{date(asOf)}</time>
             </p>
           </div>
@@ -141,9 +147,9 @@ export function OverviewReports() {
               aria-labelledby="overview-follow-up-title"
               className="divide-y border-y"
             >
-              {tasks.map(({ id, fields, link }) => (
+              {tasks.map(({ id, reference, fields, link }) => (
                 <li
-                  key={link}
+                  key={`${id}:${link}`}
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
                 >
                   <div className="min-w-0 space-y-1">
@@ -154,7 +160,7 @@ export function OverviewReports() {
                       <Badge variant="outline">{fields["الحالة"]}</Badge>
                     </div>
                     <p className="text-caption text-muted-foreground">
-                      مرجع السجل <bdi dir="ltr">{id}</bdi>
+                      مرجع السجل <bdi dir="ltr">{reference ?? id}</bdi>
                     </p>
                   </div>
                 </li>
@@ -166,6 +172,6 @@ export function OverviewReports() {
         </CardContent>
       </Card>
       <RecentOrders orders={recent} />
-    </ContentPanel>
+    </DashboardPanel>
   );
 }

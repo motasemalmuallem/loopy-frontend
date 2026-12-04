@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
@@ -31,6 +32,9 @@ const VerifyOtpPage = lazy(
 const TermsPage = lazy(() => import("@/features/auth/pages/TermsPage.jsx"));
 const BoxOfferPage = lazy(
   () => import("@/features/home/sections/boxes/pages/BoxOfferPage.jsx"),
+);
+const BundlesPage = lazy(
+  () => import("@/features/home/sections/boxes/pages/BundlesPage.jsx"),
 );
 const ProductsPage = lazy(
   () => import("@/features/products/pages/ProductsPage.jsx"),
@@ -94,11 +98,12 @@ function LegacyDashboard() {
 
 export default function AppRoutes() {
   return (
-    <Suspense fallback={<p role="status">جارٍ التحميل…</p>}>
+    <Suspense fallback={<LoadingIndicator label="جارٍ التحميل…" />}>
       <Routes>
         <Route element={<StorefrontTransition />}>
           <Route path={paths.home} element={<HomePage />} />
           <Route path={paths.featuredBox} element={<BoxOfferPage />} />
+          <Route path={paths.bundles} element={<BundlesPage />} />
           <Route path={paths.products} element={<ProductsPage />} />
           <Route
             path={`${paths.products}/:productId`}

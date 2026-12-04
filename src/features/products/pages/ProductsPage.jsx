@@ -1,3 +1,4 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownUp, LayoutGrid, List } from "lucide-react";
 import { Navbar } from "@/layouts/navbar/Navbar";
@@ -11,13 +12,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { CatalogHero } from "../components/CatalogHero";
+import { CatalogHero } from "@/shared/components/CatalogHero";
 import { CatalogCard } from "../components/CatalogCard";
 import { CatalogFilters } from "../components/CatalogFilters";
-import { useCatalog } from "../hooks/useCatalog";
-import { filterCatalog, initialFilters } from "../utils/filterCatalog";
+import { useCatalogPage } from "../hooks/useCatalog";
+import { initialFilters, invalidCatalogRanges } from "../utils/filterCatalog";
 
-const pageSize = 8;
 const views = [
   ["grid", "عرض الشبكة", LayoutGrid],
   ["list", "عرض القائمة", List],
@@ -25,25 +25,33 @@ const views = [
 
 export default function ProductsPage() {
   const [filters, setFilters] = useState(initialFilters);
+  const [search, setSearch] = useState("");
   const [view, setView] = useState("grid");
   const [page, setPage] = useState(1);
   const results = useRef(null);
-  const { data = [], isPending, isError, refetch } = useCatalog();
-  const invalidPrice =
-    filters.minPrice !== "" &&
-    filters.maxPrice !== "" &&
-    Number(filters.minPrice) > Number(filters.maxPrice);
-  const products = invalidPrice ? [] : filterCatalog(data, filters);
-  const pageCount = Math.ceil(products.length / pageSize);
-  const currentPage = Math.min(page, Math.max(1, pageCount));
-  const visibleProducts = products.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
+  const invalidRanges = invalidCatalogRanges(filters);
+  const invalidFilters = Object.values(invalidRanges).some(Boolean);
+  const { data, isPending, isError, refetch } = useCatalogPage(
+    filters,
+    page,
+    !invalidFilters,
   );
+  const products = data?.data ?? [];
+  const pageCount = data?.meta.totalPages ?? 0;
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  const searchTerm = search.trim();
+  useEffect(() => {
+    if (searchTerm === filters.search) return;
+    const timeout = window.setTimeout(() => {
+      setFilters((current) => ({ ...current, search: searchTerm }));
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timeout);
+  }, [searchTerm, filters.search]);
 
   function updateFilters(next) {
     setFilters(next);
@@ -62,7 +70,13 @@ export default function ProductsPage() {
           <CatalogFilters
             filters={filters}
             onChange={updateFilters}
-            invalidPrice={invalidPrice}
+            search={search}
+            onSearchChange={setSearch}
+            onReset={() => {
+              setSearch("");
+              updateFilters({ ...initialFilters, sort: filters.sort });
+            }}
+            invalidRanges={invalidRanges}
           />
           <section
             aria-label="نتائج المنتجات"
@@ -71,11 +85,11 @@ export default function ProductsPage() {
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p role="status" className="text-sm text-muted-foreground">
-                {!isPending && !isError && !invalidPrice && (
+                {!isPending && !isError && !invalidFilters && (
                   <>
                     عرض{" "}
                     <bdi className="font-bold text-primary">
-                      {products.length}
+                      {data?.meta.total}
                     </bdi>{" "}
                     منتج
                   </>
@@ -135,10 +149,11 @@ export default function ProductsPage() {
                 </div>
               </div>
             </div>
-            {isPending ? (
-              <p role="status" className="rounded-2xl bg-loopie-soft-blue p-5">
-                جارٍ تحميل المنتجات…
-              </p>
+            {invalidFilters ? null : isPending ? (
+              <LoadingIndicator
+                label="جارٍ تحميل المنتجات…"
+                className="rounded-2xl bg-loopie-soft-blue p-5"
+              />
             ) : isError ? (
               <div role="alert" className="rounded-2xl bg-loopie-soft-blue p-5">
                 <p>تعذّر تحميل المنتجات.</p>
@@ -150,46 +165,43 @@ export default function ProductsPage() {
                   إعادة المحاولة
                 </button>
               </div>
-            ) : (
-              !invalidPrice &&
-              (visibleProducts.length ? (
-                <>
-                  <div
-                    className={
-                      view === "grid"
-                        ? "grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3"
-                        : "grid gap-3"
-                    }
-                  >
-                    {visibleProducts.map((product, index) => (
-                      <CatalogCard
-                        key={product.id}
-                        product={product}
-                        marketplaceView={view}
-                        offer={filters.offer}
-                        revealIndex={index}
-                      />
-                    ))}
-                  </div>
-                  {pageCount > 1 && (
-                    <Pagination
-                      numbered
-                      page={currentPage}
-                      pageCount={pageCount}
-                      onPageChange={(next) => {
-                        setPage(next);
-                        results.current?.scrollIntoView({ block: "start" });
-                      }}
+            ) : products.length ? (
+              <>
+                <div
+                  className={
+                    view === "grid"
+                      ? "grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+                      : "grid gap-3"
+                  }
+                >
+                  {products.map((product, index) => (
+                    <CatalogCard
+                      key={product.id}
+                      product={product}
+                      marketplaceView={view}
+                      offer={filters.offer}
+                      revealIndex={index}
                     />
-                  )}
-                </>
-              ) : (
-                <p className="rounded-2xl border border-dashed border-border/50 bg-loopie-soft-blue p-6 text-center text-muted-foreground">
-                  {data.length
-                    ? "ما في قطع بتطابق الفلاتر الحالية."
-                    : "ما في منتجات متاحة حالياً."}
-                </p>
-              ))
+                  ))}
+                </div>
+                {pageCount > 1 && (
+                  <Pagination
+                    numbered
+                    page={page}
+                    pageCount={pageCount}
+                    onPageChange={(next) => {
+                      setPage(next);
+                      results.current?.scrollIntoView({ block: "start" });
+                    }}
+                  />
+                )}
+              </>
+            ) : (
+              <p className="rounded-2xl border border-dashed border-border/50 bg-loopie-soft-blue p-6 text-center text-muted-foreground">
+                {Object.values(filters).some(Boolean)
+                  ? "ما في قطع بتطابق الفلاتر الحالية."
+                  : "ما في منتجات متاحة حالياً."}
+              </p>
             )}
           </section>
         </SectionContainer>

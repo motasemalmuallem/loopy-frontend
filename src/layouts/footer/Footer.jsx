@@ -1,7 +1,17 @@
 import { Button } from "@/shared/components/ui/button";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { paths } from "@/app/router/paths.js";
-import { Camera, Mail, Sparkles } from "lucide-react";
+import {
+  Camera,
+  Globe,
+  Mail,
+  MessageCircle,
+  Music2,
+  Send,
+  Sparkles,
+} from "lucide-react";
+import { IconBrandFacebook } from "@tabler/icons-react";
+import { useContactLinks } from "@/features/contact/hooks/useContactLinks.js";
 import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg?raw";
 import wordmark from "@/assets/icons/wordmark.svg";
@@ -14,8 +24,19 @@ const socialIcons =
 const footerLink =
   "rounded-sm underline decoration-transparent underline-offset-4 hover:text-primary hover:decoration-current focus-visible:text-primary focus-visible:decoration-current motion-safe:transition-colors";
 
+const platforms = {
+  WHATSAPP: ["واتساب", MessageCircle],
+  INSTAGRAM: ["إنستغرام", Camera],
+  FACEBOOK: ["فيسبوك", IconBrandFacebook],
+  TIKTOK: ["تيك توك", Music2],
+  TELEGRAM: ["تيليغرام", Send],
+  WEBSITE: ["الموقع الإلكتروني", Globe],
+  EMAIL: ["البريد الإلكتروني", Mail],
+};
+
 export function Footer({ storyButtonShadow } = {}) {
   const canUseStorefront = useCanUseStorefront();
+  const { data: contactLinks = [] } = useContactLinks();
   return (
     <footer
       dir="rtl"
@@ -75,6 +96,11 @@ export function Footer({ storyButtonShadow } = {}) {
                 </Link>
               </li>
               <li>
+                <Link to={paths.bundles} className={footerLink}>
+                  كل الباقات
+                </Link>
+              </li>
+              <li>
                 <Link to={paths.story} className={footerLink}>
                   قصّتنا
                 </Link>
@@ -82,10 +108,7 @@ export function Footer({ storyButtonShadow } = {}) {
               {canUseStorefront && (
                 <>
                   <li>
-                    <Link
-                      to={paths.requestPiece}
-                      className={footerLink}
-                    >
+                    <Link to={paths.requestPiece} className={footerLink}>
                       اطلب قطعة
                     </Link>
                   </li>
@@ -138,34 +161,29 @@ export function Footer({ storyButtonShadow } = {}) {
             >
               ابعتلنا رسالة
             </Link>
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                disabled
-                aria-label="إنستغرام"
-                className={socialIcons}
+            {contactLinks.length > 0 && (
+              <nav
+                aria-label="روابط التواصل"
+                className="mt-5 flex flex-wrap gap-2"
               >
-                <Camera className="size-5" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                disabled
-                aria-label="فيسبوك"
-                className={socialIcons}
-              >
-                <span aria-hidden="true" className="font-bold">
-                  f
-                </span>
-              </button>
-              <button
-                type="button"
-                disabled
-                aria-label="البريد الإلكتروني"
-                className={socialIcons}
-              >
-                <Mail className="size-5" aria-hidden="true" />
-              </button>
-            </div>
+                {contactLinks.map(({ id, platform, url }) => {
+                  const [label, Icon] = platforms[platform];
+                  const isEmail = url.toLowerCase().startsWith("mailto:");
+                  return (
+                    <a
+                      key={id}
+                      href={url}
+                      aria-label={label}
+                      className={socialIcons}
+                      target={isEmail ? undefined : "_blank"}
+                      rel={isEmail ? undefined : "noopener noreferrer"}
+                    >
+                      <Icon className="size-5" aria-hidden="true" />
+                    </a>
+                  );
+                })}
+              </nav>
+            )}
           </div>
         </div>
 

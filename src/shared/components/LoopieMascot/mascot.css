@@ -9,8 +9,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 245px;
-  height: 262px;
+  width: var(--loopie-mascot-width, 245px);
+  aspect-ratio: 245 / 262;
   user-select: none;
   -webkit-user-select: none;
 }

@@ -1,3 +1,6 @@
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { cn } from "@/lib/cn.js";
+import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { useState } from "react";
 import { Bell, Boxes, ClipboardList, Eye, Search } from "lucide-react";
@@ -7,7 +10,7 @@ import { toast } from "sonner";
 import { Button } from "../../../shared/components/ui/button";
 import { Badge } from "../../../shared/components/ui/badge";
 import { Card, CardContent } from "../../../shared/components/ui/card";
-import { ContentPanel } from "../../../shared/components/ui/content-panel";
+import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   RecordListPanel,
   RecordListToolbar,
@@ -27,7 +30,6 @@ import {
   TableBody,
   TableCell,
 } from "../../../shared/components/ui/table";
-import { Skeleton } from "../../../shared/components/ui/skeleton";
 import { EmptyState } from "../../../shared/components/ui/empty-state";
 import {
   Tabs,
@@ -46,7 +48,6 @@ import {
 import { ConfirmationDialog } from "../../../shared/components/ui/confirmation-dialog";
 import { RowActionButton } from "../ui/row-action-button";
 import { UserActions } from "../features/users/components/UserActions";
-import { UserDetails } from "../features/users/components/UserDetails";
 import { UsersSummary } from "../features/users/components/UsersSummary";
 import { useUsers } from "../features/users/hooks/useUsers.js";
 import { Filter } from "../ui/select-filter";
@@ -72,12 +73,7 @@ export function QueryState({ query }) {
         action={<Button onClick={() => query.refetch()}>إعادة المحاولة</Button>}
       />
     );
-  return (
-    <div role="status" className="space-y-2">
-      جارٍ التحميل…
-      <Skeleton className="h-20" />
-    </div>
-  );
+  return <LoadingIndicator label="جارٍ التحميل…" />;
 }
 function RecordDetail({ row, tab, compact }) {
   const [value, setValue] = useState(""),
@@ -201,6 +197,16 @@ const statusStyles = {
   "بحاجة لإصلاح": "destructive",
   مرفوض: "destructive",
 };
+const userColumnClasses = {
+  ID: "hidden w-[15%] xl:table-cell",
+  "البريد الإلكتروني": "w-[44%] lg:w-[24%]",
+  "تاريخ الإنشاء": "hidden w-24 lg:table-cell",
+  الهاتف: "hidden w-24 xl:table-cell",
+  المدينة: "hidden w-20 xl:table-cell",
+  الدور: "hidden w-24 sm:table-cell",
+  البائع: "hidden w-14 lg:table-cell",
+  الإجراءات: "w-20",
+};
 export function RecordTable({
   rows,
   tab,
@@ -212,39 +218,52 @@ export function RecordTable({
   const columns = Object.keys(rows[0].fields);
   const ListTable = compact ? RecordListTable : Table;
   return (
-    <ListTable scrollLabel={`تمرير جدول ${label}`} aria-label={label}>
+    <ListTable
+      {...(userActions
+        ? { fit: true }
+        : { scrollLabel: `تمرير جدول ${label}` })}
+      aria-label={label}
+    >
       <TableHeader>
         <TableRow>
-          {["المرجع", ...columns, compact ? "الإجراءات" : "التفاصيل"].map(
-            (c) => (
-              <TableHead
-                key={c}
-                className={compact ? "text-center" : "text-start"}
-              >
-                {c}
-              </TableHead>
-            ),
-          )}
+          {[
+            userActions ? "ID" : "المرجع",
+            ...columns,
+            compact ? "الإجراءات" : "التفاصيل",
+          ].map((c) => (
+            <TableHead
+              key={c}
+              className={cn(
+                compact ? "text-center" : "text-start",
+                userActions && userColumnClasses[c],
+              )}
+            >
+              {c}
+            </TableHead>
+          ))}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((row) => (
+        {rows.map((row, index) => (
           <TableRow key={row.id}>
-            <TableCell>
+            <TableCell
+              className={userActions ? userColumnClasses.ID : undefined}
+            >
               <bdi
                 className={
                   compact ? "text-caption text-muted-foreground" : undefined
                 }
               >
-                {row.id}
+                {userActions ? index + 1 : row.id}
               </bdi>
             </TableCell>
             {columns.map((c, i) => (
               <TableCell
                 key={c}
-                className={
-                  userActions && c === "الاسم" ? "font-semibold" : undefined
-                }
+                className={cn(
+                  userActions && userColumnClasses[c],
+                  userActions && c === "الاسم" && "font-semibold",
+                )}
               >
                 {row.image && i === 0 && (
                   <img
@@ -275,7 +294,11 @@ export function RecordTable({
                 )}
               </TableCell>
             ))}
-            <TableCell>
+            <TableCell
+              className={
+                userActions ? userColumnClasses["الإجراءات"] : undefined
+              }
+            >
               <div
                 className={
                   compact
@@ -288,11 +311,10 @@ export function RecordTable({
                     <Link to={row.link}>فتح</Link>
                   </Button>
                 ) : userActions ? (
-                  <UserDetails row={row} />
+                  <UserActions row={row} />
                 ) : (
                   <RecordDetail row={row} tab={tab} compact={compact} />
                 )}
-                {userActions && <UserActions row={row} />}
               </div>
             </TableCell>
           </TableRow>
@@ -465,12 +487,16 @@ export function Records({ section }) {
   );
   if (isUsers) {
     return (
-      <ContentPanel animated>
+      <DashboardPanel animated>
         {query.data?.userSummary && (
           <UsersSummary summary={query.data.userSummary} />
         )}
+        <DashboardSectionHeading
+          title="قائمة المستخدمين"
+          description="ابحث عن حساب أو راجع نشاطه في السوق."
+        />
         {results}
-      </ContentPanel>
+      </DashboardPanel>
     );
   }
   if (!services && section !== "notifications") return results;
@@ -569,5 +595,5 @@ export function Records({ section }) {
       </TabsContent>
     </Tabs>
   );
-  return services ? <ContentPanel animated>{tabs}</ContentPanel> : tabs;
+  return services ? <DashboardPanel animated>{tabs}</DashboardPanel> : tabs;
 }
