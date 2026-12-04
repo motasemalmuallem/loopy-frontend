@@ -13,6 +13,7 @@ import {
   pickupPoints,
 } from "../mocks/submissions.mock.js";
 import { isMockMode } from "@/lib/api/apiConfig.js";
+import apiClient from "@/lib/api/apiClient.js";
 import { saleRequestInput, saleRequestView } from "../schemas/saleRequest.js";
 import { listPickupLocations } from "@/features/dashboard/features/subscriptions/api/subscriptions.api.js";
 
@@ -92,6 +93,14 @@ export const getSubmission = (id, signal) =>
   storefrontRequest(`${path}/${resourceId(id)}`, { signal }, () =>
     owned(mockAccount().submissions, id),
   );
+
+export async function getSubmissionImage(id, imageId, signal) {
+  const { data } = await apiClient.get(
+    `${path}/${resourceId(id)}/images/${resourceId(imageId)}`,
+    { responseType: "blob", signal },
+  );
+  return data;
+}
 
 export const acceptPrice = (id, data) =>
   storefrontRequest(

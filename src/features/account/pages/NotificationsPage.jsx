@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router";
+import { paths } from "@/app/router/paths.js";
 import {
   Bell,
   CalendarDays,
@@ -110,6 +112,18 @@ function NotificationCard({ notification, markRead, disabled }) {
           <p className="text-caption text-muted-foreground">
             رقم المرجع: <bdi dir="ltr">{notification.referenceId}</bdi>
           </p>
+          {notification.kind === "sale_request" && notification.referenceId && (
+            <Button asChild size="sm" variant="outline">
+              <Link
+                to={`${paths.profile}?${new URLSearchParams({
+                  tab: "sale-requests",
+                  request: notification.referenceId,
+                })}`}
+              >
+                عرض طلب البيع
+              </Link>
+            </Button>
+          )}
           <time
             className="block text-caption text-muted-foreground"
             dateTime={notification.createdAt}
