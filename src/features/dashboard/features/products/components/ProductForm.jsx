@@ -1,6 +1,7 @@
 import {
   createAdminProductSchema,
   productSchema,
+  adminSaleEditSchema,
   saleRequestProductSchema,
 } from "../schemas/product.schema.js";
 import { useEffect, useId, useRef, useState } from "react";
@@ -91,6 +92,9 @@ export default function ProductForm({
   standalone = false,
 }) {
   const needsSize = !product && !storefront && !requireApproval && !isMockMode;
+  const editingLiveSale = Boolean(
+    product && requireApproval && !storefront && !isMockMode,
+  );
   const sizes = useQuery({
     queryKey: subscriptionQueryKeys.sizes,
     queryFn: ({ signal }) => listSizes({ signal }),
@@ -107,7 +111,9 @@ export default function ProductForm({
       requireApproval
         ? storefront
           ? saleRequestInput
-          : saleRequestProductSchema
+          : editingLiveSale
+            ? adminSaleEditSchema
+            : saleRequestProductSchema
         : needsSize
           ? createAdminProductSchema
           : productSchema,
@@ -115,6 +121,7 @@ export default function ProductForm({
     defaultValues: product
       ? {
           ...product,
+          ...(editingLiveSale && { description: product.description ?? "" }),
           publicationStatus:
             !requireApproval && product.status === "published"
               ? "published"
@@ -177,7 +184,8 @@ export default function ProductForm({
   }
   const submit = handleSubmit(async (values) => {
     if (submitUnavailable || (needsSize && !sizes.data?.length)) return;
-    if (!retained.length && !uploads.length) return setImageError(true);
+    if (!retained.length && !uploads.length && !editingLiveSale)
+      return setImageError(true);
     await onSave({
       id: product?.id,
       values:

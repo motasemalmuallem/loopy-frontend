@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { CreditCard } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { Input } from "@/shared/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -27,18 +28,28 @@ export function UnifiedCheckout({
 }) {
   const [open, setOpen] = useState(false);
   const [locationId, setLocationId] = useState("");
+  const [method, setMethod] = useState("pickup");
+  const [address, setAddress] = useState("");
   const attempt = useRef(null);
   const inFlight = useRef(false);
   const missingChildren = cart.items.filter(
     ({ kind, selection }) =>
       (kind === "rental" || kind === "subscription") && !selection?.childId,
   );
+  const canDeliver =
+    cart.items.length > 0 &&
+    cart.items.every(({ kind }) => kind === "sale" || kind === "bundle");
+  const isDelivery = canDeliver && method === "delivery";
   const { pickup, children, assign, checkout } = useCheckout(
     open,
     missingChildren.length > 0,
+    !isDelivery,
   );
   const locations = pickup.data ?? [];
   const selectedLocation = locations.find(({ id }) => id === locationId);
+  const destination = isDelivery
+    ? address.trim() && { deliveryAddress: address.trim() }
+    : selectedLocation && { pickupLocationId: selectedLocation.id };
   const busy = assign.isPending || checkout.isPending;
   const insufficient = hasInsufficientPoints(balance, cart.total);
   const shortageError =
@@ -49,7 +60,7 @@ export function UnifiedCheckout({
   async function submit(event) {
     event.preventDefault();
     if (
-      !selectedLocation ||
+      !destination ||
       blocked ||
       disabled ||
       insufficient ||
@@ -58,7 +69,7 @@ export function UnifiedCheckout({
     )
       return;
     const data = {
-      pickupLocationId: selectedLocation.id,
+      ...destination,
       useCart: true,
       expectedTotalPoints: cart.total,
     };
@@ -109,11 +120,11 @@ export function UnifiedCheckout({
           مراجعة وإتمام الطلب
         </Button>
       </DialogTrigger>
-      <DialogContent dir="rtl">
+      <DialogContent dir="rtl" className="max-h-dvh overflow-y-auto">
         <DialogHeader>
           <DialogTitle>مراجعة الطلب</DialogTitle>
           <DialogDescription>
-            اختَر نقطة الاستلام وراجع مجموع النقاط قبل التأكيد.
+            اختَر طريقة الحصول على الطلب وراجع مجموع النقاط قبل التأكيد.
           </DialogDescription>
         </DialogHeader>
         <form className="grid gap-3" onSubmit={submit}>
@@ -123,7 +134,33 @@ export function UnifiedCheckout({
               <bdi>{cart.total}</bdi> نقطة
             </strong>
           </p>
-          {pickup.isPending ? (
+          {canDeliver && (
+            <label className="grid min-w-0 gap-1 text-label">
+              طريقة الحصول على الطلب
+              <select
+                className={fieldClass}
+                value={method}
+                disabled={busy}
+                onChange={(event) => setMethod(event.target.value)}
+              >
+                <option value="pickup">استلام من نقطة لوبي</option>
+                <option value="delivery">توصيل إلى عنواني</option>
+              </select>
+            </label>
+          )}
+          {isDelivery ? (
+            <label className="grid min-w-0 gap-1 text-label">
+              عنوان التوصيل
+              <Input
+                value={address}
+                maxLength={500}
+                disabled={busy}
+                required
+                autoComplete="street-address"
+                onChange={(event) => setAddress(event.target.value)}
+              />
+            </label>
+          ) : pickup.isPending ? (
             <LoadingIndicator label="جارٍ تحميل نقاط الاستلام…" />
           ) : pickup.isError ? (
             <div role="alert" className="grid justify-items-start gap-2">
@@ -246,7 +283,7 @@ export function UnifiedCheckout({
               type="submit"
               loading={checkout.isPending}
               disabled={
-                !selectedLocation ||
+                !destination ||
                 blocked ||
                 insufficient ||
                 disabled ||

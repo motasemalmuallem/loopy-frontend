@@ -16,7 +16,7 @@ export function useNotifications(enabled = true) {
     queryKey: ["admin", "notifications", accountId],
     queryFn: ({ signal }) => listNotifications(accountId, signal),
     enabled: enabled && Boolean(accountId),
-    staleTime: 0,
+    staleTime: 30_000,
   });
 }
 

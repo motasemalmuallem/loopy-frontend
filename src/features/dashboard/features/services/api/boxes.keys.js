@@ -9,5 +9,6 @@ export const boxKeys = {
     accountId,
     filters,
   ],
+  detail: (id) => ["admin", "services", "boxes", "detail", id],
   options: [...rentalQueryKey, "box-options"],
 };

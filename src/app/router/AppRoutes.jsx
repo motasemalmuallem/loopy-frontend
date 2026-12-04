@@ -3,7 +3,6 @@ import { paths } from "@/app/router/paths.js";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
-import HomePage from "@/features/home/pages/HomePage.jsx";
 import {
   dashboardPath,
   dashboardSections,
@@ -13,6 +12,7 @@ import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import StorefrontTransition from "./StorefrontTransition.jsx";
 
+const HomePage = lazy(() => import("@/features/home/pages/HomePage.jsx"));
 const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage.jsx"));
 const AccountAdminPage = lazy(
   () => import("@/features/dashboard/pages/AccountAdminPage.jsx"),

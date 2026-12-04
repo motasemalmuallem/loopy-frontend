@@ -7,9 +7,15 @@ export const queryClient = new QueryClient({
       refetchOnWindowFocus: true,
       retry: (failureCount, error) => {
         const status = error?.status ?? error?.response?.status;
-        if (error?.code === "ERR_CANCELED" || (status >= 400 && status < 500))
+        const transportCode = error?.cause?.code ?? error?.code;
+        if (
+          ["ERR_CANCELED", "ECONNABORTED", "ETIMEDOUT"].includes(
+            transportCode,
+          ) ||
+          (status >= 400 && status < 500)
+        )
           return false;
-        return failureCount < 2;
+        return failureCount < 1;
       },
     },
   },

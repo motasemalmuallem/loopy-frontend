@@ -54,11 +54,12 @@ export function useOrderPickupLocations() {
   });
 }
 
-export function usePurchaseOrders(filters) {
+export function usePurchaseOrders(filters, enabled = true) {
   const accountId = useOrderAccount();
   return useQuery({
     queryKey: keys.list(accountId, filters),
     queryFn: ({ signal }) => listOrders(filters, signal),
+    enabled,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[4] === accountId
         ? keepPreviousData(previous)
@@ -109,8 +110,8 @@ export function useSavePurchaseOrder(options) {
     mutationFn: ({ id, input, creationKey }) =>
       id ? updateOrder(id, input) : createOrder(input, creationKey),
     ...options,
-    onSuccess: async (order) => {
-      await refresh(order.id);
+    onSuccess: (order) => {
+      void refresh(order.id);
       options?.onSuccess?.();
     },
   });
@@ -121,8 +122,8 @@ export function useDeletePurchaseOrder(options) {
   return useMutation({
     mutationFn: deleteOrder,
     ...options,
-    onSuccess: async (_, id) => {
-      await refresh(id);
+    onSuccess: (_, id) => {
+      void refresh(id);
       options?.onSuccess?.();
     },
   });

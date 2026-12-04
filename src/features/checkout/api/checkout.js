@@ -17,13 +17,22 @@ const checkoutSchema = z.object({
   ),
 });
 
-const requestSchema = z.object({
-  pickupLocationId: z.uuid(),
-  useCart: z.literal(true),
-  expectedTotalPoints: z
-    .string()
-    .regex(/^(?:0|[1-9]\d{0,59})(?:\.\d{1,100})?$/),
-});
+const requestSchema = z
+  .object({
+    pickupLocationId: z.uuid().optional(),
+    deliveryAddress: z.string().trim().min(1).max(500).optional(),
+    useCart: z.literal(true),
+    expectedTotalPoints: z
+      .string()
+      .regex(/^(?:0|[1-9]\d{0,59})(?:\.\d{1,100})?$/),
+  })
+  .refine(
+    ({ pickupLocationId, deliveryAddress }) =>
+      Boolean(pickupLocationId) !== Boolean(deliveryAddress),
+    {
+      message: "اختَر نقطة استلام أو أدخل عنوان توصيل.",
+    },
+  );
 
 export async function confirmCheckout({ data, key }) {
   return checkoutSchema.parse(

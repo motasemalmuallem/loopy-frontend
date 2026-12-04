@@ -1,4 +1,9 @@
 import { Boxes, Eye, Package, Percent } from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Button } from "@/shared/components/ui/button";
+import { getBox } from "../api/boxes.js";
+import { boxKeys } from "../api/boxes.keys.js";
 import { date, number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
@@ -119,14 +124,21 @@ export function BoxRecords({ query }) {
   );
 }
 
-function BoxDetails({ box }) {
+function BoxDetails({ box: summary }) {
+  const [open, setOpen] = useState(false);
+  const detail = useQuery({
+    queryKey: boxKeys.detail(summary.id),
+    queryFn: ({ signal }) => getBox(summary.id, signal),
+    enabled: open,
+  });
+  const box = detail.data;
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <RowActionButton
           label="عرض"
           icon={Eye}
-          aria-label={`عرض تفاصيل ${box.name}`}
+          aria-label={`عرض تفاصيل ${summary.name}`}
         />
       </DialogTrigger>
       <DialogContent
@@ -134,35 +146,52 @@ function BoxDetails({ box }) {
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
         <DialogHeader>
-          <DialogTitle>{box.name}</DialogTitle>
+          <DialogTitle>{box?.name ?? summary.name}</DialogTitle>
           <DialogDescription>
             تفاصيل السعر والقطع ضمن الصندوق.
           </DialogDescription>
         </DialogHeader>
-        {box.image && (
-          <img
-            src={box.image}
-            alt=""
-            className="aspect-video w-full rounded-surface object-cover"
-          />
+        {detail.isPending && <p role="status">جارٍ تحميل التفاصيل…</p>}
+        {detail.isError && (
+          <div role="alert" className="space-y-2">
+            <p>تعذّر تحميل تفاصيل الصندوق.</p>
+            <Button variant="outline" onClick={() => detail.refetch()}>
+              إعادة المحاولة
+            </Button>
+          </div>
         )}
-        <p>
-          <s className="text-muted-foreground">{number(box.price)} ل.س</s>{" "}
-          <strong>{number(box.finalPrice)} ل.س</strong> · خصم{" "}
-          {number(box.discount)}٪
-        </p>
-        {box.products?.length ? (
-          <ul className="list-inside list-disc text-label">
-            {box.products.map((product) => (
-              <li key={product.id}>{product.name}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-label">
-            عدد المنتجات: {number(box.productIds?.length ?? 0)}
-          </p>
-        )}
+        {box && <BoxDetailContent box={box} />}
       </DialogContent>
     </Dialog>
+  );
+}
+
+function BoxDetailContent({ box }) {
+  return (
+    <>
+      {box.image && (
+        <img
+          src={box.image}
+          alt=""
+          className="aspect-video w-full rounded-surface object-cover"
+        />
+      )}
+      <p>
+        <s className="text-muted-foreground">{number(box.price)} ل.س</s>{" "}
+        <strong>{number(box.finalPrice)} ل.س</strong> · خصم{" "}
+        {number(box.discount)}٪
+      </p>
+      {box.products?.length ? (
+        <ul className="list-inside list-disc text-label">
+          {box.products.map((product) => (
+            <li key={product.id}>{product.name}</li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-label">
+          عدد المنتجات: {number(box.productIds?.length ?? 0)}
+        </p>
+      )}
+    </>
   );
 }

@@ -35,6 +35,7 @@ import { RowActionButton } from "../../../ui/row-action-button";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { TableCell, TableRow } from "../../../../../shared/components/ui/table";
 import { ServiceRecordList } from "./ServiceRecordList";
+import { DeliveryAssignmentForm } from "../../delivery-worker/components/DeliveryAssignmentForm.jsx";
 
 const actions = {
   pending: [
@@ -215,7 +216,10 @@ function RentalAction({ rental }) {
           icon={isMockMode ? Pencil : Eye}
         />
       </DialogTrigger>
-      <DialogContent dir={getDashboardDirection()}>
+      <DialogContent
+        dir={getDashboardDirection()}
+        className="max-h-dvh overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>
             {isMockMode ? "تعديل حالة الإيجار" : "تفاصيل الإيجار"}
@@ -263,6 +267,30 @@ function RentalAction({ rental }) {
             </Button>
           </div>
         )}
+        {!isMockMode &&
+          details.data &&
+          [
+            "CONFIRMED",
+            "PROCESSING",
+            "READY_FOR_PICKUP",
+            "PENDING_DELIVERY",
+            "OUT_FOR_DELIVERY",
+          ].includes(record.status) && (
+            <DeliveryAssignmentForm
+              id={record.id}
+              kind="rental_delivery"
+              label="عامل توصيل الإيجار"
+            />
+          )}
+        {!isMockMode &&
+          details.data &&
+          ["PICKED_UP", "RETURN_IN_PROGRESS"].includes(record.status) && (
+            <DeliveryAssignmentForm
+              id={record.id}
+              kind="rental_return"
+              label="عامل استلام مرتجع الإيجار"
+            />
+          )}
         {rental.items && (
           <div className="grid gap-2 text-sm">
             {rental.items.map((item) => (
