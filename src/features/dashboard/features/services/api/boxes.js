@@ -14,6 +14,14 @@ export async function listBoxes(filters, signal) {
   return data;
 }
 
+export async function getBox(id, signal) {
+  const { data } = await apiClient.get(root + "/" + encodeURIComponent(id), {
+    ...config,
+    signal,
+  });
+  return data;
+}
+
 export async function listBoxOptions(signal) {
   const { data } = await apiClient.get(root + "/options", {
     ...config,

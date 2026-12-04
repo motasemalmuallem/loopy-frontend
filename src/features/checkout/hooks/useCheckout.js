@@ -18,13 +18,13 @@ const receiptKey = (userId, id) => [
   id,
 ];
 
-export function useCheckout(open, needsChild) {
+export function useCheckout(open, needsChild, needsPickup) {
   const userId = useAuthStore((state) => state.user?.id);
   const client = useQueryClient();
   const pickup = useQuery({
     queryKey: subscriptionQueryKeys.pickupLocations,
     queryFn: listPickupLocations,
-    enabled: open,
+    enabled: open && needsPickup,
     staleTime: 60_000,
   });
   const children = useQuery({

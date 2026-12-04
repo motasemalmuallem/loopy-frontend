@@ -28,3 +28,11 @@ export const createAdminProductSchema = withRanges(
 export const saleRequestProductSchema = withRanges(
   productFields.omit({ price: true, publicationStatus: true }),
 );
+export const adminSaleEditSchema = withRanges(
+  productFields.omit({ price: true, publicationStatus: true }).extend({
+    description: z.string().trim(),
+    stock: z.number().int().min(1),
+    minHeight: z.number().min(1),
+    maxHeight: z.number().min(1),
+  }),
+);

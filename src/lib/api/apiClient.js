@@ -40,6 +40,7 @@ apiClient.interceptors.response.use(
     if (
       error.response?.status !== 401 ||
       !request ||
+      request.signal?.aborted ||
       request._authRetry ||
       request.skipAuthRefresh
     ) {
@@ -57,6 +58,7 @@ apiClient.interceptors.response.use(
         currentToken && sentToken && sentToken !== `Bearer ${currentToken}`
           ? currentToken
           : (await refreshSession()).accessToken;
+      if (request.signal?.aborted) throw new axios.CanceledError();
       request.headers.set("Authorization", `Bearer ${token}`);
       return apiClient(request);
     } catch (refreshError) {

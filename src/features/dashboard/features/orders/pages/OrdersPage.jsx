@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import {
+  SalePreparationActions,
   SaleReviewDialog,
   SaleWorkflowDetails,
 } from "../components/SaleReviewDialog";
@@ -89,12 +90,17 @@ import {
   rejectSaleListing,
   saleStatusLabels as listingStatusLabels,
   deleteSaleListing,
+  countPendingSaleListings,
+  getSaleListing,
   listOrderProducts,
+  prepareSaleListing,
+  publishSaleListing,
   orderStatusLabels as mockOrderStatusLabels,
   updateSaleListing,
 } from "../api/orders-api.js";
 import { adminQueryKeys } from "@/features/dashboard/api/queryKeys.js";
 import { isMockMode } from "@/lib/api/apiConfig.js";
+import { DeliveryAssignmentForm } from "../../delivery-worker/components/DeliveryAssignmentForm.jsx";
 import { sumOrderPoints } from "../api/purchaseOrders.js";
 import { getTablePageSize } from "../../../constants/table-page-size.js";
 import {
@@ -141,12 +147,17 @@ const statusVariants = {
   completed: "success",
   cancelled: "destructive",
   picked_up: "success",
+  delivered: "success",
+  pending_delivery: "warning",
 };
 const orderStatusLabels = isMockMode
   ? mockOrderStatusLabels
   : {
       pending: "قيد الانتظار",
       confirmed: "مؤكّد",
+      pending_delivery: "بانتظار تعيين عامل توصيل",
+      out_for_delivery: "خرج للتوصيل",
+      delivered: "تم التوصيل",
       processing: "قيد التجهيز",
       ready_for_pickup: "جاهز للاستلام",
       picked_up: "تم الاستلام",
@@ -183,6 +194,8 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   const [customerId, setCustomerId] = useState("");
   const customers = useOrderCustomers(customerSearch);
   const [pickupLocationId, setPickupLocationId] = useState("");
+  const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [fulfillment, setFulfillment] = useState("pickup");
   const pickupLocations = useOrderPickupLocations();
   const [status, setStatus] = useState(isMockMode ? "pending" : "confirmed");
   const [items, setItems] = useState([emptyItem()]);
@@ -227,7 +240,12 @@ function OrderForm({ products, busy, onCancel, onSave }) {
     const result = schema.safeParse({
       ...(isMockMode
         ? { customer: { name: customerName, phone: customerPhone } }
-        : { userId: customerId, pickupLocationId }),
+        : {
+            userId: customerId,
+            ...(fulfillment === "delivery"
+              ? { deliveryAddress }
+              : { pickupLocationId }),
+          }),
       status,
       items,
       pointsSpent: total,
@@ -406,65 +424,112 @@ function OrderForm({ products, busy, onCancel, onSave }) {
           </label>
         ) : (
           <div className="grid gap-2 sm:col-span-2">
-            <label htmlFor="order-pickup-location" className="text-label">
-              نقطة الاستلام
+            <label htmlFor="order-fulfillment" className="text-label">
+              طريقة الحصول على الطلب
             </label>
             <Select
               dir={getDashboardDirection()}
-              value={pickupLocationId}
-              disabled={busy || !pickupLocations.data?.length}
+              value={fulfillment}
+              disabled={busy}
               onValueChange={(value) => {
-                setPickupLocationId(value);
+                setFulfillment(value);
                 clearError("pickupLocationId");
+                clearError("deliveryAddress");
               }}
             >
-              <SelectTrigger
-                id="order-pickup-location"
-                className="w-full"
-                aria-invalid={Boolean(errors.pickupLocationId)}
-                aria-describedby={
-                  errors.pickupLocationId ? "order-pickup-error" : undefined
-                }
-              >
-                <SelectValue
-                  placeholder={
-                    pickupLocations.isPending
-                      ? "جارٍ تحميل نقاط الاستلام…"
-                      : "اختر نقطة الاستلام"
-                  }
-                />
+              <SelectTrigger id="order-fulfillment" className="w-full">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {pickupLocations.data?.map(({ id, name, address }) => (
-                  <SelectItem key={id} value={id}>
-                    {[name, address].filter(Boolean).join(" · ")}
-                  </SelectItem>
-                ))}
+                <SelectItem value="pickup">استلام من نقطة لوبي</SelectItem>
+                <SelectItem value="delivery">توصيل إلى عنوان العميل</SelectItem>
               </SelectContent>
             </Select>
-            {pickupLocations.isError && (
-              <div
-                role="alert"
-                className="flex flex-wrap items-center gap-2 text-sm text-error"
-              >
-                تعذّر تحميل نقاط الاستلام.
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => pickupLocations.refetch()}
+            {fulfillment === "delivery" ? (
+              <label className="grid gap-1 text-label">
+                عنوان التوصيل
+                <Input
+                  value={deliveryAddress}
+                  maxLength={500}
+                  disabled={busy}
+                  aria-invalid={Boolean(errors.deliveryAddress)}
+                  aria-describedby={
+                    errors.deliveryAddress
+                      ? "order-delivery-address-error"
+                      : undefined
+                  }
+                  onChange={(event) => {
+                    setDeliveryAddress(event.target.value);
+                    clearError("deliveryAddress");
+                  }}
+                />
+                <FieldError id="order-delivery-address-error">
+                  {errors.deliveryAddress}
+                </FieldError>
+              </label>
+            ) : (
+              <>
+                <label htmlFor="order-pickup-location" className="text-label">
+                  نقطة الاستلام
+                </label>
+                <Select
+                  dir={getDashboardDirection()}
+                  value={pickupLocationId}
+                  disabled={busy || !pickupLocations.data?.length}
+                  onValueChange={(value) => {
+                    setPickupLocationId(value);
+                    clearError("pickupLocationId");
+                  }}
                 >
-                  إعادة المحاولة
-                </Button>
-              </div>
+                  <SelectTrigger
+                    id="order-pickup-location"
+                    className="w-full"
+                    aria-invalid={Boolean(errors.pickupLocationId)}
+                    aria-describedby={
+                      errors.pickupLocationId ? "order-pickup-error" : undefined
+                    }
+                  >
+                    <SelectValue
+                      placeholder={
+                        pickupLocations.isPending
+                          ? "جارٍ تحميل نقاط الاستلام…"
+                          : "اختر نقطة الاستلام"
+                      }
+                    />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {pickupLocations.data?.map(({ id, name, address }) => (
+                      <SelectItem key={id} value={id}>
+                        {[name, address].filter(Boolean).join(" · ")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {pickupLocations.isError && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center gap-2 text-sm text-error"
+                  >
+                    تعذّر تحميل نقاط الاستلام.
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => pickupLocations.refetch()}
+                    >
+                      إعادة المحاولة
+                    </Button>
+                  </div>
+                )}
+                {pickupLocations.data?.length === 0 && (
+                  <p role="status" className="text-sm text-muted-foreground">
+                    ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
+                  </p>
+                )}
+                <FieldError id="order-pickup-error">
+                  {errors.pickupLocationId}
+                </FieldError>
+              </>
             )}
-            {pickupLocations.data?.length === 0 && (
-              <p role="status" className="text-sm text-muted-foreground">
-                ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
-              </p>
-            )}
-            <FieldError id="order-pickup-error">
-              {errors.pickupLocationId}
-            </FieldError>
             <p className="text-sm text-muted-foreground">
               يتأكّد الطلب عند نجاح الدفع.
             </p>
@@ -597,7 +662,7 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   );
 }
 
-function OrderDetails({ order, products, query }) {
+function OrderDetails({ order, products, query, onAssignDelivery }) {
   return (
     <DialogContent
       dir={getDashboardDirection()}
@@ -612,6 +677,13 @@ function OrderDetails({ order, products, query }) {
       {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
       {query.isError && <p role="alert">{query.error.message}</p>}
       <OrderSummary order={order} products={products} />
+      {!isMockMode && order.status === "pending_delivery" && (
+        <DialogFooter>
+          <Button type="button" onClick={() => onAssignDelivery(order)}>
+            تعيين عامل توصيل
+          </Button>
+        </DialogFooter>
+      )}
     </DialogContent>
   );
 }
@@ -638,6 +710,14 @@ function OrderSummary({ order, products }) {
           <dt className="text-caption text-muted-foreground">الحالة</dt>
           <dd>{orderStatusLabels[order.status]}</dd>
         </div>
+        {order.pickupAddressSnapshot && (
+          <div className="min-w-0 sm:col-span-2">
+            <dt className="text-caption text-muted-foreground">
+              {order.pickupLocationId ? "نقطة الاستلام" : "عنوان التسليم"}
+            </dt>
+            <dd className="wrap-anywhere">{order.pickupAddressSnapshot}</dd>
+          </div>
+        )}
       </dl>
       <ul className="space-y-2 border-t pt-3">
         {order.items.map((item) => (
@@ -758,6 +838,7 @@ export function OrdersPage() {
   const [listingPageSize, setListingPageSize] = useState(5);
   const [dialog, setDialog] = useState(null);
   const [saleReview, setSaleReview] = useState(null);
+  const [deliveryOrder, setDeliveryOrder] = useState(null);
   const [listingDialog, setListingDialog] = useState(null);
   const [detailsOrder, setDetailsOrder] = useState(null);
   const [detailsListing, setDetailsListing] = useState(null);
@@ -767,15 +848,39 @@ export function OrdersPage() {
   const sales = useQuery({
     queryKey: ["admin", "orders", "sale-listings"],
     queryFn: listOrderProducts,
+    enabled: isMockMode || activeTab === "sale",
   });
-  const purchases = usePurchaseOrders({
-    q: search.trim() || undefined,
-    status: statusFilter === "all" ? undefined : statusFilter,
-    ...(isMockMode && { days: Number(period) }),
-    page,
-    size: pageSize,
+  const pendingSales = useQuery({
+    queryKey: ["admin", "orders", "sale-listings", "pending-count"],
+    queryFn: countPendingSaleListings,
+    enabled: !isMockMode,
   });
-  const options = usePurchasableProducts();
+  const saleDetailId = detailsListing?.id;
+  const saleDetail = useQuery({
+    queryKey: ["admin", "orders", "sale-listings", saleDetailId],
+    queryFn: ({ signal }) => getSaleListing(saleDetailId, signal),
+    enabled: !isMockMode && Boolean(saleDetailId),
+  });
+  const currentListing = saleDetail.data ?? detailsListing;
+  const purchases = usePurchaseOrders(
+    {
+      q: search.trim() || undefined,
+      status: statusFilter === "all" ? undefined : statusFilter,
+      ...(isMockMode && { days: Number(period) }),
+      page,
+      size: pageSize,
+    },
+    isMockMode || activeTab === "purchase",
+  );
+  const options = usePurchasableProducts(
+    isMockMode ||
+      Boolean(dialog && !dialog.order) ||
+      Boolean(detailsOrder) ||
+      (activeTab === "purchase" &&
+        Boolean(
+          purchases.data?.rows?.some((order) => order.items[0]?.productId),
+        )),
+  );
   const orderDetail = usePurchaseOrder(detailsOrder?.id);
   const query = activeTab === "sale" ? sales : purchases;
   const refresh = () =>
@@ -796,8 +901,8 @@ export function OrdersPage() {
   const saveMutation = useSavePurchaseOrder(mutationOptions);
   const saveListingMutation = useMutation({
     mutationFn: ({ id, input }) => updateSaleListing(id, input),
-    onSuccess: async (_listing, variables) => {
-      await refresh();
+    onSuccess: (_listing, variables) => {
+      void refresh();
       setListingDialog(null);
       toast.success(
         variables.id ? "تم تحديث العرض بنجاح." : "تمت إضافة العرض بنجاح.",
@@ -824,6 +929,8 @@ export function OrdersPage() {
         approve: approveSaleListing,
         reject: rejectSaleListing,
         assign: assignSaleWorker,
+        prepare: prepareSaleListing,
+        publish: publishSaleListing,
       })[action](id, input),
     onSuccess: async () => {
       await Promise.all([
@@ -831,6 +938,7 @@ export function OrdersPage() {
         client.invalidateQueries({ queryKey: ["admin", "products"] }),
         client.invalidateQueries({ queryKey: ["sale-requests"] }),
         client.invalidateQueries({ queryKey: ["delivery-tasks"] }),
+        client.invalidateQueries({ queryKey: ["admin", "delivery-tasks"] }),
         client.invalidateQueries({ queryKey: ["wallet"] }),
         client.invalidateQueries({ queryKey: ["product-rentals"] }),
       ]);
@@ -841,8 +949,8 @@ export function OrdersPage() {
   });
   const deleteListingMutation = useMutation({
     mutationFn: deleteSaleListing,
-    onSuccess: async () => {
-      await refresh();
+    onSuccess: () => {
+      void refresh();
       setDeletingListingId(null);
       setListingPage(1);
       toast.success("تم حذف العرض.");
@@ -878,6 +986,9 @@ export function OrdersPage() {
   );
   const pageOrders = purchases.data?.rows ?? [];
   const purchaseStats = purchases.data?.stats;
+  const pendingSaleCount = isMockMode
+    ? sales.data?.filter(({ status }) => status === "pending_review").length
+    : pendingSales.data;
   const productImages = new Map(
     (options.data ?? []).map(({ id, image, images }) => [
       id,
@@ -908,7 +1019,7 @@ export function OrdersPage() {
         }
       />
       <DashboardPanel animated dir={getDashboardDirection()}>
-        {sales.data && purchaseStats && (
+        {purchaseStats && (
           <SummaryMetrics
             label="ملخّص السوق"
             className="grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 [&_dt]:whitespace-normal"
@@ -922,10 +1033,10 @@ export function OrdersPage() {
               },
               {
                 label: "عروض بانتظار المراجعة",
-                value: formatNumber(
-                  sales.data.filter(({ status }) => status === "pending_review")
-                    .length,
-                ),
+                value:
+                  pendingSaleCount == null
+                    ? "—"
+                    : formatNumber(pendingSaleCount),
                 icon: ShieldCheck,
                 tone: "review",
                 className: "h-full px-3 sm:px-4",
@@ -966,9 +1077,11 @@ export function OrdersPage() {
             <TabsTrigger value="sale">
               <ShoppingBag aria-hidden="true" />
               عروض البيع
-              <Badge variant="outline">
-                {formatNumber(sales.data?.length ?? 0)}
-              </Badge>
+              {sales.data && (
+                <Badge variant="outline">
+                  {formatNumber(sales.data.length)}
+                </Badge>
+              )}
             </TabsTrigger>
           </TabsList>
           {!query.data ? (
@@ -1382,6 +1495,16 @@ export function OrdersPage() {
                                     >
                                       <Eye /> عرض التفاصيل
                                     </DropdownMenuItem>
+                                    {!isMockMode &&
+                                      order.status === "pending_delivery" && (
+                                        <DropdownMenuItem
+                                          onSelect={() =>
+                                            setDeliveryOrder(order)
+                                          }
+                                        >
+                                          تعيين عامل توصيل
+                                        </DropdownMenuItem>
+                                      )}
                                     {(isMockMode ||
                                       nextOrderStatus[order.status]) && (
                                       <DropdownMenuItem
@@ -1498,10 +1621,11 @@ export function OrdersPage() {
             }}
           />
         )}
-        {detailsListing && (
+        {currentListing && (
           <ProductDetails
             showPrice={false}
-            product={detailsListing}
+            product={currentListing}
+            query={isMockMode ? undefined : saleDetail}
             t={productText}
             description="تفاصيل العرض"
             renderStatus={(product) => (
@@ -1509,16 +1633,30 @@ export function OrdersPage() {
             )}
             onClose={() => setDetailsListing(null)}
           >
-            <SaleWorkflowDetails listing={detailsListing} />
-            {detailsListing.status === "awaiting_receipt" &&
-              (!detailsListing.task ||
-                detailsListing.task.status === "pending") && (
+            <SaleWorkflowDetails listing={currentListing} />
+            {!isMockMode && saleDetail.isSuccess && (
+              <SalePreparationActions
+                key={currentListing.id}
+                status={currentListing.status}
+                pending={reviewMutation.isPending}
+                onSave={(action, input) =>
+                  reviewMutation.mutate({
+                    action,
+                    id: currentListing.id,
+                    input,
+                  })
+                }
+              />
+            )}
+            {currentListing.status === "awaiting_receipt" &&
+              (!currentListing.task ||
+                currentListing.task.status === "pending") && (
                 <Button
                   icon={PackageCheck}
                   onClick={() => {
                     setSaleReview({
                       action: "assign",
-                      listing: detailsListing,
+                      listing: currentListing,
                     });
                     setDetailsListing(null);
                   }}
@@ -1582,6 +1720,27 @@ export function OrdersPage() {
           )}
         </Dialog>
         <Dialog
+          open={Boolean(deliveryOrder)}
+          onOpenChange={(open) => !open && setDeliveryOrder(null)}
+        >
+          {deliveryOrder && (
+            <DialogContent dir={getDashboardDirection()}>
+              <DialogHeader>
+                <DialogTitle>تعيين عامل لتوصيل الطلب</DialogTitle>
+                <DialogDescription>
+                  {deliveryOrder.customer.name}
+                </DialogDescription>
+              </DialogHeader>
+              <DeliveryAssignmentForm
+                id={deliveryOrder.id}
+                kind="order_delivery"
+                label="عامل التوصيل"
+                onSaved={() => setDeliveryOrder(null)}
+              />
+            </DialogContent>
+          )}
+        </Dialog>
+        <Dialog
           open={Boolean(detailsOrder)}
           onOpenChange={(open) => !open && setDetailsOrder(null)}
         >
@@ -1590,6 +1749,10 @@ export function OrdersPage() {
               order={orderDetail.data ?? detailsOrder}
               products={options.data ?? []}
               query={orderDetail}
+              onAssignDelivery={(order) => {
+                setDetailsOrder(null);
+                setDeliveryOrder(order);
+              }}
             />
           )}
         </Dialog>

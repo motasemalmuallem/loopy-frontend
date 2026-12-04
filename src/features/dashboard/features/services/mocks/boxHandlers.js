@@ -113,6 +113,18 @@ export const boxHandlers = [
     path: root + "/options",
     handle: adminOnly(() => ({ status: 200, data: readBoxOptions() })),
   },
+  {
+    method: "GET",
+    path: /^\/admin\/boxes\/(?<id>[^/]+)$/,
+    handle: adminOnly(({ params }) => {
+      const data = readBoxes().find(
+        ({ id }) => id === decodeURIComponent(params.id),
+      );
+      return data
+        ? { status: 200, data }
+        : error(404, "NOT_FOUND", "الصندوق غير موجود.");
+    }),
+  },
   { method: "POST", path: root, handle: save(201) },
   {
     method: "PATCH",

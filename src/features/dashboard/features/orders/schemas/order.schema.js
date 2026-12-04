@@ -26,7 +26,15 @@ export function createOrderSchema(products, lineSnapshots = [], live = false) {
       ...(live
         ? {
             userId: z.uuid({ error: "اختر عميلاً مسجّلاً ونشطاً." }),
-            pickupLocationId: z.uuid({ error: "اختر نقطة استلام مفعّلة." }),
+            pickupLocationId: z
+              .uuid({ error: "اختر نقطة استلام مفعّلة." })
+              .optional(),
+            deliveryAddress: z
+              .string()
+              .trim()
+              .min(1, "أدخل عنوان التوصيل.")
+              .max(500, "يجب ألا يتجاوز العنوان ٥٠٠ حرف.")
+              .optional(),
           }
         : {
             customer: z.object({
@@ -71,6 +79,16 @@ export function createOrderSchema(products, lineSnapshots = [], live = false) {
         .nonnegative("لا يمكن أن يكون المجموع سالباً."),
     })
     .superRefine((order, context) => {
+      if (
+        live &&
+        Boolean(order.pickupLocationId) === Boolean(order.deliveryAddress)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["pickupLocationId"],
+          message: "اختر نقطة استلام أو أدخل عنوان توصيل.",
+        });
+      }
       const selected = new Set();
       let total = 0;
       for (const [index, item] of order.items.entries()) {

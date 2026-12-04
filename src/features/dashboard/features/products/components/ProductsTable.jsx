@@ -112,6 +112,7 @@ export default function ProductsTable({
                   onClick={() => onAction("view", product)}
                 >
                   <ProductImage
+                    defer
                     product={product}
                     admin={adminImages}
                     className="hidden size-10 shrink-0 rounded-md object-cover sm:block"
