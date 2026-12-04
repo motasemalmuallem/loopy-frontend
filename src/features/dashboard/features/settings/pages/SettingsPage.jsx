@@ -27,6 +27,8 @@ import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { useSaveSettings, useSettings } from "../hooks/useSettings";
 import { validSection } from "../schemas/settings.schema";
 import { PointsSettings } from "../components/PointsSettings";
+import { TopupReview } from "../components/TopupReview";
+import { isMockMode } from "@/lib/api/apiConfig.js";
 import { SettingsCatalog } from "../components/SettingsCatalog";
 
 const sections = {
@@ -217,6 +219,7 @@ export default function SettingsPage() {
                   </p>
                 )}
               </div>
+              {section === "points" && !isMockMode && <TopupReview dir={dir} />}
             </TabsContent>
           </Tabs>
         )}

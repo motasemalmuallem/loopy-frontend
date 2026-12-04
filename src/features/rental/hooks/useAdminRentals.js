@@ -11,7 +11,15 @@ import { getTablePageSize } from "@/features/dashboard/constants/table-page-size
 import { productKeys } from "@/features/dashboard/features/products/api/products.keys.js";
 import { purchaseOrderKeys } from "@/features/dashboard/features/orders/api/purchaseOrders.keys.js";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
-import { listRentals, updateRental } from "../api/rentals.js";
+import {
+  getAdminRental,
+  listRentals,
+  listRentalInventory,
+  saveRentalInventory,
+  updateRental,
+} from "../api/rentals.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { adminRentalStatuses } from "../utils/admin-rental-status.js";
 import { rentalKeys, rentalQueryKey } from "../api/rentals.keys.js";
 
 export function useAdminRentals({ enabled = true } = {}) {
@@ -21,8 +29,11 @@ export function useAdminRentals({ enabled = true } = {}) {
   const accountId = userId ?? demoId;
   const filters = {
     q: params.get("q")?.trim() || undefined,
-    status: params.get("status") || undefined,
-    customer: params.get("customer") || undefined,
+    status:
+      isMockMode || Object.hasOwn(adminRentalStatuses, params.get("status"))
+        ? params.get("status") || undefined
+        : undefined,
+    ...(isMockMode && { customer: params.get("customer") || undefined }),
     page: Math.max(1, Number.parseInt(params.get("page"), 10) || 1),
     size: getTablePageSize(params.get("size")),
   };
@@ -34,6 +45,37 @@ export function useAdminRentals({ enabled = true } = {}) {
       previousQuery?.queryKey[2] === accountId
         ? keepPreviousData(previous)
         : undefined,
+  });
+}
+
+export function useAdminRental(id) {
+  return useQuery({
+    queryKey: [...rentalKeys.admin, "detail", id],
+    queryFn: ({ signal }) => getAdminRental(id, signal),
+    enabled: Boolean(id),
+  });
+}
+
+const inventoryKey = [...rentalKeys.admin, "inventory"];
+
+export function useRentalInventory(resource, enabled = true) {
+  return useQuery({
+    queryKey: [...inventoryKey, resource],
+    queryFn: ({ signal }) => listRentalInventory(resource, signal),
+    enabled,
+  });
+}
+
+export function useSaveRentalInventory() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: saveRentalInventory,
+    onSuccess: () =>
+      Promise.all(
+        [inventoryKey, rentalQueryKey, [...rentalKeys.admin, "detail"]].map(
+          (queryKey) => client.invalidateQueries({ queryKey }),
+        ),
+      ),
   });
 }
 

@@ -1,10 +1,16 @@
 import { rentalKeys } from "@/features/rental/api/rentals.keys.js";
 import {
   useUpdateRental,
+  useAdminRental,
 } from "@/features/rental/hooks/useAdminRentals.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import {
+  adminRentalStatuses,
+  nextRentalAction,
+} from "@/features/rental/utils/admin-rental-status.js";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardList, Clock, Pencil, Shirt } from "lucide-react";
+import { ClipboardList, Clock, Eye, Pencil, Shirt } from "lucide-react";
 import { toast } from "sonner";
 import {
   assignRentalWorker,
@@ -38,8 +44,25 @@ const actions = {
   active: [["inspection", "تسجيل الإرجاع"]],
   inspection: [["returned", "تأكيد الفحص وإتاحة القطعة"]],
 };
+const statusLabels = isMockMode ? rentalStatus : adminRentalStatuses;
+const points = new Intl.NumberFormat("ar-SY", { maximumFractionDigits: 18 });
 
-export function RentalSummary({ stats }) {
+export function RentalSummary({ stats, total }) {
+  if (!stats && total != null) {
+    return (
+      <SummaryMetrics
+        label="ملخّص الإيجار"
+        items={[
+          {
+            label: "إجمالي النتائج",
+            value: number(total),
+            icon: ClipboardList,
+            tone: "primary",
+          },
+        ]}
+      />
+    );
+  }
   if (!stats) return null;
 
   return (
@@ -77,25 +100,31 @@ export function RentalRecords({ query }) {
         query={query}
         serverPaginated
         title="طلبات الإيجار"
-        placeholder="منتج أو مستأجر أو مرجع حوالة"
+        placeholder={
+          isMockMode ? "منتج أو مستأجر أو مرجع حوالة" : "منتج أو مستأجر"
+        }
         filters={[
           {
             key: "status",
             label: "الحالة",
-            options: Object.entries(rentalStatus),
+            options: Object.entries(statusLabels),
           },
-          {
-            key: "customer",
-            label: "المستأجر",
-            options: customers.map((customer) => [customer, customer]),
-          },
+          ...(isMockMode
+            ? [
+                {
+                  key: "customer",
+                  label: "المستأجر",
+                  options: customers.map((customer) => [customer, customer]),
+                },
+              ]
+            : []),
         ]}
         columns={[
           "المنتج",
           "المستأجر",
           "تاريخ الطلب",
           "المبلغ",
-          "مرجع شام كاش",
+          ...(isMockMode ? ["مرجع شام كاش"] : ["موعد الإرجاع"]),
           "الحالة",
           "الإجراءات",
         ]}
@@ -108,19 +137,23 @@ export function RentalRecords({ query }) {
               <bdi>{rental.customer}</bdi>
             </TableCell>
             <TableCell>{date(rental.createdAt)}</TableCell>
-            <TableCell>{number(rental.amount)} ل.س</TableCell>
+            <TableCell>{points.format(rental.amount)} نقطة</TableCell>
             <TableCell>
-              <bdi>{rental.reference}</bdi>
+              <bdi>{isMockMode ? rental.reference : date(rental.dueAt)}</bdi>
             </TableCell>
             <TableCell>
               <Badge
                 variant={rental.status === "active" ? "success" : "secondary"}
               >
-                {rentalStatus[rental.status]}
+                {statusLabels[rental.status] ?? rental.status}
               </Badge>
             </TableCell>
             <TableCell>
-              {actions[rental.status] ? <RentalAction rental={rental} /> : "—"}
+              {!isMockMode || actions[rental.status] ? (
+                <RentalAction rental={rental} />
+              ) : (
+                "—"
+              )}
             </TableCell>
           </TableRow>
         )}
@@ -132,6 +165,14 @@ export function RentalRecords({ query }) {
 function RentalAction({ rental }) {
   const [open, setOpen] = useState(false);
   const [workerId, setWorkerId] = useState("");
+  const details = useAdminRental(open && !isMockMode ? rental.id : null);
+  const record = details.data ?? rental;
+  const next = nextRentalAction[record.status];
+  const availableActions = isMockMode
+    ? actions[rental.status]
+    : details.data && next
+      ? [next]
+      : [];
   const client = useQueryClient();
   const assignment = useMutation({
     mutationFn: assignRentalWorker,
@@ -170,19 +211,58 @@ function RentalAction({ rental }) {
     >
       <DialogTrigger asChild>
         <RowActionButton
-          label="تعديل الحالة"
-          icon={Pencil}
-          aria-label={`تعديل حالة إيجار ${rental.productName}`}
+          label={isMockMode ? "تعديل الحالة" : "عرض التفاصيل"}
+          icon={isMockMode ? Pencil : Eye}
         />
       </DialogTrigger>
       <DialogContent dir={getDashboardDirection()}>
         <DialogHeader>
-          <DialogTitle>تعديل حالة الإيجار</DialogTitle>
-          <DialogDescription>
-            {rental.productName} · <bdi>{rental.reference}</bdi>
-          </DialogDescription>
+          <DialogTitle>
+            {isMockMode ? "تعديل حالة الإيجار" : "تفاصيل الإيجار"}
+          </DialogTitle>
+          <DialogDescription>{record.productName}</DialogDescription>
         </DialogHeader>
-        <p className="text-label">{rentalStatus[rental.status]}</p>
+        <p className="text-label">
+          {statusLabels[record.status] ?? record.status}
+        </p>
+        {!isMockMode && (
+          <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
+            {[
+              ["المستأجر", record.customer],
+              ["المبلغ", `${points.format(record.amount)} نقطة`],
+              [
+                "المدة",
+                record.months == null ? "—" : `${number(record.months)} شهر`,
+              ],
+              ["موعد الإرجاع", date(record.dueAt)],
+              ["نقطة الاستلام", record.pickupAddressSnapshot || "—"],
+              ["تاريخ الاستلام", date(record.pickedUpAt)],
+              ["تاريخ الإرجاع", date(record.returnedAt)],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0">
+                <dt className="text-caption text-muted-foreground">{label}</dt>
+                <dd className="wrap-anywhere">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {!isMockMode && details.isPending && (
+          <p role="status">جارٍ تحميل التفاصيل…</p>
+        )}
+        {!isMockMode && details.isError && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-error">
+              {details.error.message}
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => details.refetch()}
+            >
+              إعادة المحاولة
+            </Button>
+          </div>
+        )}
         {rental.items && (
           <div className="grid gap-2 text-sm">
             {rental.items.map((item) => (
@@ -247,7 +327,7 @@ function RentalAction({ rental }) {
           </p>
         )}
         <DialogFooter>
-          {actions[rental.status].map(([status, label]) => (
+          {availableActions.map(([status, label]) => (
             <Button
               key={status}
               type="button"
