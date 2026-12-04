@@ -3,8 +3,10 @@
   publish = "dist"
 
 [build.environment]
-  VITE_CATALOG_MOCK = "true"
-  VITE_USE_MOCK = "true"
+  NODE_VERSION = "22"
+  VITE_API_BASE_URL = "https://loobie.abdkrj.site"
+  VITE_CATALOG_MOCK = "false"
+  VITE_USE_MOCK = "false"
 
 [[redirects]]
   from = "/*"

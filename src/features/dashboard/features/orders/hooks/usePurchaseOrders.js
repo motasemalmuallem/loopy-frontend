@@ -75,11 +75,12 @@ export function usePurchaseOrder(id) {
   });
 }
 
-export function usePurchasableProducts() {
+export function usePurchasableProducts(enabled = true) {
   const accountId = useOrderAccount();
   return useQuery({
     queryKey: [...keys.options, accountId],
     queryFn: ({ signal }) => listPurchasableProducts(signal),
+    enabled,
   });
 }
 
