@@ -545,7 +545,7 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
     });
   }
   return (
-    <dl className="grid gap-3 sm:grid-cols-2">
+    <dl dir="rtl" className="grid gap-3 text-right sm:grid-cols-2">
       {accountDetails.map(({ label, icon: Icon, value }) => (
         <motion.div
           key={label}
@@ -554,17 +554,19 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
           whileHover={{ y: -2 }}
           whileTap={{ scale: 0.992 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="relative min-w-0 rounded-2xl border border-primary/10 bg-background/80 p-4 ps-16 transition-colors hover:border-primary/20"
+          className="relative flex min-w-0 items-start gap-3.5 rounded-2xl border border-primary/10 bg-background/80 p-4 text-right transition-colors hover:border-primary/20"
         >
-          <dt className="text-xs text-muted-foreground">
-            <span className="absolute start-4 top-4 grid size-9 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
-              <Icon aria-hidden="true" className="size-4" />
-            </span>
-            {label}
-          </dt>
-          <dd className="mt-1 text-sm font-semibold wrap-anywhere">
-            <bdi>{displayValue(value)}</bdi>
-          </dd>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
+            <Icon aria-hidden="true" className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1 text-right">
+            <dt className="text-xs leading-normal text-muted-foreground">
+              {label}
+            </dt>
+            <dd className="mt-1 text-sm leading-relaxed font-semibold wrap-anywhere text-foreground">
+              <bdi>{displayValue(value)}</bdi>
+            </dd>
+          </div>
         </motion.div>
       ))}
     </dl>
@@ -573,9 +575,12 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
 
 function SidebarContent({ name, user, demoAccount, active, onSelect }) {
   return (
-    <div className="grid min-w-0 gap-3 lg:gap-4">
-      <div>
-        <div className="flex min-w-0 items-center gap-3 border-b border-primary/15 pb-3 lg:pb-5">
+    <div
+      dir="rtl"
+      className="grid min-w-0 gap-3 text-right lg:gap-4"
+    >
+      <div className="min-w-0 text-right">
+        <div className="flex min-w-0 items-start gap-3.5 border-b border-primary/15 pb-3 text-right lg:pb-5">
           <motion.span
             whileHover={{ scale: 1.05, rotate: -3 }}
             whileTap={{ scale: 0.95 }}
@@ -590,9 +595,11 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
               <UserRound aria-hidden="true" className="size-7" />
             )}
           </motion.span>
-          <div className="min-w-0">
-            <h2 className="truncate text-base font-extrabold">{name}</h2>
-            <p className="mt-1 truncate text-sm text-muted-foreground">
+          <div className="min-w-0 flex-1 text-right">
+            <h2 className="wrap-break-word text-right text-base font-extrabold">
+              {name}
+            </h2>
+            <p className="mt-1 break-all text-right text-xs leading-relaxed text-muted-foreground sm:text-sm">
               <bdi>{displayValue(user?.email)}</bdi>
             </p>
             <span className="mt-2 inline-flex rounded-full bg-background/80 px-3 py-1 text-xs font-bold text-primary ring-1 ring-primary/15">
@@ -601,7 +608,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
           </div>
         </div>
         <nav
-          className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:mt-4 lg:flex lg:flex-col"
+          className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:mt-4 lg:flex lg:flex-col lg:items-stretch lg:gap-1"
           aria-label="أقسام الحساب"
         >
           {navigation
@@ -615,15 +622,17 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
                 transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
                 onClick={() => onSelect(id)}
                 aria-current={active === id ? "page" : undefined}
-                className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl px-2 py-2 text-start text-xs leading-snug font-bold sm:text-sm lg:min-h-12 lg:gap-2.5 lg:rounded-2xl lg:px-3.5 text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
+                className="flex w-full min-h-11 min-w-0 items-center justify-start gap-2.5 rounded-xl px-2.5 py-2 text-right text-xs leading-snug font-bold sm:text-sm lg:min-h-12 lg:gap-3 lg:rounded-2xl lg:px-3.5 text-foreground transition-colors hover:bg-background/70 hover:text-primary aria-[current=page]:bg-background/90 aria-[current=page]:text-primary aria-[current=page]:shadow-2xs"
               >
                 <Icon aria-hidden="true" className="size-4 shrink-0" />
-                <span className="min-w-0 wrap-break-word">{label}</span>
+                <span className="min-w-0 flex-1 text-right wrap-break-word">
+                  {label}
+                </span>
               </motion.button>
             ))}
         </nav>
       </div>
-      <div className="flex justify-end border-t border-primary/15 pt-2 lg:mt-1 lg:block lg:pt-3">
+      <div className="flex justify-start border-t border-primary/15 pt-2 lg:mt-1 lg:block lg:pt-3">
         <motion.div
           whileHover={{ y: -1 }}
           whileTap={{ scale: 0.98 }}
@@ -631,7 +640,7 @@ function SidebarContent({ name, user, demoAccount, active, onSelect }) {
         >
           <SignOutButton
             demo={Boolean(demoAccount)}
-            className="flex min-h-11 items-center gap-2.5 rounded-2xl px-3.5 lg:w-full text-start text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-60"
+            className="flex min-h-11 items-center justify-start gap-2.5 rounded-2xl px-3.5 lg:w-full text-right text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-60"
           />
         </motion.div>
       </div>
@@ -855,6 +864,7 @@ function ProfileContent({ demoAccount }) {
                   !demoAccount &&
                   user && <AccountSettings key={user.id} user={user} />}
               </header>
+
               {active === "children" ? (
                 <ChildrenSection userId={user?.id} />
               ) : (
@@ -863,7 +873,7 @@ function ProfileContent({ demoAccount }) {
                   user={user}
                   data={data}
                   favoriteIds={favoriteIds}
-                  onFavorite={toggleFavorite}
+                  onFavorite={(id) => toggleFavorite.mutate(id)}
                 />
               )}
             </motion.section>
