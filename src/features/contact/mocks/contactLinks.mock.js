@@ -1,4 +1,4 @@
-export const mockContactLinks = [
+const defaultContactLinks = [
   {
     id: "demo-whatsapp",
     platform: "WHATSAPP",
@@ -16,3 +16,16 @@ export const mockContactLinks = [
   },
   { id: "demo-email", platform: "EMAIL", url: "mailto:hello@example.com" },
 ].map((link, displayOrder) => ({ ...link, isActive: true, displayOrder }));
+
+export const mockContactLinks = defaultContactLinks;
+
+export function readMockContactLinks() {
+  try {
+    const stored = globalThis.localStorage?.getItem(
+      "loopie.admin.contact-links.v1",
+    );
+    return stored ? JSON.parse(stored) : structuredClone(defaultContactLinks);
+  } catch {
+    return structuredClone(defaultContactLinks);
+  }
+}
