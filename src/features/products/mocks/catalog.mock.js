@@ -18,7 +18,7 @@ const homeOnlyCatalog = homeProducts
     id: homeCatalogIds[id],
     name,
     price,
-    condition: condition === "جديد" ? "new" : "used",
+    condition: condition === "كن المستهلك الاول" ? "new" : "used",
     stock: 1,
     image: [play, warm, tiny][photo],
     ...demoMeasurements[id],

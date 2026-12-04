@@ -26,7 +26,7 @@ export function ProductCard({
   const detailsPath = `/products/${encodeURIComponent(catalogId)}`;
   const Card = scrollStyle ? motion.article : "article";
   const condition =
-    { new: "جديد", used: "مستعمل" }[product.condition] ?? product.condition;
+    { new: "كن المستهلك الاول", used: "" }[product.condition] ?? product.condition;
   const age =
     product.age ??
     (product.minAge != null && product.maxAge != null

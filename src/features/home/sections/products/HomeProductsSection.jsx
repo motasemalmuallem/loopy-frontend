@@ -78,9 +78,9 @@ export default function HomeProductsSection() {
         <div className="home-products min-w-0 font-sans">
           <div className="section-head flex flex-col max-sm:items-start! gap-3 sm:flex-row justify-between">
             <div>
-              <div className="eyebrow">اختيارات صغيرة، فرحة كبيرة</div>
-              <h2>قطع حلوة… ناطرة صغيرك</h2>
-              <p>اختار اللي بتحبّه، وخلّي الباقي علينا.</p>
+              <div className="eyebrow">خطوات صغيرة، فرحة كبيرة</div>
+              <h2>قطع حلوة… ناطرة طفلك</h2>
+              <p>اختار اللي بتحبّه، وخلّي الباقي على loopie.</p>
             </div>
             <Button
               asChild
