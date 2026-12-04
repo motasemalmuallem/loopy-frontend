@@ -109,6 +109,10 @@ export default function AppRoutes() {
           <Route path={paths.bundles} element={<BundlesPage />} />
           <Route path={paths.products} element={<ProductsPage />} />
           <Route
+            path={`${paths.rentalProducts}/:garmentModelId`}
+            element={<ProductDetailPage />}
+          />
+          <Route
             path={`${paths.products}/:productId`}
             element={<ProductDetailPage />}
           />

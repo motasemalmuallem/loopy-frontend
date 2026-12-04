@@ -39,12 +39,21 @@ function cartView(cart) {
 export const getCart = async (signal) =>
   cartView(await storefrontRequest("/cart", { signal }, () => readMockCart()));
 
-export function toCartLine({ itemType, itemId, variantId }) {
+export function toCartLine({
+  itemType,
+  itemId,
+  variantId,
+  priceOptionId,
+  sizeId,
+}) {
   if (itemType === "buy" && variantId) {
     return { kind: "sale", productId: itemId, variantId, quantity: 1 };
   }
   if (itemType === "box")
     return { kind: "bundle", bundleId: itemId, quantity: 1 };
+  if (itemType === "rent" && priceOptionId && sizeId) {
+    return { kind: "rental", priceOptionId, sizeId, quantity: 1 };
+  }
   throw new ApiError({
     status: 422,
     code: "VALIDATION_ERROR",

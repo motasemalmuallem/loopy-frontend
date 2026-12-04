@@ -8,13 +8,14 @@ import {
 } from "lucide-react";
 import { Collapsible } from "radix-ui";
 import { catalogMockEnabled } from "../api/catalogConfig";
+import { useCatalogSizes } from "../hooks/useCatalog.js";
 
 const fieldClass =
   "min-h-11 w-full min-w-0 rounded-xl border border-border/35 bg-background px-3 text-sm font-normal text-foreground transition-colors hover:border-primary/60";
 const offerTypes = [
-  ["", "الكل", Shirt],
-  ["buy", "للبيع", ShoppingCart],
-  ["rent", "للإيجار", CalendarDays],
+  ["all", "الكل", Shirt],
+  ["sale", "للبيع", ShoppingCart],
+  ["rental", "للإيجار", CalendarDays],
 ];
 const ranges = [
   ["age", "العمر (بالأشهر)", "ageFrom", "ageTo"],
@@ -31,13 +32,18 @@ export function CatalogFilters({
   onReset,
   invalidRanges,
 }) {
+  const { data: sizes } = useCatalogSizes();
   const hasFilters =
     search !== "" ||
-    Object.entries(filters).some(
-      ([name, value]) => !["search", "sort"].includes(name) && value !== "",
+    Object.entries(filters).some(([name, value]) =>
+      name === "mode"
+        ? value !== "all"
+        : !["search", "sort"].includes(name) && value !== "",
     );
-  const activeCount = Object.entries(filters).filter(
-    ([name, value]) => !["search", "sort"].includes(name) && value !== "",
+  const activeCount = Object.entries(filters).filter(([name, value]) =>
+    name === "mode"
+      ? value !== "all"
+      : !["search", "sort"].includes(name) && value !== "",
   ).length;
 
   function update(event) {
@@ -89,7 +95,7 @@ export function CatalogFilters({
           forceMount
           className="hidden data-[state=open]:block lg:block"
         >
-          {catalogMockEnabled && (
+          {
             <fieldset className="border-t border-border/15 px-4 py-4">
               <legend className="sr-only">نوع العرض</legend>
               <p aria-hidden="true" className="mb-3 text-label">
@@ -100,8 +106,14 @@ export function CatalogFilters({
                   <button
                     key={value}
                     type="button"
-                    aria-pressed={filters.offer === value}
-                    onClick={() => onChange({ ...filters, offer: value })}
+                    aria-pressed={filters.mode === value}
+                    onClick={() =>
+                      onChange({
+                        ...filters,
+                        mode: value,
+                        months: value === "sale" ? "" : filters.months,
+                      })
+                    }
                     className="inline-flex min-h-10 items-center justify-center gap-1 rounded-full border border-primary/25 px-2 text-button text-primary hover:bg-loopie-soft-blue aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground lg:justify-start lg:gap-2 lg:px-3"
                   >
                     <Icon aria-hidden="true" className="size-4 shrink-0" />
@@ -110,8 +122,62 @@ export function CatalogFilters({
                 ))}
               </div>
             </fieldset>
-          )}
+          }
           <div className="grid gap-4 border-t border-border/15 p-4">
+            {!catalogMockEnabled && (
+              <>
+                <label className="grid gap-1 text-label">
+                  المقاس
+                  <select
+                    name="sizeId"
+                    value={filters.sizeId}
+                    onChange={update}
+                    className={fieldClass}
+                  >
+                    <option value="">كل المقاسات</option>
+                    {sizes?.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {filters.mode !== "sale" && (
+                  <label className="grid gap-1 text-label">
+                    مدّة الإيجار بالأشهر
+                    <input
+                      type="number"
+                      min="1"
+                      max="120"
+                      name="months"
+                      value={filters.months}
+                      onChange={update}
+                      className={fieldClass}
+                      aria-invalid={invalidRanges.months || undefined}
+                    />
+                    {invalidRanges.months && (
+                      <span role="alert" className="text-sm text-error">
+                        المدّة بين شهر و120 شهر.
+                      </span>
+                    )}
+                  </label>
+                )}
+                <label className="grid gap-1 text-label">
+                  التوفّر
+                  <select
+                    name="availability"
+                    value={filters.availability}
+                    onChange={update}
+                    className={fieldClass}
+                  >
+                    <option value="">الكل</option>
+                    <option value="in">متوفر</option>
+                    <option value="low">كمية محدودة</option>
+                    <option value="out">غير متوفر</option>
+                  </select>
+                </label>
+              </>
+            )}
             <label className="grid gap-1 text-label">
               حالة القطعة
               <select

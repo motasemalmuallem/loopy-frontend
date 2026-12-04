@@ -3,6 +3,7 @@ export const paths = {
   featuredBox: "/boxes/featured",
   bundles: "/bundles",
   products: "/products",
+  rentalProducts: "/products/rental",
   sellPiece: "/sell-piece",
   requestPiece: "/request-piece",
   favorites: "/favorites",

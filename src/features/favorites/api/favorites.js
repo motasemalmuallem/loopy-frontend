@@ -15,3 +15,10 @@ export const removeFavorite = (id) =>
 export const isFavoriteProductId = (id) =>
   typeof id === "string" &&
   /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id);
+export const listRentalFavorites = (signal) =>
+  storefrontRequest("/favorites/rentals", { signal });
+
+export const setRentalFavorite = (id, saved) =>
+  storefrontRequest(`/favorites/rentals/${resourceId(id)}`, {
+    method: saved ? "put" : "delete",
+  });
