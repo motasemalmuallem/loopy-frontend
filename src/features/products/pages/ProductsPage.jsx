@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { CatalogHero } from "../components/CatalogHero";
+import { CatalogHero } from "@/shared/components/CatalogHero";
 import { CatalogCard } from "../components/CatalogCard";
 import { CatalogFilters } from "../components/CatalogFilters";
 import { useCatalogPage } from "../hooks/useCatalog";
@@ -179,7 +179,7 @@ export default function ProductsPage() {
                       key={product.id}
                       product={product}
                       marketplaceView={view}
-                      offer={filters.offer}
+                      offer={{ sale: "buy", rental: "rent" }[filters.mode]}
                       revealIndex={index}
                     />
                   ))}
@@ -196,9 +196,15 @@ export default function ProductsPage() {
                   />
                 )}
               </>
+            ) : data?.legacyCatalog && filters.mode === "rental" ? (
+              <p className="rounded-2xl bg-loopie-soft-blue p-5 text-muted-foreground">
+                كتالوج الإيجار غير متاح على نسخة السيرفر الحالية.
+              </p>
             ) : (
               <p className="rounded-2xl border border-dashed border-border/50 bg-loopie-soft-blue p-6 text-center text-muted-foreground">
-                {Object.values(filters).some(Boolean)
+                {Object.entries(filters).some(([key, value]) =>
+                  key === "mode" ? value !== "all" : Boolean(value),
+                )
                   ? "ما في قطع بتطابق الفلاتر الحالية."
                   : "ما في منتجات متاحة حالياً."}
               </p>

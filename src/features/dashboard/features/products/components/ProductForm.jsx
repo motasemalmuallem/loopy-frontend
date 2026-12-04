@@ -6,6 +6,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { isMockMode } from "@/lib/api/apiConfig.js";
+import { saleRequestInput } from "@/features/seller/schemas/saleRequest.js";
 import { listSizes } from "../../subscriptions/api/subscriptions.api.js";
 import { subscriptionQueryKeys } from "../../subscriptions/hooks/subscription-query-keys.js";
 import { useForm } from "react-hook-form";
@@ -104,7 +105,9 @@ export default function ProductForm({
   } = useForm({
     resolver: zodResolver(
       requireApproval
-        ? saleRequestProductSchema
+        ? storefront
+          ? saleRequestInput
+          : saleRequestProductSchema
         : needsSize
           ? createAdminProductSchema
           : productSchema,

@@ -1,7 +1,9 @@
 export const paths = {
   home: "/",
   featuredBox: "/boxes/featured",
+  bundles: "/bundles",
   products: "/products",
+  rentalProducts: "/products/rental",
   sellPiece: "/sell-piece",
   requestPiece: "/request-piece",
   favorites: "/favorites",
@@ -17,6 +19,7 @@ export const paths = {
   terms: "/terms",
   profile: "/profile",
   account: "/account",
+  notifications: "/notifications",
   accountAdmin: "/account/admin",
   delivery: "/delivery",
   admin: "/admin",

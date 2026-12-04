@@ -9,25 +9,27 @@ import { Navbar } from "@/layouts/navbar/Navbar";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 import { Button } from "@/shared/components/ui/button.jsx";
 import { getProduct } from "../api/catalog.js";
-import { catalogQueryKeys } from "../hooks/useCatalog.js";
+import { catalogQueryKeys, useRentalProduct } from "../hooks/useCatalog.js";
 import { ProductDetails } from "../components/ProductDetails.jsx";
 
 const breadcrumbLink =
   "inline-flex items-center gap-1.5 rounded-sm text-primary hover:underline underline-offset-4";
 
 export default function ProductDetailPage() {
-  const { productId } = useParams();
-  const query = useQuery({
+  const { productId, garmentModelId } = useParams();
+  const saleQuery = useQuery({
     queryKey: catalogQueryKeys.detail(productId),
     queryFn: ({ signal }) => getProduct(productId, signal),
     enabled: Boolean(productId),
     staleTime: 60_000,
   });
+  const rentalQuery = useRentalProduct(garmentModelId);
+  const query = garmentModelId ? rentalQuery : saleQuery;
   const product = query.data;
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [productId]);
+  }, [productId, garmentModelId]);
 
   return (
     <>
@@ -89,7 +91,11 @@ export default function ProductDetailPage() {
               </Link>
             </section>
           ) : (
-            <ProductDetails key={product.id} product={product} />
+            <ProductDetails
+              key={garmentModelId ?? product.id}
+              product={product}
+              garmentModelId={garmentModelId}
+            />
           )}
         </SectionContainer>
       </main>

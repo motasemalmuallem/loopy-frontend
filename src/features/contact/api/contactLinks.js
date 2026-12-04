@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { storefrontRequest } from "@/shared/api/storefrontRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { mockContactLinks } from "../mocks/contactLinks.mock.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { readMockContactLinks } from "../mocks/contactLinks.mock.js";
 
 const contactLinksSchema = z.array(
   z.object({
@@ -36,13 +37,15 @@ function isPublicLink({ platform, url }) {
 
 export async function listContactLinks(signal) {
   const preview =
-    import.meta.env.DEV && import.meta.env.VITE_CONTACT_LINKS_MOCK === "true";
+    isMockMode &&
+    import.meta.env.DEV &&
+    import.meta.env.VITE_CONTACT_LINKS_MOCK === "true";
   const result = preview
-    ? await mockRequest(() => mockContactLinks)
+    ? await mockRequest(() => readMockContactLinks())
     : await storefrontRequest(
         "/contact-links",
         { publicAccess: true, signal },
-        () => mockContactLinks,
+        () => readMockContactLinks(),
       );
   return contactLinksSchema
     .parse(result)

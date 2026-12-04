@@ -66,38 +66,6 @@ function getUserName() {
   );
 }
 
-function normalizeServerReview(response) {
-  const payload = response?.data?.data ?? response?.data ?? response ?? {};
-  const rawPrice =
-    payload.itemPrice ??
-    payload.approvedPrice ??
-    payload.finalPoints ??
-    payload.price;
-  const itemPrice =
-    rawPrice != null && Number.isFinite(Number(rawPrice))
-      ? Number(rawPrice)
-      : null;
-  const pickupTime = payload.pickupTime ?? payload.pickup?.time ?? null;
-  const pickupLocation =
-    payload.pickupLocation ??
-    payload.pickup?.location ??
-    payload.delivery?.information ??
-    null;
-
-  return {
-    ...payload,
-    itemPrice:
-      payload.id && itemPrice != null && pickupTime && pickupLocation
-        ? itemPrice
-        : null,
-    userName: payload.userName ?? getUserName(),
-    pickupTime,
-    pickupLocation,
-    pickupPointId: payload.pickupPointId ?? payload.pickup?.pointId,
-    handoverMethod: payload.handoverMethod ?? payload.pickup?.method,
-  };
-}
-
 export async function submitSaleForPriceReview(input) {
   const { ageMonths, heightCm } = validateInput(input);
   const { values, files } = input;
@@ -114,9 +82,14 @@ export async function submitSaleForPriceReview(input) {
     condition: values.condition,
     ageMonths,
     heightCm,
+    stock: values.stock,
+    minAge: values.minAge,
+    maxAge: values.maxAge,
+    minHeight: values.minHeight,
+    maxHeight: values.maxHeight,
   });
 
-  if (!isMockMode) return normalizeServerReview(submission);
+  if (!isMockMode) return submission;
 
   const account = mockAccount();
   const savedSubmission = owned(account.submissions, submission.id);
@@ -136,7 +109,11 @@ export async function submitSaleForPriceReview(input) {
     status: "approved",
     createdAt: now(),
   });
-  notify(account, `تم اعتماد سعر قطعتك: ${mockApprovedPrice} نقطة.`);
+  notify(account, `تم اعتماد سعر قطعتك: ${mockApprovedPrice} نقطة.`, {
+    kind: "sale_request",
+    referenceId: savedSubmission.id,
+    status: savedSubmission.status,
+  });
 
   return {
     id: savedSubmission.id,

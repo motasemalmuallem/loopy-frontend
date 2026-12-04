@@ -17,7 +17,9 @@ export function usePurchaseOptions(product, open) {
   const sizes = useQuery({
     queryKey: subscriptionQueryKeys.sizes,
     queryFn: ({ signal }) => listSizes({ signal }),
-    enabled: open && variants.some(({ sizeId }) => Boolean(sizeId)),
+    enabled:
+      open &&
+      variants.some(({ sizeId, sizeLabel }) => Boolean(sizeId) && !sizeLabel),
     staleTime: 60_000,
   });
   return { details, variants, sizes };

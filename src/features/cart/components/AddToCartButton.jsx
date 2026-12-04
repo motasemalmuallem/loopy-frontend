@@ -101,12 +101,16 @@ export function AddToCartButton({
                     <option value="" disabled>
                       اختَر المقاس
                     </option>
-                    {variants.map(({ id, sizeId, pricePoints }, index) => (
-                      <option key={id} value={id}>
-                        {sizeLabels.get(sizeId) ?? `خيار ${index + 1}`} ·{" "}
-                        {points.format(pricePoints)} نقطة
-                      </option>
-                    ))}
+                    {variants.map(
+                      ({ id, sizeId, sizeLabel, pricePoints }, index) => (
+                        <option key={id} value={id}>
+                          {sizeLabel ??
+                            sizeLabels.get(sizeId) ??
+                            `خيار ${index + 1}`}{" "}
+                          · {points.format(pricePoints)} نقطة
+                        </option>
+                      ),
+                    )}
                   </select>
                 </label>
                 <Button

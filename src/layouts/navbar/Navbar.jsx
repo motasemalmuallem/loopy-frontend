@@ -5,7 +5,7 @@ import {
   LayoutDashboard,
   LogIn,
   Menu,
-  Search,
+  Bell,
   ShoppingCart,
   Truck,
   UserRound,
@@ -27,6 +27,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu.jsx";
 import { useAuthStore } from "@/features/auth/store/authStore";
 import { useSession } from "@/features/auth/store/demoSession";
+import { useUserUnreadCount } from "@/features/account/hooks/useNotifications.js";
 import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 
@@ -55,6 +56,9 @@ export function Navbar() {
   const demoRole = useSession((state) => state.account?.role);
   const accountRole = accessToken ? role : demoRole;
   const signedIn = Boolean(accessToken || demoRole);
+  const isStorefrontUser = signedIn && accountRole === "user";
+  const unreadNotifications = useUserUnreadCount(isStorefrontUser);
+  const unreadCount = unreadNotifications.data?.unreadCount ?? 0;
   const isAdmin = useIsAdmin();
   const canUseStorefront = !restoring && !isAdmin;
   const accountHref = isAdmin
@@ -153,17 +157,6 @@ export function Navbar() {
           </Collapsible.Content>
 
           <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-4">
-            <button
-              className={
-                iconButtonBase +
-                " cursor-not-allowed text-primary/55 max-[360px]:hidden"
-              }
-              type="button"
-              aria-label="البحث"
-              disabled
-            >
-              <Search aria-hidden="true" />
-            </button>
             {canUseStorefront && (
               <>
                 <NavLink
@@ -185,6 +178,31 @@ export function Navbar() {
                     </span>
                   )}
                 </NavLink>
+                {isStorefrontUser && (
+                  <NavLink
+                    to={paths.notifications}
+                    onClick={closeMenu}
+                    aria-label={
+                      unreadCount
+                        ? `الإشعارات، ${unreadCount} غير مقروء`
+                        : "الإشعارات"
+                    }
+                    className={
+                      iconButton +
+                      " relative aria-[current=page]:bg-primary/10 aria-[current=page]:text-primary"
+                    }
+                  >
+                    <Bell aria-hidden="true" />
+                    {unreadCount > 0 && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -end-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground"
+                      >
+                        {unreadCount > 99 ? "99+" : unreadCount}
+                      </span>
+                    )}
+                  </NavLink>
+                )}
                 <NavLink
                   to={paths.favorites}
                   onClick={closeMenu}

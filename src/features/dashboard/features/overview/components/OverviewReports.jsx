@@ -1,5 +1,12 @@
-import { Boxes, ClipboardList, Shirt, Users } from "lucide-react";
-import { useSearchParams } from "react-router";
+import {
+  Boxes,
+  ClipboardList,
+  Coins,
+  PackageCheck,
+  Shirt,
+  Users,
+} from "lucide-react";
+import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -9,6 +16,7 @@ import {
   CardDescription,
 } from "../../../../../shared/components/ui/card";
 import { Badge } from "../../../../../shared/components/ui/badge";
+import { Button } from "../../../../../shared/components/ui/button";
 import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
@@ -26,7 +34,7 @@ import {
 } from "./OverviewCharts";
 import { groupReportDays } from "../constants/report-periods";
 import { QueryState } from "@/features/dashboard/components/Records";
-import { report, asOf, number, date } from "@/features/dashboard/api/admin-api";
+import { report, number, date } from "@/features/dashboard/api/admin-api";
 
 export function OverviewReports() {
   const [params, setParams] = useSearchParams();
@@ -48,6 +56,8 @@ export function OverviewReports() {
 
   const {
     confirmed,
+    items,
+    points,
     users,
     listings,
     active,
@@ -57,14 +67,20 @@ export function OverviewReports() {
     tasks,
     recent,
   } = query.data;
+  const formattedPoints = new Intl.NumberFormat("ar-SY", {
+    maximumFractionDigits: 2,
+  }).format(Number(points));
   const metrics = [
-    ["طلبات الفترة", confirmed, ClipboardList],
-    ["الحسابات حالياً", users, Users],
-    ["الإعلانات المدرجة حالياً", listings, Shirt],
-    ["الاشتراكات النشطة حالياً", active, Boxes],
+    ["طلبات الفترة", number(confirmed), ClipboardList],
+    ["القطع المباعة", number(items), PackageCheck],
+    ["إجمالي النقاط", formattedPoints, Coins],
+    ["الحسابات حالياً", number(users), Users],
+    ["الإعلانات المدرجة حالياً", number(listings), Shirt],
+    ["الاشتراكات النشطة حالياً", number(active), Boxes],
   ];
   const data = groupReportDays(daysData, days);
   const weekly = days === 90;
+  const reportDate = daysData.at(-1)?.day;
   const pendingByType = Object.entries(
     tasks.reduce((counts, { fields }) => {
       const type = fields["المهمة"];
@@ -79,7 +95,7 @@ export function OverviewReports() {
         label="ملخّص العمليات"
         items={metrics.map(([label, value, icon]) => ({
           label,
-          value: number(value),
+          value,
           icon,
           tone: "primary",
         }))}
@@ -97,7 +113,12 @@ export function OverviewReports() {
               نشاط المتجر والخدمات
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              البيانات حتى <time dateTime={asOf}>{date(asOf)}</time>
+              البيانات حتى{" "}
+              {reportDate ? (
+                <time dateTime={reportDate}>{date(reportDate)}</time>
+              ) : (
+                "غير متاح"
+              )}
             </p>
           </div>
           <ToggleGroup
@@ -163,6 +184,11 @@ export function OverviewReports() {
                       مرجع السجل <bdi dir="ltr">{reference ?? id}</bdi>
                     </p>
                   </div>
+                  {link && (
+                    <Button asChild size="sm" variant="outline">
+                      <Link to={link}>فتح المهمة</Link>
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>

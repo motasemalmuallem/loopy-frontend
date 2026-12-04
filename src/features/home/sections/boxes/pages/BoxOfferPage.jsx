@@ -15,7 +15,12 @@ const MotionLink = motion.create(Link);
 export default function BoxOfferPage() {
   const location = useLocation();
   const { add, disabled } = useAddCartItem();
-  const { data: offer, isError, isPending } = useBoxOfferQuery();
+  const id = new URLSearchParams(location.search).get("bundle");
+  const {
+    data: offer,
+    isError,
+    isPending,
+  } = useBoxOfferQuery({ id, includeDetails: true });
   const backPath = location.state?.from || "/";
 
   function requestPackage() {
@@ -299,7 +304,7 @@ export default function BoxOfferPage() {
                 <BoxOfferDetails
                   offer={offer}
                   onRequestPackage={requestPackage}
-                  requestDisabled={disabled}
+                  requestDisabled={disabled || offer.available === false}
                 />
               </motion.div>
             </article>

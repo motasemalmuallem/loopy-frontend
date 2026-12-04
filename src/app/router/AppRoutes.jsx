@@ -20,6 +20,9 @@ const AccountAdminPage = lazy(
 const ProfilePage = lazy(
   () => import("@/features/profile/pages/ProfilePage.jsx"),
 );
+const UserNotificationsPage = lazy(
+  () => import("@/features/account/pages/NotificationsPage.jsx"),
+);
 const RegisterPage = lazy(
   () => import("@/features/auth/pages/RegisterPage.jsx"),
 );
@@ -32,6 +35,9 @@ const VerifyOtpPage = lazy(
 const TermsPage = lazy(() => import("@/features/auth/pages/TermsPage.jsx"));
 const BoxOfferPage = lazy(
   () => import("@/features/home/sections/boxes/pages/BoxOfferPage.jsx"),
+);
+const BundlesPage = lazy(
+  () => import("@/features/home/sections/boxes/pages/BundlesPage.jsx"),
 );
 const ProductsPage = lazy(
   () => import("@/features/products/pages/ProductsPage.jsx"),
@@ -100,7 +106,12 @@ export default function AppRoutes() {
         <Route element={<StorefrontTransition />}>
           <Route path={paths.home} element={<HomePage />} />
           <Route path={paths.featuredBox} element={<BoxOfferPage />} />
+          <Route path={paths.bundles} element={<BundlesPage />} />
           <Route path={paths.products} element={<ProductsPage />} />
+          <Route
+            path={`${paths.rentalProducts}/:garmentModelId`}
+            element={<ProductDetailPage />}
+          />
           <Route
             path={`${paths.products}/:productId`}
             element={<ProductDetailPage />}
@@ -136,6 +147,14 @@ export default function AppRoutes() {
             />
             <Route path={paths.profile} element={<ProfilePage />} />
             <Route path={paths.account} element={<ProfilePage />} />
+            <Route
+              path={paths.notifications}
+              element={
+                <AuthGuard roles={["user"]}>
+                  <UserNotificationsPage />
+                </AuthGuard>
+              }
+            />
           </Route>
         </Route>
         <Route element={<GuestAccess />}>

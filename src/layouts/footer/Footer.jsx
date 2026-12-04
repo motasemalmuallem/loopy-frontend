@@ -96,6 +96,11 @@ export function Footer({ storyButtonShadow } = {}) {
                 </Link>
               </li>
               <li>
+                <Link to={paths.bundles} className={footerLink}>
+                  كل الباقات
+                </Link>
+              </li>
+              <li>
                 <Link to={paths.story} className={footerLink}>
                   قصّتنا
                 </Link>
