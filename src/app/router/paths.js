@@ -18,6 +18,7 @@ export const paths = {
   terms: "/terms",
   profile: "/profile",
   account: "/account",
+  notifications: "/notifications",
   accountAdmin: "/account/admin",
   delivery: "/delivery",
   admin: "/admin",

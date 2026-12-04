@@ -69,7 +69,11 @@ export function createMockSubmission(data) {
     statusHistory: [],
   };
   account.submissions.unshift(setStatus(submission, "submitted"));
-  notify(account, "تم استلام طلب البيع.");
+  notify(account, "تم استلام طلب البيع.", {
+    kind: "sale_request",
+    referenceId: submission.id,
+    status: "submitted",
+  });
   return submission;
 }
 
@@ -116,7 +120,11 @@ export function applyMockSubmissionEvent(userId, id, event) {
       mockError("VALIDATION_ERROR", "نطاق النقاط غير صالح.");
     }
     Object.assign(submission, { minPoints, maxPoints });
-    notify(account, `تمت الموافقة، نطاق النقاط: ${minPoints} – ${maxPoints}`);
+    notify(account, `تمت الموافقة، نطاق النقاط: ${minPoints} – ${maxPoints}`, {
+      kind: "sale_request",
+      referenceId: submission.id,
+      status,
+    });
   }
   if (status === "pickup_assigned") {
     if (
@@ -127,7 +135,11 @@ export function applyMockSubmissionEvent(userId, id, event) {
       mockError("VALIDATION_ERROR", "حدّد عامل توصيل صالحاً.");
     }
     submission.workerId = workerId;
-    notify(account, "تم إسناد طلب الاستلام لعامل توصيل.");
+    notify(account, "تم إسناد طلب الاستلام لعامل توصيل.", {
+      kind: "sale_request",
+      referenceId: submission.id,
+      status,
+    });
   }
   if (status === "picked_up") {
     if (
@@ -139,12 +151,20 @@ export function applyMockSubmissionEvent(userId, id, event) {
     }
     recordPoints(account, finalPoints, "sell_reward", submission.id);
     submission.finalPoints = finalPoints;
-    notify(account, `تم الاستلام وإضافة ${finalPoints} نقطة لمحفظتك.`);
+    notify(account, `تم الاستلام وإضافة ${finalPoints} نقطة لمحفظتك.`, {
+      kind: "sale_request",
+      referenceId: submission.id,
+      status,
+    });
   }
   if (status === "rejected" || status === "pickup_refused") {
     if (!reason?.trim()) mockError("VALIDATION_ERROR", "سبب الرفض مطلوب.");
     submission.reason = reason.trim();
-    notify(account, `تم رفض الطلب: ${submission.reason}`);
+    notify(account, `تم رفض الطلب: ${submission.reason}`, {
+      kind: "sale_request",
+      referenceId: submission.id,
+      status,
+    });
   }
   if (status === "published") {
     const { buyPrice, rentPrice } = event;
@@ -172,7 +192,11 @@ export function applyMockSubmissionEvent(userId, id, event) {
       maxHeight: heightCm,
     });
     account.profile.isSeller = true;
-    notify(account, "قطعتك صارت معروضة.");
+    notify(account, "قطعتك صارت معروضة.", {
+      kind: "sale_request",
+      referenceId: submission.id,
+      status,
+    });
   }
   return setStatus(submission, status);
 }

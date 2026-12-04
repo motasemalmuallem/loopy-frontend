@@ -20,6 +20,9 @@ const AccountAdminPage = lazy(
 const ProfilePage = lazy(
   () => import("@/features/profile/pages/ProfilePage.jsx"),
 );
+const UserNotificationsPage = lazy(
+  () => import("@/features/account/pages/NotificationsPage.jsx"),
+);
 const RegisterPage = lazy(
   () => import("@/features/auth/pages/RegisterPage.jsx"),
 );
@@ -140,6 +143,14 @@ export default function AppRoutes() {
             />
             <Route path={paths.profile} element={<ProfilePage />} />
             <Route path={paths.account} element={<ProfilePage />} />
+            <Route
+              path={paths.notifications}
+              element={
+                <AuthGuard roles={["user"]}>
+                  <UserNotificationsPage />
+                </AuthGuard>
+              }
+            />
           </Route>
         </Route>
         <Route element={<GuestAccess />}>
