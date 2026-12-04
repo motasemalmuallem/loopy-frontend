@@ -10,7 +10,13 @@ export default function AppProviders({ children }) {
       <BrowserRouter>
         <AuthSessionManager />
         {children}
-        <Toaster position="top-left" richColors dir="rtl" />
+        <Toaster
+          position="top-left"
+          richColors
+          dir="rtl"
+          closeButton
+          toastOptions={{ closeButtonAriaLabel: "إغلاق الإشعار" }}
+        />
       </BrowserRouter>
     </QueryClientProvider>
   );
