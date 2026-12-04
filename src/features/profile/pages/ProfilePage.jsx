@@ -10,7 +10,7 @@ import {
   Package,
   Phone,
   Plus,
-  RefreshCw,
+  // RefreshCw,
   ShieldCheck,
   Store,
   UserRound,
@@ -36,7 +36,7 @@ import { SectionContainer } from "@/shared/components/SectionContainer";
 import { ProfileRentals } from "../components/ProfileRentals.jsx";
 import { QueryError } from "../components/ProfileQueryError.jsx";
 import { useProfileData } from "../hooks/useProfileData.js";
-import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
+// import ProfileSubscriptions from "@/features/dashboard/features/subscriptions/components/ProfileSubscriptions.jsx";
 import { ChildrenSection } from "@/features/children/components/ChildrenSection.jsx";
 
 import { WalletActivity } from "@/features/wallet/components/WalletActivity.jsx";
@@ -48,11 +48,11 @@ const navigation = [
   // { id: "orders", label: "طلباتي", icon: Package },
   { id: "rentals", label: "إيجاراتي", icon: CalendarDays },
   { id: "wallet", label: "حركة النقاط", icon: Wallet },
-  {
-    id: "subscriptions",
-    label: "اشتراكاتي وصناديق الاشتراك",
-    icon: RefreshCw,
-  },
+  // {
+  //   id: "subscriptions",
+  //   label: "اشتراكاتي وصناديق الاشتراك",
+  //   icon: RefreshCw,
+  // },
   { id: "information", label: "معلوماتي", icon: UserRound },
   { id: "sale-requests", label: "عروض البيع", icon: Store },
   { id: "children", label: "ملفات الأطفال", icon: Baby },
@@ -88,9 +88,9 @@ function ProfileSection({ active, user, data }) {
     return <SaleRequestsSection userId={user?.id} />;
   }
 
-  if (active === "subscriptions") {
-    return <ProfileSubscriptions userId={user?.id} />;
-  }
+  // if (active === "subscriptions") {
+  //   return <ProfileSubscriptions userId={user?.id} />;
+  // }
 
   const sellerProfile = user?.sellerProfile ?? user?.seller_profile;
   const sellerStatus =
