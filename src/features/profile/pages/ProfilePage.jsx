@@ -1,4 +1,5 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { SaleRequestsSection } from "@/features/seller/components/SaleRequestsSection.jsx";
 import { AccountSettings } from "../components/AccountSettings.jsx";
 import {
   Baby,
@@ -78,6 +79,7 @@ const navigation = [
     icon: RefreshCw,
   },
   { id: "information", label: "معلوماتي", icon: UserRound },
+  { id: "sale-requests", label: "عروض البيع", icon: Store },
   { id: "children", label: "ملفات الأطفال", icon: Baby },
 ];
 
@@ -496,6 +498,10 @@ function ProfileSection({ active, user, data, favoriteIds, onFavorite }) {
     return <WalletActivity userId={user?.id} />;
   }
 
+  if (active === "sale-requests") {
+    return <SaleRequestsSection userId={user?.id} />;
+  }
+
   if (active === "subscriptions") {
     return <ProfileSubscriptions userId={user?.id} />;
   }
@@ -650,8 +656,24 @@ function ProfileContent({ demoAccount }) {
   const favoriteIds = useFavoriteIds();
   const toggleFavorite = useToggleFavorite();
   const data = useProfileData(accountId);
-  const [active, setActive] = useState("orders");
   const [search, setSearch] = useSearchParams();
+  const requestedTab = search.get("tab");
+  const active = navigation.some(
+    ({ id }) => id === requestedTab && (id !== "children" || !demoAccount),
+  )
+    ? requestedTab
+    : "orders";
+  function setActive(tab) {
+    setSearch(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (tab === "orders") next.delete("tab");
+        else next.set("tab", tab);
+        return next;
+      },
+      { replace: true },
+    );
+  }
   const topUpOpen = search.has("topUp");
   function setTopUpOpen(open) {
     const next = new URLSearchParams(search);
