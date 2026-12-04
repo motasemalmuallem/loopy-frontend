@@ -11,7 +11,7 @@ import { listMockCatalog } from "../mocks/catalog.mock.js";
 import { homeCatalogIds } from "./catalogFixtureIds.js";
 import { catalogMockEnabled } from "./catalogConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
-import { API_BASE_URL } from "@/lib/api/apiConfig.js";
+import { publicMediaUrl } from "@/shared/api/publicMedia.js";
 
 const path = import.meta.env.VITE_PRODUCTS_CATALOG_PATH?.trim() || "/products";
 const queryKeys = [
@@ -33,19 +33,8 @@ const queryKeys = [
   "size",
 ];
 
-function publicImage(value) {
-  if (typeof value !== "string") return value;
-  const path = value.trim().replace(/^\//, "");
-  if (!/^(?:media|products)\//.test(path)) return value;
-  const imagePath = path.startsWith("products/")
-    ? `/media/${path}`
-    : `/${path}`;
-  const base = API_BASE_URL.replace(/\/+$/, "");
-  return base + imagePath;
-}
-
 function publicProduct(product) {
-  const images = product.images.map(publicImage);
+  const images = product.images.map(publicMediaUrl);
   return {
     ...product,
     images,

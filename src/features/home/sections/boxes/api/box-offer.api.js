@@ -2,29 +2,64 @@ import {
   storefrontRequest,
   resourceId,
 } from "@/shared/api/storefrontRequest.js";
+import { publicMediaUrl } from "@/shared/api/publicMedia.js";
 import { featuredBox, mockError } from "@/shared/mocks/storefrontState.js";
+import { isMockMode } from "@/lib/api/apiConfig.js";
+import { getProduct } from "@/features/products/api/catalog.js";
 
-export function getFeaturedBox(signal) {
-  return storefrontRequest(
-    "/boxes/featured",
-    { signal, publicAccess: true },
-    featuredBox,
-  ).catch((error) => {
-    if (error?.status !== 404 && error?.status !== 0) throw error;
-    return featuredBox();
-  });
+function bundleOffer(bundle) {
+  return {
+    id: bundle.id,
+    title: bundle.name,
+    oldPrice: bundle.price,
+    price: bundle.finalPrice,
+    discountPercent: bundle.discount,
+    itemsCount: bundle.productIds.length,
+    endsAt: bundle.endsAt,
+    image: publicMediaUrl(bundle.image),
+    available:
+      bundle.active &&
+      bundle.available &&
+      Date.parse(bundle.endsAt) > Date.now(),
+    productIds: bundle.productIds,
+  };
 }
 
-export function listBoxes(signal) {
-  return storefrontRequest("/boxes", { signal, publicAccess: true }, () => {
-    const box = featuredBox();
-    return box ? [box] : [];
-  });
+export async function listBoxes(params, signal) {
+  const page = await storefrontRequest(
+    "/bundles",
+    { params, signal, publicAccess: true },
+    () => {
+      const box = featuredBox();
+      return {
+        rows: box ? [box] : [],
+        total: box ? 1 : 0,
+        page: 1,
+        pages: box ? 1 : 0,
+        size: 20,
+      };
+    },
+  );
+  return { ...page, rows: isMockMode ? page.rows : page.rows.map(bundleOffer) };
 }
 
-export function getBox(id, signal) {
-  return storefrontRequest(
-    `/boxes/${resourceId(id)}`,
+export async function getFeaturedBox(signal) {
+  if (isMockMode) return (await listBoxes(undefined, signal)).rows[0] ?? null;
+  let page = 1;
+  let pages;
+  do {
+    const result = await listBoxes({ page, size: 20 }, signal);
+    const offer = result.rows.find(({ available }) => available);
+    if (offer) return offer;
+    pages = result.pages;
+    page++;
+  } while (page <= pages);
+  return null;
+}
+
+export async function getBox(id, signal) {
+  const bundle = await storefrontRequest(
+    `/bundles/${resourceId(id)}`,
     { signal, publicAccess: true },
     () => {
       const box = featuredBox();
@@ -33,10 +68,38 @@ export function getBox(id, signal) {
         : mockError("NOT_FOUND", "الصندوق غير متاح.", 404);
     },
   );
+  if (isMockMode) return bundle;
+  const offer = bundleOffer(bundle);
+  const items = await Promise.allSettled(
+    bundle.productIds.map((productId) => getProduct(productId, signal)),
+  );
+  return {
+    ...offer,
+    items: items.map((result, index) => {
+      const product = result.status === "fulfilled" ? result.value : null;
+      return {
+        id: bundle.productIds[index],
+        name: product?.name ?? "قطعة ضمن الباقة",
+        type: "",
+        size:
+          product?.minAge != null && product.maxAge != null
+            ? `${product.minAge}–${product.maxAge} شهر`
+            : "",
+        condition:
+          product?.condition === "new"
+            ? "جديد"
+            : product?.condition === "used"
+              ? "مستعمل"
+              : "",
+      };
+    }),
+  };
 }
 
-export async function getBoxOffer({ signal } = {}) {
-  const box = await getFeaturedBox(signal);
+export async function getBoxOffer({ signal, id, includeDetails = false } = {}) {
+  const featured = id ? null : await getFeaturedBox(signal);
+  const detailId = id ?? (includeDetails ? featured?.id : null);
+  const box = detailId ? await getBox(detailId, signal) : featured;
   if (!box) return null;
   const endsAt =
     typeof box.endsAt === "number" ? box.endsAt : Date.parse(box.endsAt);

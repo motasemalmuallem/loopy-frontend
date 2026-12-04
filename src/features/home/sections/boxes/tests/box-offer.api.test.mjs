@@ -6,10 +6,18 @@ let server;
 let api;
 let client;
 let originalRequest;
+const mockSetting = process.env.VITE_USE_MOCK;
 
 before(async () => {
+  process.env.VITE_USE_MOCK = "false";
+  globalThis.sessionStorage = {
+    getItem: () => null,
+    setItem() {},
+    removeItem() {},
+  };
   server = await createServer({
     mode: "production",
+    envDir: false,
     server: { middlewareMode: true, hmr: false, ws: false },
     appType: "custom",
   });
@@ -25,43 +33,70 @@ before(async () => {
 after(async () => {
   if (client && originalRequest) client.request = originalRequest;
   await server?.close();
+  delete globalThis.sessionStorage;
+  if (mockSetting === undefined) delete process.env.VITE_USE_MOCK;
+  else process.env.VITE_USE_MOCK = mockSetting;
 });
 
-test("featured box offer uses existing fixture only when backend returns 404", async () => {
-  client.request = async () => {
-    const error = new Error("Not Found");
-    error.status = 404;
-    throw error;
-  };
+const bundle = {
+  id: "bundle-1",
+  name: "Winter bundle",
+  price: "120.75",
+  finalPrice: "90.5625",
+  discount: 25,
+  productIds: ["product-1"],
+  endsAt: "2099-12-01T10:00:00Z",
+  image: null,
+  active: true,
+  available: true,
+};
 
+test("featured offer uses the public bundle list and preserves decimal points", async () => {
+  client.request = async ({ url, params, skipAuthToken }) => {
+    assert.equal(url, "/bundles");
+    assert.deepEqual(params, { page: 1, size: 20 });
+    assert.equal(skipAuthToken, true);
+    return {
+      data: {
+        rows: [{ ...bundle, available: false }, bundle],
+        page: 1,
+        pages: 1,
+        size: 20,
+        total: 2,
+      },
+    };
+  };
   const offer = await api.getBoxOffer();
-
-  assert.equal(offer.id, "featured-box");
-  assert.equal(offer.title, "أول خزانة صغيرة");
-  assert.equal(offer.items.length, 3);
+  assert.equal(offer.id, bundle.id);
+  assert.equal(offer.title, bundle.name);
+  assert.equal(offer.oldPrice, "120.75");
+  assert.equal(offer.price, "90.5625");
 });
 
-test("featured box offer remains visible when the browser blocks the request", async () => {
-  client.request = async () => {
-    const error = new Error("Network Error");
-    error.status = 0;
-    throw error;
+test("bundle details use the selected bundle id and load its products", async () => {
+  const calls = [];
+  client.request = async ({ url }) => {
+    calls.push(url);
+    return {
+      data: url.startsWith("/bundles/")
+        ? bundle
+        : {
+            name: "Coat",
+            images: [],
+            condition: "used",
+            minAge: 12,
+            maxAge: 24,
+          },
+    };
   };
-
-  const offer = await api.getBoxOffer();
-
-  assert.equal(offer.id, "featured-box");
+  const offer = await api.getBoxOffer({ id: bundle.id, includeDetails: true });
+  assert.equal(offer.items[0].name, "Coat");
+  assert.deepEqual(calls, ["/bundles/bundle-1", "/products/product-1"]);
 });
 
-test("featured box offer does not hide other API errors with mock data", async () => {
+test("live bundle API errors are visible", async () => {
   client.request = async () => {
-    const error = new Error("Service unavailable");
-    error.status = 503;
-    throw error;
+    throw Object.assign(new Error("Service unavailable"), { status: 503 });
   };
-
-  await assert.rejects(api.getBoxOffer(), {
-    status: 503,
-    message: "Service unavailable",
-  });
+  await assert.rejects(api.getBoxOffer(), { status: 503 });
 });

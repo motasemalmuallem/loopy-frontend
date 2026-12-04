@@ -33,6 +33,9 @@ const TermsPage = lazy(() => import("@/features/auth/pages/TermsPage.jsx"));
 const BoxOfferPage = lazy(
   () => import("@/features/home/sections/boxes/pages/BoxOfferPage.jsx"),
 );
+const BundlesPage = lazy(
+  () => import("@/features/home/sections/boxes/pages/BundlesPage.jsx"),
+);
 const ProductsPage = lazy(
   () => import("@/features/products/pages/ProductsPage.jsx"),
 );
@@ -100,6 +103,7 @@ export default function AppRoutes() {
         <Route element={<StorefrontTransition />}>
           <Route path={paths.home} element={<HomePage />} />
           <Route path={paths.featuredBox} element={<BoxOfferPage />} />
+          <Route path={paths.bundles} element={<BundlesPage />} />
           <Route path={paths.products} element={<ProductsPage />} />
           <Route
             path={`${paths.products}/:productId`}

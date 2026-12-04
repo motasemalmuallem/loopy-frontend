@@ -12,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
-import { CatalogHero } from "../components/CatalogHero";
+import { CatalogHero } from "@/shared/components/CatalogHero";
 import { CatalogCard } from "../components/CatalogCard";
 import { CatalogFilters } from "../components/CatalogFilters";
 import { useCatalogPage } from "../hooks/useCatalog";
