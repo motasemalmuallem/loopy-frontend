@@ -57,6 +57,7 @@ export function CatalogHero({
           <Icon className="absolute end-6 top-1/3 size-10 -rotate-12 text-foreground lg:size-12" />
           <Sparkles className="absolute end-1/3 top-2 size-7 rotate-12 text-primary" />
           <img
+            loading="lazy"
             src={mascot}
             alt=""
             className="relative ms-auto me-1/5 size-28 object-contain lg:size-36"

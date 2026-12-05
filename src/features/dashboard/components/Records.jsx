@@ -125,6 +125,7 @@ function RecordDetail({ row, tab }) {
             <>
               {row.image && (
                 <img
+                  loading="lazy"
                   src={
                     images["/src/assets/images/admin/" + row.image + ".webp"]
                   }
@@ -280,6 +281,7 @@ export function RecordTable({
               >
                 {row.image && i === 0 && (
                   <img
+                    loading="lazy"
                     alt=""
                     className="me-2 inline size-10 rounded-md object-cover"
                     src={

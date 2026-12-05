@@ -14,6 +14,7 @@ export function EnvironmentBenefitCard({ label, icon }) {
       <div className="grid min-h-0 w-full place-items-center">
         {icon && !failed && (
           <img
+            loading="lazy"
             src={icon}
             alt=""
             className="w-full max-w-24 object-contain"

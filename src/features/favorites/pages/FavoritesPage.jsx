@@ -125,6 +125,7 @@ export default function FavoritesPage() {
               </p>
             </div>
             <img
+              loading="lazy"
               src={teddy}
               alt=""
               className="hidden size-24 object-contain sm:block lg:size-32"

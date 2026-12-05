@@ -153,6 +153,7 @@ export default function SellPiecePage() {
               className="min-w-0 space-y-3 rounded-3xl border border-primary/15 bg-linear-to-br from-loopie-blue-100/65 via-loopie-gold-100/40 to-loopie-pink-100/50 p-5 text-center shadow-surface transition-shadow duration-200 hover:shadow-md focus-within:ring-2 focus-within:ring-ring/25 sm:space-y-4 sm:p-6 sm:text-start lg:col-span-5"
             >
               <img
+                loading="lazy"
                 src={clothesIcon}
                 alt="شخصية Loopie"
                 className="mx-auto h-28 w-auto max-w-full object-contain transition-transform duration-300 ease-out hover:scale-[1.03] sm:h-36 lg:mx-0 lg:h-44"

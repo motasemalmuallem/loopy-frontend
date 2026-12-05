@@ -271,6 +271,7 @@ function BoxForm({ box, mutation, onCancel, onSaved }) {
             <span className="flex items-center gap-2">
               {box?.image && (
                 <img
+                  loading="lazy"
                   src={box.image}
                   alt="الصورة الحالية"
                   className="size-10 shrink-0 rounded-md object-cover"

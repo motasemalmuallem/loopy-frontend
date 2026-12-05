@@ -38,6 +38,7 @@ export function RentalRequestBanner() {
     >
       <div className="grid grid-cols-[90px_1fr] items-center gap-4 rounded-3xl bg-loopie-gold-100/40 px-5 py-6 text-foreground md:grid-cols-[150px_1fr] md:gap-6 md:p-7 lg:grid-cols-[220px_1fr_auto] lg:gap-10 lg:px-16 lg:py-8">
         <img
+          loading="lazy"
           src={teddy}
           alt="لوبي يحتضن دبدوب"
           className="rental-mascot-float row-span-2 h-36 w-full -rotate-6 object-contain md:h-44 lg:row-span-1 lg:w-44"

@@ -282,6 +282,7 @@ export function SaleReviewDialog({
           <>
             {listing.images?.[0] && (
               <img
+                loading="lazy"
                 src={listing.images[0]}
                 alt={listing.name}
                 className="size-24 rounded-surface object-contain"

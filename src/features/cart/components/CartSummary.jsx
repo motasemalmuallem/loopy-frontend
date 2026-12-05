@@ -110,6 +110,7 @@ export function CartSummary({
       >
         <span className="absolute inset-x-4 bottom-0 -z-10 h-12 rounded-full bg-loopie-pink-100/40" />
         <img
+          loading="lazy"
           src={mascot}
           alt=""
           className="size-24 object-contain sm:size-28"

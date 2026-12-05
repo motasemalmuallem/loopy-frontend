@@ -121,6 +121,7 @@ export default function StoryPage() {
                   className="pointer-events-none absolute inset-x-7 bottom-4 -z-10 h-9 -rotate-3 rounded-full border-b-2 border-dashed border-loopie-blue-500/60"
                 />
                 <img
+                  loading="lazy"
                   src={brandPhoto}
                   alt="بطاقات هوية لوبي على قطعة قطنية"
                   width={1280}
@@ -128,6 +129,7 @@ export default function StoryPage() {
                   className="aspect-4/3 w-full rounded-[40%_34%_29%_35%/28%_38%_29%_36%] object-cover shadow-surface"
                 />
                 <img
+                  loading="lazy"
                   src={cleanMascot}
                   alt=""
                   className="pointer-events-none absolute end-0 bottom-0 size-20 object-contain sm:size-28 lg:size-32"

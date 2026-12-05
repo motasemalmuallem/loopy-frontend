@@ -10,6 +10,7 @@ export function WhyLoopyHeading({ title }) {
         style={{ maskImage: `url("${backdrop}")` }}
       />
       <img
+        loading="lazy"
         src={arrow}
         alt=""
         aria-hidden="true"

@@ -446,6 +446,7 @@ export default function ProductForm({
                         />
                       ) : (
                         <img
+                          loading="lazy"
                           src={
                             index < retained.length ? originalImages[url] : url
                           }
