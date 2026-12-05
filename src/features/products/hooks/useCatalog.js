@@ -62,8 +62,6 @@ export function useCatalogPage(filters, page, enabled) {
         ageTo: filters.ageTo,
         heightFrom: filters.heightFrom,
         heightTo: filters.heightTo,
-        dateFrom: filters.dateFrom,
-        dateTo: filters.dateTo,
         priceFrom: filters.minPrice,
         priceTo: filters.maxPrice,
         sort: filters.sort || "date-desc",
