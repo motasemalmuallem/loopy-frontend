@@ -13,7 +13,7 @@ export function WhyLoopySection({ content = whyLoopyContent }) {
       className="home-section-spacing font-sans"
     >
       <WhyLoopyHeading title={content.title} />
-      <ul className="relative mx-auto grid max-w-md gap-4 sm:max-w-4xl sm:grid-cols-4 lg:-mt-12 lg:max-w-none lg:grid-cols-3">
+      <ul className="relative mx-auto grid max-w-md gap-4 sm:max-w-4xl sm:grid-cols-4 lg:max-w-none lg:grid-cols-3 lg:gap-3">
         {content.cards.map((card) => (
           <li
             key={card.id}

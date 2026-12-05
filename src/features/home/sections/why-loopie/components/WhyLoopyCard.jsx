@@ -1,17 +1,27 @@
 import { useState } from "react";
 import backdrop from "../assets/card-rect.svg";
+import { cn } from "@/lib/cn.js";
 
-export function WhyLoopyCard({ title, description, image }) {
+const backgrounds = {
+  pink: "bg-loopie-pink-100/65",
+  gold: "bg-loopie-gold-100/55",
+  blue: "bg-loopie-blue-100/65",
+};
+
+export function WhyLoopyCard({ title, description, image, tone = "pink" }) {
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
-    <article className="relative isolate flex h-full flex-col items-center px-8 pb-8 text-center">
+    <article className="relative isolate flex h-full flex-col items-center px-7 pb-7 text-center xl:px-9">
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 top-14 -z-10 bg-loopie-pink-100/30 mask-size-[100%_100%] mask-no-repeat"
+        className={cn(
+          "absolute inset-x-0 bottom-0 top-12 -z-10 mask-size-[100%_100%] mask-no-repeat",
+          backgrounds[tone],
+        )}
         style={{ maskImage: `url("${backdrop}")` }}
       />
-      <div className="mb-2 grid size-24 place-items-center">
+      <div className="mb-2 grid size-22 place-items-center sm:size-24">
         {image && !imageFailed && (
           <img
             loading="lazy"
