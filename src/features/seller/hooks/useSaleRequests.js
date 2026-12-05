@@ -53,7 +53,18 @@ export function useSaleRequests(userId, requestId, needsPickupPoints) {
       if (!data) return rejectPrice(requestId);
       return acceptPrice(requestId, data);
     },
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+    onSuccess: (updated) => {
+      if (updated?.id === requestId && updated.status) {
+        client.setQueryData([...key, requestId], (current) => {
+          const cached = client.getQueryData(key);
+          const request = (cached?.requests ?? cached?.data)?.find(
+            ({ id }) => id === requestId,
+          );
+          return { ...request, ...current, ...updated };
+        });
+      }
+      return client.invalidateQueries({ queryKey: key });
+    },
   });
   return { list, detail, history, pickup, decision };
 }
