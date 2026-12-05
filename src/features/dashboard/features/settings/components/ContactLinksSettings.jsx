@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "../../../../../shared/components/ui/table";
 import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
-import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
+import { RowActionButton } from "../../../ui/row-action-button";
 import { RecordListPanel } from "../../../ui/record-list";
 import { QueryState } from "@/features/dashboard/components/Records";
 import {
@@ -160,19 +160,19 @@ export function ContactLinksSettings({ dir }) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <RowActionsMenu
-                      label={`إجراءات ${platformLabels[row.platform] ?? row.platform}`}
-                    >
-                      <RowActionItem onSelect={() => setEditing({ ...row })}>
-                        <Pencil aria-hidden="true" /> تعديل
-                      </RowActionItem>
-                      <RowActionItem
-                        variant="destructive"
-                        onSelect={() => setDisablingId(row.id)}
-                      >
-                        <Trash2 aria-hidden="true" /> تعطيل
-                      </RowActionItem>
-                    </RowActionsMenu>
+                    <div className="flex items-center justify-center gap-1">
+                      <RowActionButton
+                        label={`تعديل ${platformLabels[row.platform] ?? row.platform}`}
+                        icon={Pencil}
+                        onClick={() => setEditing({ ...row })}
+                      />
+                      <RowActionButton
+                        label={`تعطيل ${platformLabels[row.platform] ?? row.platform}`}
+                        icon={Trash2}
+                        destructive
+                        onClick={() => setDisablingId(row.id)}
+                      />
+                    </div>
                     <ConfirmationDialog
                       open={disablingId === row.id}
                       onOpenChange={(open) => !open && setDisablingId(null)}

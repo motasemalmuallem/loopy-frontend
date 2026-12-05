@@ -14,5 +14,5 @@ export const pointsSchema = z.object({
         .replaceAll("٫", "."),
     )
     .pipe(z.string().regex(/^(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/)),
-  shamCashQrUrl: z.string().trim().min(1).max(300).optional(),
+  shamCashQrUrl: z.string().trim().min(1).max(300).nullish(),
 });

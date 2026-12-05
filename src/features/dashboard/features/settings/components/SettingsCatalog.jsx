@@ -1,6 +1,6 @@
 import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useState } from "react";
-import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
+import { Link2, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
@@ -25,6 +25,7 @@ import { Filter } from "../../../ui/select-filter";
 import { TablePagination } from "../../../ui/table-pagination";
 import { useLocalTablePage } from "../../../hooks/useLocalTablePage";
 import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
+import { RowActionButton } from "../../../ui/row-action-button";
 import {
   TableBody,
   TableCell,
@@ -70,6 +71,8 @@ export function SettingsCatalog({
   title,
   rows,
   onChange,
+  onToggleEnabled,
+  toggleEnabledDisabled,
   sizes,
   dir,
   validate,
@@ -206,19 +209,39 @@ export function SettingsCatalog({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <RowActionsMenu label={`إجراءات ${row.name}`}>
-                          <RowActionItem onSelect={() => edit(row)}>
-                            <Pencil aria-hidden="true" /> تعديل
-                          </RowActionItem>
-                          {removable && !linked && (
-                            <RowActionItem
-                              variant="destructive"
-                              onSelect={() => setDeletingId(row.id)}
-                            >
-                              <Trash2 aria-hidden="true" /> حذف
+                        {kind === "sizes" || kind === "delivery" ? (
+                          <div className="flex items-center justify-center gap-1">
+                            <RowActionButton
+                              label={`تعديل ${row.name}`}
+                              icon={Pencil}
+                              onClick={() => edit(row)}
+                            />
+                            {onToggleEnabled && (
+                              <RowActionButton
+                                label={`${row.enabled ? "تعطيل" : "تفعيل"} ${row.name}`}
+                                icon={Power}
+                                disabled={toggleEnabledDisabled || row.isNew}
+                                onClick={() =>
+                                  onToggleEnabled(row.id, !row.enabled)
+                                }
+                              />
+                            )}
+                          </div>
+                        ) : (
+                          <RowActionsMenu label={`إجراءات ${row.name}`}>
+                            <RowActionItem onSelect={() => edit(row)}>
+                              <Pencil aria-hidden="true" /> تعديل
                             </RowActionItem>
-                          )}
-                        </RowActionsMenu>
+                            {removable && !linked && (
+                              <RowActionItem
+                                variant="destructive"
+                                onSelect={() => setDeletingId(row.id)}
+                              >
+                                <Trash2 aria-hidden="true" /> حذف
+                              </RowActionItem>
+                            )}
+                          </RowActionsMenu>
+                        )}
                         {removable && !linked && (
                           <ConfirmationDialog
                             open={deletingId === row.id}
