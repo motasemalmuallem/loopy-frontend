@@ -3,12 +3,13 @@ import { motion, useReducedMotion } from "motion/react";
 import { Link } from "react-router";
 import { paths } from "@/app/router/paths";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import mascot from "@/assets/icons/clean.svg";
+import cleanMascot from "@/assets/icons/clean.svg";
 
 export function CatalogHero({
   title = "منتجاتنا",
   description = "تشكيلة متنوعة من ملابس الأطفال للبيع والإيجار.",
   icon: Icon = Shirt,
+  mascot = cleanMascot,
 }) {
   const reduceMotion = useReducedMotion();
 

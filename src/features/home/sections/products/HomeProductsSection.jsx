@@ -4,15 +4,11 @@ import { LayoutGrid } from "lucide-react";
 import { paths } from "@/app/router/paths.js";
 import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { useEffect, useMemo, useRef } from "react";
+import { ContentReveal } from "@/shared/components/ContentReveal";
+import { useEffect, useMemo } from "react";
 import useEmblaCarousel from "embla-carousel-react";
 import Autoplay from "embla-carousel-autoplay";
-import {
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-} from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 import {
   useFavoriteIds,
@@ -23,32 +19,12 @@ import { ProductCard } from "../../../products/components/ProductCard";
 import { useHomeProducts } from "./hooks/useHomeProducts.js";
 import "../../../products/styles/home-products.css";
 
-function useCardScrollStyle(progress, start) {
-  const range = [start, start + 0.65];
-  const opacity = useTransform(progress, range, [0.25, 1]);
-  const translate = useTransform(progress, range, ["0px 56px", "0px 0px"]);
-  return { opacity, translate };
-}
-
 export default function HomeProductsSection() {
   const productsQuery = useHomeProducts();
   const products = productsQuery.data ?? [];
   const favorites = useFavoriteIds();
   const favorite = useToggleFavorite();
   const reduceMotion = useReducedMotion();
-  const carousel = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: carousel,
-    offset: ["start 92%", "start 28%"],
-  });
-  const revealProgress = useSpring(scrollYProgress, {
-    stiffness: 80,
-    damping: 20,
-  });
-  const first = useCardScrollStyle(revealProgress, 0.04);
-  const second = useCardScrollStyle(revealProgress, 0.18);
-  const third = useCardScrollStyle(revealProgress, 0.32);
-  const cardStyles = [first, second, third];
   const autoplay = useMemo(
     () =>
       Autoplay({
@@ -98,14 +74,18 @@ export default function HomeProductsSection() {
         {productsQuery.isPending && (
           <LoadingIndicator label="جارٍ تحميل المنتجات…" />
         )}
-        <div className="home-products min-w-0 font-sans">
+        <ContentReveal
+          className="home-products min-w-0 font-sans"
+          from="right"
+          duration={0.55}
+        >
           <div
             className="carousel-viewport"
             ref={viewport}
             aria-label="قطع لوبي"
           >
-            <div className="carousel" ref={carousel}>
-              {products.map((product, index) => (
+            <div className="carousel">
+              {products.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
@@ -114,16 +94,11 @@ export default function HomeProductsSection() {
                   )}
                   onFavorite={(id) => favorite(homeCatalogIds[id] ?? id)}
                   showActions={false}
-                  scrollStyle={
-                    reduceMotion
-                      ? undefined
-                      : cardStyles[index % cardStyles.length]
-                  }
                 />
               ))}
             </div>
           </div>
-        </div>
+        </ContentReveal>
       </SectionContainer>
     </section>
   );

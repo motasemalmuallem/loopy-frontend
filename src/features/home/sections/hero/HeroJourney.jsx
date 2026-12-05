@@ -1,4 +1,13 @@
-import { PackageCheck, RefreshCw, ShieldCheck, Shirt } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowDownRight,
+  ArrowUpLeft,
+  ArrowUpRight,
+  PackageCheck,
+  RefreshCw,
+  ShieldCheck,
+  Shirt,
+} from "lucide-react";
 import {
   animate,
   motion,
@@ -7,7 +16,7 @@ import {
   useReducedMotion,
   useTransform,
 } from "motion/react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import clothes from "@/assets/icons/clothes.svg";
 import clean from "@/assets/icons/clean.svg";
 import teddy from "@/assets/icons/teddy.svg";
@@ -86,6 +95,8 @@ function pathCoordinate(progress, axis) {
 export function HeroJourney({ children }) {
   const pathMask = useId();
   const journey = useRef(null);
+  const stepIcons = useRef([]);
+  const [mobileStops, setMobileStops] = useState([]);
   const isVisible = useInView(journey);
   const [activeStep, setActiveStep] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -97,6 +108,26 @@ export function HeroJourney({ children }) {
   const characterTop = useTransform(progress, (value) =>
     pathCoordinate(value, 1),
   );
+
+  useLayoutEffect(() => {
+    const icons = stepIcons.current;
+    const updateStops = () => {
+      setMobileStops(
+        icons.map((icon) => {
+          const step = icon.parentElement;
+          return {
+            x: step.offsetLeft + icon.offsetLeft + icon.offsetWidth / 2,
+            y: step.offsetTop + icon.offsetTop + icon.offsetHeight,
+          };
+        }),
+      );
+    };
+
+    updateStops();
+    const observer = new ResizeObserver(updateStops);
+    icons.forEach((icon) => observer.observe(icon.parentElement));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const movement = animate(progress, activeStep, {
@@ -133,8 +164,17 @@ export function HeroJourney({ children }) {
         >
           <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-linear-to-l from-loopie-pink-100/40 via-loopie-gold-100/25 to-loopie-blue-100/50 lg:top-8" />
         </div>
-        <SectionContainer as="div" className="py-5">
-          <ol className="relative grid grid-cols-2 gap-y-5 text-center lg:grid-cols-4 lg:pb-14">
+        <SectionContainer as="div" className="relative py-5">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-5 hidden text-loopie-blue-600/65 max-sm:block"
+          >
+            <ArrowDownLeft className="absolute top-1/4 left-1/4 size-5 -translate-x-1/2" />
+            <ArrowDownRight className="absolute bottom-1/4 left-1/4 size-5 -translate-x-1/2" />
+            <ArrowUpRight className="absolute right-1/4 bottom-1/4 size-5 translate-x-1/2" />
+            <ArrowUpLeft className="absolute top-1/4 right-1/4 size-5 translate-x-1/2" />
+          </div>
+          <ol className="relative grid grid-cols-2 gap-y-5 text-center max-sm:grid-cols-4 max-sm:gap-y-1 lg:grid-cols-4 lg:pb-14">
             <svg
               viewBox="0 0 1000 125"
               preserveAspectRatio="none"
@@ -191,37 +231,45 @@ export function HeroJourney({ children }) {
                 />
               </motion.div>
             </div>
-            {steps.map(({ number, title, description, image, Icon }, index) => {
+            {mobileStops[activeStep] && (
+              <motion.div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 z-10 lg:hidden"
+                initial={false}
+                animate={mobileStops[activeStep]}
+                transition={{
+                  duration: reduceMotion ? 0 : transitionDuration,
+                  ease: [0.45, 0, 0.2, 1],
+                }}
+              >
+                <div className="absolute bottom-2 grid size-[76px] -translate-x-1/2 place-items-center max-sm:bottom-0 max-sm:size-16">
+                  <span className="absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-loopie-pink-300/50 blur-[3px]" />
+                  {steps.map(({ number, image }, index) => (
+                    <img
+                      key={number}
+                      src={image}
+                      alt=""
+                      className={`absolute inset-0 size-full object-contain ${activeStep === index ? "opacity-100" : "opacity-0"}`}
+                    />
+                  ))}
+                </div>
+              </motion.div>
+            )}
+            {steps.map(({ number, title, description, Icon }, index) => {
               const active = activeStep === index;
               return (
                 <li
                   key={number}
                   aria-current={active ? "step" : undefined}
-                  className="relative flex flex-col items-center px-1 lg:nth-of-type-2:translate-y-5 lg:nth-of-type-3:translate-y-15 lg:nth-of-type-4:translate-y-[15px]"
+                  className="relative flex flex-col items-center px-1 max-sm:col-span-2 max-sm:first-of-type:col-start-2 max-sm:first-of-type:row-start-1 max-sm:nth-of-type-2:col-start-3 max-sm:nth-of-type-2:row-start-2 max-sm:nth-of-type-3:col-start-2 max-sm:nth-of-type-3:row-start-3 max-sm:last-of-type:col-start-1 max-sm:last-of-type:row-start-2 lg:nth-of-type-2:translate-y-5 lg:nth-of-type-3:translate-y-15 lg:nth-of-type-4:translate-y-[15px]"
                 >
-                  <div className="relative mb-2 grid h-[76px] w-full place-items-center">
-                    {active ? (
-                      <motion.div
-                        layoutId="hero-journey-character"
-                        className="absolute bottom-2 grid size-[76px] place-items-center lg:hidden"
-                        transition={{
-                          layout: {
-                            duration: reduceMotion ? 0 : transitionDuration,
-                            ease: [0.45, 0, 0.2, 1],
-                          },
-                        }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-loopie-pink-300/50 blur-[3px]"
-                        />
-                        <img
-                          src={image}
-                          alt=""
-                          className="relative size-full object-contain"
-                        />
-                      </motion.div>
-                    ) : (
+                  <div
+                    ref={(icon) => {
+                      stepIcons.current[index] = icon;
+                    }}
+                    className="relative mb-2 grid h-[76px] w-full place-items-center max-sm:h-16"
+                  >
+                    {!active && (
                       <Icon
                         aria-hidden="true"
                         strokeWidth={1.5}

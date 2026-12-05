@@ -6,22 +6,34 @@ import { DialogFooter } from "@/shared/components/ui/dialog";
 import { childFormSchema } from "../schemas/child.js";
 
 const fields = [
-  { name: "nickname", label: "اسم الطفل", maxLength: 100 },
+  {
+    name: "nickname",
+    label: "اسم الطفل",
+    placeholder: "مثال: ليان",
+    maxLength: 100,
+  },
   {
     name: "birthMonth",
-    label: "شهر الميلاد",
+    label: "شهر وسنة الميلاد",
     type: "month",
     placeholder: "YYYY-MM",
+    hint: "اختر الشهر والسنة من التقويم.",
   },
   {
     name: "heightCm",
     label: "الطول (سم)",
+    placeholder: "مثال: 95",
     type: "number",
     min: 1,
     max: 300,
     step: "any",
   },
-  { name: "style", label: "نمط الملابس", maxLength: 100 },
+  {
+    name: "style",
+    label: "نمط الملابس",
+    placeholder: "مثال: ملابس قطنية مريحة",
+    maxLength: 100,
+  },
 ];
 
 export function ChildForm({ child, save, onClose }) {
@@ -71,33 +83,63 @@ export function ChildForm({ child, save, onClose }) {
   }
 
   return (
-    <form className="grid gap-3" onSubmit={handleSubmit(submit)} noValidate>
-      {fields.map(({ name, label, ...props }) => (
-        <label key={name} className="grid gap-1 text-label">
-          {label}
-          <Input
-            {...props}
-            {...register(name)}
-            aria-invalid={Boolean(errors[name])}
-            aria-describedby={errors[name] ? `child-${name}-error` : undefined}
-          />
-          {errors[name] && (
-            <span
-              id={`child-${name}-error`}
-              role="alert"
-              className="text-sm text-error"
-            >
-              {errors[name].message}
+    <form
+      className="grid gap-4 sm:grid-cols-3"
+      onSubmit={handleSubmit(submit)}
+      noValidate
+    >
+      {fields.map(({ name, label, hint, ...props }) => {
+        const required =
+          name === "nickname" || name === "birthMonth" || child?.[name] != null;
+        const hintId = hint ? `child-${name}-hint` : undefined;
+        const errorId = errors[name] ? `child-${name}-error` : undefined;
+        const layout =
+          { heightCm: "sm:col-span-1", style: "sm:col-span-2" }[name] ??
+          "sm:col-span-3";
+        return (
+          <label
+            key={name}
+            className={`grid min-w-0 content-start gap-1 text-label ${layout}`}
+          >
+            <span>
+              {label}
+              {!required && (
+                <span className="ms-1 text-caption text-muted-foreground">
+                  (اختياري)
+                </span>
+              )}
             </span>
-          )}
-        </label>
-      ))}
+            <Input
+              {...props}
+              {...register(name)}
+              required={required}
+              aria-invalid={Boolean(errors[name])}
+              aria-describedby={
+                [hintId, errorId].filter(Boolean).join(" ") || undefined
+              }
+            />
+            {hint && (
+              <span
+                id={hintId}
+                className="text-sm font-normal text-muted-foreground"
+              >
+                {hint}
+              </span>
+            )}
+            {errors[name] && (
+              <span id={errorId} role="alert" className="text-sm text-error">
+                {errors[name].message}
+              </span>
+            )}
+          </label>
+        );
+      })}
       {errors.root && (
-        <p role="alert" className="text-sm text-error">
+        <p role="alert" className="text-sm text-error sm:col-span-3">
           {errors.root.message}
         </p>
       )}
-      <DialogFooter className="mt-2">
+      <DialogFooter className="mt-1 border-t border-border/25 pt-4 sm:col-span-3">
         <Button
           type="button"
           variant="outline"
