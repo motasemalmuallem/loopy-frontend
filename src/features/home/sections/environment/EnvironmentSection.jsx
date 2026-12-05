@@ -37,6 +37,8 @@ export function EnvironmentSection({ content = environmentContent }) {
           src={content.illustration}
           alt={content.illustrationAlt}
           backdrop={content.illustrationBackdrop}
+          badge={content.illustrationBadge}
+          badgeAlt={content.illustrationBadgeAlt}
         />
         {content.benefits?.length > 0 && (
           <ul className="mx-auto grid w-full max-w-lg grid-cols-3 gap-2 sm:gap-3 lg:col-start-1 lg:row-start-2 lg:mx-0">
