@@ -20,7 +20,6 @@ const offerTypes = [
 const ranges = [
   ["age", "العمر (بالأشهر)", "ageFrom", "ageTo"],
   ["height", "الطول (سم)", "heightFrom", "heightTo"],
-  ["date", "تاريخ إضافة المنتج", "dateFrom", "dateTo"],
   ["price", "السعر (بالنقاط)", "minPrice", "maxPrice"],
 ];
 
@@ -194,17 +193,10 @@ export function CatalogFilters({
             {ranges.map(([key, title, from, to]) => {
               const invalid = invalidRanges[key];
               const errorId = `catalog-${key}-error`;
-              const isDate = key === "date";
               return (
                 <fieldset key={key} className="min-w-0">
                   <legend className="mb-1 text-label">{title}</legend>
-                  <div
-                    className={
-                      isDate
-                        ? "grid gap-2 sm:grid-cols-2 lg:grid-cols-1"
-                        : "grid grid-cols-2 gap-2"
-                    }
-                  >
+                  <div className="grid grid-cols-2 gap-2">
                     {[
                       [from, "من"],
                       [to, "إلى"],
@@ -215,9 +207,9 @@ export function CatalogFilters({
                       >
                         {label}
                         <input
-                          type={isDate ? "date" : "number"}
-                          min={isDate ? undefined : "0"}
-                          step={isDate ? undefined : "any"}
+                          type="number"
+                          min="0"
+                          step="any"
                           name={name}
                           value={filters[name]}
                           onChange={update}
@@ -234,9 +226,7 @@ export function CatalogFilters({
                       role="alert"
                       className="mt-1 text-sm text-error"
                     >
-                      {isDate
-                        ? "تاريخ البداية يجب أن يسبق تاريخ النهاية أو يساويه."
-                        : "أدخل قيماً غير سالبة، وتأكد أن الحد الأدنى لا يتجاوز الحد الأعلى."}
+                      أدخل قيماً غير سالبة، وتأكد أن الحد الأدنى لا يتجاوز الحد الأعلى.
                     </p>
                   )}
                 </fieldset>

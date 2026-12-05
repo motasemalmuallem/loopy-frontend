@@ -14,7 +14,8 @@ export function useNotifications(enabled = true) {
   const accountId = useAccountId();
   return useQuery({
     queryKey: ["admin", "notifications", accountId],
-    queryFn: ({ signal }) => listNotifications(accountId, signal),
+    // Let the header and notifications page reuse a request across remounts.
+    queryFn: () => listNotifications(accountId),
     enabled: enabled && Boolean(accountId),
     staleTime: 30_000,
   });

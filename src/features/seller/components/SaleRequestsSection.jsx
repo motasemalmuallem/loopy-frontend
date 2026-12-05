@@ -56,7 +56,9 @@ export function SaleRequestsSection({ userId }) {
     detail.data ??
     (detailRouteMissing ? rows.find((row) => row.id === id) : undefined);
   const canDecide =
-    request?.status?.toUpperCase() === "APPROVED" && !request.deliveryMethod;
+    request?.status?.toUpperCase() === "APPROVED" &&
+    !request.deliveryMethod &&
+    !decision.isSuccess;
 
   function setRequest(requestId) {
     decision.reset();

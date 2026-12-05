@@ -1,5 +1,6 @@
 import { Link } from "react-router";
-import { CircleCheck, ReceiptText } from "lucide-react";
+import { CircleCheck, Copy, ReceiptText, UserRound } from "lucide-react";
+import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
 import { Button } from "@/shared/components/ui/button";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
@@ -17,59 +18,86 @@ function displayPoints(value) {
   return String(value).replace(/(\.\d*?[1-9])0+$|\.0+$/, "$1");
 }
 
+async function copyReference(referenceId) {
+  try {
+    await navigator.clipboard.writeText(referenceId);
+    toast.success("تم نسخ رقم المرجع.");
+  } catch {
+    toast.error("تعذّر النسخ. يمكنك تحديد رقم المرجع ونسخه يدوياً.");
+  }
+}
+
 export function CheckoutReceipt({ id, onClose }) {
   const query = useCheckoutReceipt(id);
   const receipt = query.data;
   return (
     <section
       dir="rtl"
-      className="grid min-w-0 gap-4 rounded-2xl border border-primary/15 bg-background p-4 sm:p-5"
+      className="grid min-w-0 gap-4 rounded-3xl border border-primary/15 bg-card p-4 shadow-sm sm:p-5"
       aria-label="إيصال الطلب"
     >
       {receipt ? (
         <>
-          <div className="flex items-center gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-loopie-soft-blue text-primary">
-              <CircleCheck aria-hidden="true" className="size-5" />
-            </span>
-            <h2 className="text-heading-sm">تم تأكيد الطلب</h2>
+          <div className="grid gap-3 rounded-2xl bg-loopie-soft-blue p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+            <div className="flex min-w-0 items-center gap-3" role="status">
+              <span className="grid size-11 shrink-0 place-items-center rounded-full bg-background text-success">
+                <CircleCheck aria-hidden="true" className="size-6" />
+              </span>
+              <h2 className="text-heading-sm">تم تأكيد الطلب</h2>
+            </div>
+            <dl className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-xl bg-background px-3 py-2 sm:grid">
+              <dt className="text-sm font-semibold">الإجمالي المدفوع</dt>
+              <dd className="font-bold text-primary">
+                <bdi dir="ltr" className="text-2xl tabular-nums">
+                  {displayPoints(receipt.totalPoints)}
+                </bdi>{" "}
+                نقطة
+              </dd>
+            </dl>
           </div>
-          <dl className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-loopie-soft-blue px-4 py-3">
-            <dt className="text-sm font-semibold">الإجمالي المدفوع</dt>
-            <dd className="font-bold text-primary">
-              <bdi dir="ltr" className="text-xl tabular-nums">
-                {displayPoints(receipt.totalPoints)}
-              </bdi>{" "}
-              نقطة
-            </dd>
-          </dl>
           <ul
             aria-label="تفاصيل الطلب"
-            className="divide-y divide-border rounded-xl border border-border"
+            className="divide-y divide-border/25 rounded-xl border border-border/30"
           >
             {receipt.results.map(({ kind, referenceId, chargedPoints }) => (
               <li
                 key={`${kind}-${referenceId}`}
-                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-3 py-3 text-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 px-3 py-3 text-sm sm:px-4"
               >
                 <ReceiptText
                   aria-hidden="true"
-                  className="size-4 text-primary"
+                  className="mt-1 size-4 text-primary"
                 />
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {kinds[kind.toLowerCase()] ?? kind}
                   </p>
-                  <p className="mt-1 wrap-anywhere text-caption text-muted-foreground">
-                    رقم المرجع <bdi dir="ltr">{referenceId}</bdi>
-                  </p>
                 </div>
-                <strong className="col-start-2 text-primary sm:col-start-3">
+                <strong className="text-primary">
                   <bdi dir="ltr" className="tabular-nums">
                     {displayPoints(chargedPoints)}
                   </bdi>{" "}
                   نقطة
                 </strong>
+                <div className="col-span-3 flex min-w-0 items-center justify-between gap-2 rounded-lg bg-background px-3 py-1">
+                  <p className="min-w-0 wrap-anywhere text-caption text-muted-foreground">
+                    رقم المرجع{" "}
+                    <bdi dir="ltr" className="select-all">
+                      {referenceId}
+                    </bdi>
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    icon={Copy}
+                    className="shrink-0"
+                    aria-label={`نسخ رقم المرجع ${referenceId}`}
+                    onClick={() => copyReference(referenceId)}
+                  >
+                    نسخ
+                  </Button>
+                </div>
               </li>
             ))}
           </ul>
@@ -88,12 +116,15 @@ export function CheckoutReceipt({ id, onClose }) {
       ) : (
         <LoadingIndicator label="جارٍ تحميل إيصال الطلب…" />
       )}
-      <div className="grid gap-2 border-t border-border pt-4 sm:flex sm:flex-wrap">
+      <div className="grid gap-2 border-t border-border/25 pt-4 sm:flex sm:flex-wrap">
         <Button asChild variant="storefront">
-          <Link to={paths.profile}>عرض حسابي</Link>
+          <Link to={paths.profile}>
+            <UserRound aria-hidden="true" />
+            عرض حسابي
+          </Link>
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>
-          إغلاق
+          إغلاق الإيصال
         </Button>
       </div>
     </section>

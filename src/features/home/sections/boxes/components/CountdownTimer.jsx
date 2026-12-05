@@ -4,8 +4,10 @@ import { useCountdown } from "../hooks/useCountdown";
 function CountdownUnit({ value, label }) {
   return (
     <li className="grid min-h-10 min-w-0 place-content-center rounded-lg border border-loopie-gold-300 bg-background px-0.5 py-0.5 text-center sm:min-h-14 sm:py-1 lg:aspect-square lg:rounded-xl">
-      <span className="text-base tabular-nums text-center lg:text-xl">{value}</span>
-      <span dir="rtl" className="text-xs lg:text-lg text-center">
+      <span className="text-lg leading-tight font-extrabold tabular-nums text-primary lg:text-2xl">
+        {value}
+      </span>
+      <span dir="rtl" className="mt-1 text-xs font-medium text-muted-foreground sm:text-sm">
         {label}
       </span>
     </li>

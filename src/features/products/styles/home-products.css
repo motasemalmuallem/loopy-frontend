@@ -4,4 +4,45 @@
 .home-products .product-art{height:auto!important;aspect-ratio:1.48}.home-products .product-photo{background-size:366% auto;background-position:91.5% 16%}.home-products .product-photo.p1{background-position:49.35% 16%}.home-products .product-photo.p2{background-position:6.9% 16%}.home-products .product-art>.pill{min-width:70px;align-items:center;justify-content:center;text-align:center;top:9px;right:8px;padding:8px 10px;background:var(--color-loopie-gold-100);font-size:13px}.home-products .detail-grid>.product-art{aspect-ratio:1.2}.home-products .detail-grid>.product-art .product-photo{background-size:390% auto;background-position:92.5% 10%}.home-products .detail-grid>.product-art .p1{background-position:49.5% 10%}.home-products .detail-grid>.product-art .p2{background-position:7.8% 10%}.home-products .detail-grid>.product-art>.pill{top:12px;right:12px}
 @media(max-width:760px){.home-products .products-toolbar>.row{display:flex;gap:6px}.home-products .products-toolbar>.row .icon-btn{height:32px;width:32px}.home-products .products-toolbar{flex-wrap:wrap}.home-products .carousel>.product-card{flex-basis:91%;max-width:none}}
 
-.home-products .carousel-viewport{overflow:hidden}.home-products .carousel{display:flex;gap:24px;padding:3px 2px 20px;touch-action:pan-y pinch-zoom}.home-products .product-card{min-width:0}@media(max-width:760px){.home-products .carousel{gap:14px}}@media(prefers-reduced-motion:reduce){.home-products *{transition:none!important}}
+.home-products .carousel-viewport {
+  overflow: hidden;
+}
+
+.home-products .carousel {
+  --carousel-gap: 24px;
+  display: flex;
+  gap: var(--carousel-gap);
+  padding: 3px 2px 20px;
+  touch-action: pan-y pinch-zoom;
+}
+
+.home-products .carousel > .product-card {
+  flex-basis: calc((100% - 2 * var(--carousel-gap)) / 3);
+  min-width: 0;
+  transition-property: box-shadow;
+}
+
+.home-products .carousel > .product-card:hover {
+  transform: none;
+}
+
+/* Embla uses the last slide's end margin to measure the loop seam. */
+.home-products .carousel > .product-card:last-child:nth-child(n + 4) {
+  margin-inline-end: var(--carousel-gap);
+}
+
+@media (max-width: 760px) {
+  .home-products .carousel {
+    --carousel-gap: 14px;
+  }
+
+  .home-products .carousel > .product-card {
+    flex-basis: 91%;
+  }
+
+  .home-products .carousel > .product-card:last-child:nth-child(n + 3) {
+    margin-inline-end: var(--carousel-gap);
+  }
+}
+
+@media(prefers-reduced-motion:reduce){.home-products *{transition:none!important}}

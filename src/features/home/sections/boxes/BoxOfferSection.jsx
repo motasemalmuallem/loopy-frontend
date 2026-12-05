@@ -1,7 +1,4 @@
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { Link } from "react-router";
-import { paths } from "@/app/router/paths.js";
-import { Button } from "@/shared/components/ui/button";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { BackgroundDecor } from "./components/BackgroundDecor";
 import { BoxOfferCard } from "./components/BoxOfferCard";
@@ -22,7 +19,7 @@ export function BoxOfferSection({ offer }) {
       dir="rtl"
       aria-labelledby={hasOffer ? "boxes-title" : undefined}
       aria-label={hasOffer ? undefined : "الباقات"}
-      className="relative isolate overflow-hidden home-section-spacing font-sans"
+      className="relative isolate scroll-mt-20 overflow-hidden py-6 font-sans sm:py-8 lg:scroll-mt-24 lg:py-4"
     >
       <BackgroundDecor />
 
