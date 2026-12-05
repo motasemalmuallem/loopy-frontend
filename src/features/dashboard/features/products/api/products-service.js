@@ -239,3 +239,9 @@ export async function exportProductsCsv(search) {
   }
   return { blob, filename: name };
 }
+
+export async function exportAllProductsWorkbook() {
+  const { blob } = await exportProductsCsv("");
+  const { productsWorkbook } = await import("../utils/products-workbook.js");
+  return productsWorkbook(blob);
+}

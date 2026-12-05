@@ -1,3 +1,11 @@
+import {
+  Archive,
+  ArchiveRestore,
+  Eye,
+  EyeOff,
+  Pencil,
+  Upload,
+} from "lucide-react";
 import { ProductImage } from "./ProductImage";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import { RecordListTable } from "../../../ui/record-list";
@@ -26,6 +34,15 @@ const productColumns = [
   ["status", ""],
   ["date", "hidden 2xl:table-cell"],
 ];
+
+const productActionIcons = {
+  view: Eye,
+  edit: Pencil,
+  hide: EyeOff,
+  publish: Upload,
+  archive: Archive,
+  restore: ArchiveRestore,
+};
 
 export function ProductBadge({ status, t }) {
   const variant =
@@ -150,14 +167,18 @@ export default function ProductsTable({
                   renderActions(product)
                 ) : (
                   <RowActionsMenu label={t("actions") + " · " + name}>
-                    {["view", "edit", ...actions].map((action) => (
-                      <RowActionItem
-                        key={action}
-                        onSelect={() => onAction(action, product)}
-                      >
-                        {t(action)}
-                      </RowActionItem>
-                    ))}
+                    {["view", "edit", ...actions].map((action) => {
+                      const Icon = productActionIcons[action];
+                      return (
+                        <RowActionItem
+                          key={action}
+                          onSelect={() => onAction(action, product)}
+                        >
+                          <Icon aria-hidden="true" />
+                          {t(action)}
+                        </RowActionItem>
+                      );
+                    })}
                   </RowActionsMenu>
                 )}
               </TableCell>

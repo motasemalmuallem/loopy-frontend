@@ -1,7 +1,7 @@
 import { stockStatus } from "../utils/product-rules";
 
 const copy = {
-  exportCsv: "تصدير النتائج CSV",
+  exportExcel: "تصدير كل المنتجات Excel",
   exportError: "تعذّر تصدير المنتجات.",
   title: "المنتجات",
   activity: "سجل النشاط",

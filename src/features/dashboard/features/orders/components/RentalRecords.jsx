@@ -91,22 +91,7 @@ const rentalStatusGroups = [
 ]);
 const points = new Intl.NumberFormat("ar-SY", { maximumFractionDigits: 18 });
 
-export function RentalSummary({ stats, total }) {
-  if (!stats && total != null) {
-    return (
-      <SummaryMetrics
-        label="ملخّص الإيجار"
-        items={[
-          {
-            label: "إجمالي النتائج",
-            value: number(total),
-            icon: ClipboardList,
-            tone: "primary",
-          },
-        ]}
-      />
-    );
-  }
+export function RentalSummary({ stats }) {
   if (!stats) return null;
 
   return (

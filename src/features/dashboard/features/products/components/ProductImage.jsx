@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Package } from "lucide-react";
+import { ImageOff, Package } from "lucide-react";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { cn } from "@/lib/cn.js";
 import { getProductImage } from "../api/products-service.js";
@@ -72,17 +72,21 @@ export function ProductImage({
   }, [blob]);
 
   const imageKey = reference || src;
+  const showError = fallbackText && (!imageKey || failedSrc === imageKey);
   if (!imageKey || failedSrc === imageKey || (reference && !blob)) {
     return (
       <span
         ref={placeholder}
         className={cn("text-muted-foreground", className)}
-        role={alt ? "img" : undefined}
-        aria-label={alt || undefined}
+        role={showError ? "status" : alt ? "img" : undefined}
+        aria-label={showError ? undefined : alt || undefined}
       >
         <span className="grid size-full place-items-center text-center text-sm">
-          {fallbackText && failedSrc === imageKey ? (
-            fallbackText
+          {showError ? (
+            <span className="flex flex-col items-center gap-2 p-2">
+              <ImageOff className="size-5" aria-hidden="true" />
+              {fallbackText}
+            </span>
           ) : (
             <Package className="size-6" aria-hidden="true" />
           )}
