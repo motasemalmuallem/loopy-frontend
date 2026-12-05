@@ -1,12 +1,13 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { useRef, useState } from "react";
-import { Package, Pencil, Plus, Save } from "lucide-react";
+import { Package, Plus, Save } from "lucide-react";
 import { useSaveInventoryUnit } from "../hooks/useInventory.js";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -212,12 +213,12 @@ export function InventoryDialog({
   unit,
   sizes,
   onDismiss,
-  onEdit,
   onSave,
   onCloseAutoFocus,
 }) {
   const titleRef = useRef(null);
   const details = mode === "details";
+  const Content = details ? DashboardDetailsSheet : DashboardDialogContent;
   return (
     <Dialog
       open={Boolean(mode)}
@@ -226,11 +227,11 @@ export function InventoryDialog({
       }}
     >
       {mode && (
-        <DialogContent
+        <Content
           dir="rtl"
           className={
             details
-              ? "flex max-w-xl flex-col overflow-hidden p-0 sm:p-0"
+              ? "flex sm:max-w-xl flex-col overflow-hidden p-0 sm:p-0"
               : undefined
           }
           onOpenAutoFocus={
@@ -279,21 +280,9 @@ export function InventoryDialog({
             </div>
           </DialogHeader>
           {details ? (
-            <>
-              <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
-                <UnitDetails unit={unit} />
-              </div>
-              <DialogFooter className="m-0 shrink-0 border-t px-5 py-3">
-                <Button
-                  variant="outline"
-                  icon={Pencil}
-                  onClick={onEdit}
-                  type="button"
-                >
-                  تعديل بيانات القطعة
-                </Button>
-              </DialogFooter>
-            </>
+            <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">
+              <UnitDetails unit={unit} />
+            </div>
           ) : (
             <UnitForm
               key={unit?.id ?? "new"}
@@ -302,7 +291,7 @@ export function InventoryDialog({
               onSave={onSave}
             />
           )}
-        </DialogContent>
+        </Content>
       )}
     </Dialog>
   );

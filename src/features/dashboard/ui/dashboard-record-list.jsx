@@ -7,21 +7,19 @@ import {
   RecordListTable,
   RecordListToolbar,
   RecordSearch,
-} from "../../../ui/record-list";
-import { Filter } from "../../../ui/select-filter";
+} from "./record-list";
+import { Filter } from "./select-filter";
 import {
   TableBody,
   TableHead,
   TableHeader,
   TableRow,
   TableState,
-} from "../../../../../shared/components/ui/table";
-import { getTablePageSize } from "../../../constants/table-page-size";
-import { TablePagination } from "../../../ui/table-pagination";
+} from "@/shared/components/ui/table";
+import { getTablePageSize } from "../constants/table-page-size";
+import { TablePagination } from "./table-pagination";
 
-const layout = "two-filters";
-
-export function ServiceRecordList({
+export function DashboardRecordList({
   query,
   title,
   columns,
@@ -57,6 +55,14 @@ export function ServiceRecordList({
       ? query.data
       : { page, pages, size, rows: visibleRows, total: rows.length };
   const filterKeys = ["q", ...filters.map(({ key }) => key)];
+  const controls = filters.flatMap(({ key, label, options, groups }) =>
+    (groups ?? [[label, options]]).map(([title, choices]) => ({
+      key,
+      title,
+      choices,
+    })),
+  );
+  const layout = controls.length > 2 ? "wrap" : "two-filters";
 
   function update(key, value) {
     const next = new URLSearchParams(params);
@@ -81,16 +87,21 @@ export function ServiceRecordList({
           placeholder={placeholder}
           onChange={(event) => update("q", event.target.value)}
         />
-        {filters.map(({ key, label, options }) => (
-          <Filter
-            key={key}
-            compact
-            label={label}
-            value={params.get(key)}
-            options={[["all", "الكل"], ...options]}
-            onChange={(value) => update(key, value)}
-          />
-        ))}
+        {controls.map(({ key, title, choices }) => {
+          const selected = params.get(key);
+          return (
+            <Filter
+              key={`${key}:${title}`}
+              compact
+              label={title}
+              value={
+                choices.some(([value]) => value === selected) ? selected : ""
+              }
+              options={[["all", "الكل"], ...choices]}
+              onChange={(value) => update(key, value)}
+            />
+          );
+        })}
         <RecordClearFilters
           layout={layout}
           disabled={!filterKeys.some((key) => params.has(key))}

@@ -1,6 +1,11 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useId, useState } from "react";
 import { z } from "zod";
-import { Plus } from "lucide-react";
+import { ClipboardCheck, Coins, Plus } from "lucide-react";
+import {
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -17,7 +22,6 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -438,22 +442,20 @@ export function RentalInventory() {
       row.soldAt ? (
         "—"
       ) : (
-        <div className="flex flex-wrap justify-center gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setModal({ resource: "keep-price", unit: row })}
+        <RowActionsMenu label={`إجراءات القطعة ${row.assetCode}`}>
+          <RowActionItem
+            onSelect={() => setModal({ resource: "keep-price", unit: row })}
           >
+            <Coins aria-hidden="true" />
             سعر الاحتفاظ
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setModal({ resource: "care", unit: row })}
+          </RowActionItem>
+          <RowActionItem
+            onSelect={() => setModal({ resource: "care", unit: row })}
           >
+            <ClipboardCheck aria-hidden="true" />
             تسجيل العناية
-          </Button>
-        </div>
+          </RowActionItem>
+        </RowActionsMenu>
       ),
     ];
   }
@@ -539,7 +541,10 @@ export function RentalInventory() {
         }}
       >
         {modal && (
-          <DialogContent dir={dir} className="max-h-dvh overflow-y-auto">
+          <DashboardDialogContent
+            dir={dir}
+            className="max-h-dvh overflow-y-auto"
+          >
             <DialogHeader>
               <DialogTitle>{titles[modal.resource]}</DialogTitle>
               <DialogDescription>
@@ -561,7 +566,7 @@ export function RentalInventory() {
                 mutation.reset();
               }}
             />
-          </DialogContent>
+          </DashboardDialogContent>
         )}
       </Dialog>
     </Tabs>

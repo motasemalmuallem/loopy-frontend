@@ -15,6 +15,22 @@ export function Filter({
   compact = false,
   icon: Icon,
 }) {
+  function renderOption([key, title]) {
+    return (
+      <SelectItem
+        key={key}
+        value={key}
+        className={
+          compact
+            ? "cursor-pointer data-[highlighted]:bg-muted data-[highlighted]:text-foreground"
+            : undefined
+        }
+      >
+        {title}
+      </SelectItem>
+    );
+  }
+
   return (
     <label className="grid min-w-0 gap-1.5 text-label">
       {label}
@@ -36,19 +52,7 @@ export function Filter({
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper" align="start">
-          {options.map(([key, title]) => (
-            <SelectItem
-              key={key}
-              value={key}
-              className={
-                compact
-                  ? "cursor-pointer data-[highlighted]:bg-muted data-[highlighted]:text-foreground"
-                  : undefined
-              }
-            >
-              {title}
-            </SelectItem>
-          ))}
+          {options.map(renderOption)}
         </SelectContent>
       </Select>
     </label>

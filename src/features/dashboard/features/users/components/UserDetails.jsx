@@ -1,15 +1,15 @@
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import { DashboardOverlayHeader } from "@/features/dashboard/ui/dashboard-overlay";
+import {
+  DetailsSection,
+  DetailsField,
+} from "@/features/dashboard/ui/details-section";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Package, ShoppingBag, Store, UserRound } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../../../../shared/components/ui/dialog";
+import { Dialog } from "../../../../../shared/components/ui/dialog";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { useUser } from "../hooks/useUsers.js";
 
@@ -21,30 +21,25 @@ export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DashboardDetailsSheet
         dir={getDashboardDirection()}
-        className="max-w-2xl"
         onCloseAutoFocus={onCloseAutoFocus}
+        header={
+          <DashboardOverlayHeader
+            title={fields["الاسم"]}
+            description={
+              <>
+                تفاصيل الحساب · <bdi>{row.id}</bdi>
+              </>
+            }
+            icon={UserRound}
+          />
+        }
       >
-        <DialogHeader className="flex items-center gap-3 space-y-0 border-b pb-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <UserRound className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <DialogTitle className="wrap-anywhere">
-              {fields["الاسم"]}
-            </DialogTitle>
-            <DialogDescription>
-              تفاصيل الحساب · <bdi>{row.id}</bdi>
-            </DialogDescription>
-          </div>
-        </DialogHeader>
-
         {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
         {query.isError && <p role="alert">{query.error.message}</p>}
-        <section className="space-y-2">
-          <h3 className="text-label">بيانات الحساب</h3>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-surface border bg-muted/40 p-4">
+        <DetailsSection title="بيانات الحساب" icon={UserRound}>
+          <dl className="grid gap-2 rounded-xl bg-muted/35 p-3">
             {Object.entries({
               الهاتف: fields["الهاتف"],
               المدينة: fields["المدينة"],
@@ -53,10 +48,12 @@ export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
               "تاريخ الإنشاء": fields["تاريخ الإنشاء"],
               البائع: fields["البائع"],
             }).map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-caption text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-sm font-medium wrap-anywhere">
-                  {label === "الدور" ? (
+              <DetailsField
+                key={label}
+                inline
+                label={label}
+                value={
+                  label === "الدور" && value ? (
                     <Badge
                       variant={
                         admin ? "secondary" : worker ? "warning" : "success"
@@ -68,13 +65,13 @@ export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
                       {value}
                     </Badge>
                   ) : (
-                    <bdi>{value}</bdi>
-                  )}
-                </dd>
-              </div>
+                    value
+                  )
+                }
+              />
             ))}
           </dl>
-        </section>
+        </DetailsSection>
 
         <section className="mt-5 space-y-2">
           <h3 className="text-label">نشاط الحساب</h3>
@@ -110,7 +107,7 @@ export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
             ]}
           />
         </section>
-      </DialogContent>
+      </DashboardDetailsSheet>
     </Dialog>
   );
 }

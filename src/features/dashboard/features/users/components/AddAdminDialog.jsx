@@ -1,3 +1,4 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useState } from "react";
 import { Mail, UserPlus, UserRound } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +8,6 @@ import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -56,7 +56,7 @@ export function AddAdminDialog() {
       <DialogTrigger asChild>
         <Button icon={UserPlus}>إضافة أدمن</Button>
       </DialogTrigger>
-      <DialogContent
+      <DashboardDialogContent
         dir={getDashboardDirection()}
         className="max-h-[calc(100dvh-2rem)] overflow-y-auto"
       >
@@ -112,7 +112,7 @@ export function AddAdminDialog() {
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
+      </DashboardDialogContent>
     </Dialog>
   );
 }

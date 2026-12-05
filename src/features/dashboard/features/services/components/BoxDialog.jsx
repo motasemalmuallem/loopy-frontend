@@ -1,13 +1,13 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useState } from "react";
 import { isMockMode } from "@/lib/api/apiConfig.js";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -15,13 +15,16 @@ import {
   DialogTrigger,
 } from "../../../../../shared/components/ui/dialog";
 import { Input } from "../../../../../shared/components/ui/input";
-import { RowActionButton } from "../../../ui/row-action-button";
 import { boxAudiences, matchingBoxProducts } from "../utils/box-rules.js";
 import { useBoxOptions, useSaveBox } from "../hooks/useBoxes.js";
 
-export function BoxDialog({ box }) {
-  const [open, setOpen] = useState(false);
+export function BoxDialog({ box, onClose }) {
+  const [open, setOpen] = useState(Boolean(box));
   const mutation = useSaveBox(box?.id);
+  function close() {
+    setOpen(false);
+    onClose?.();
+  }
 
   return (
     <Dialog
@@ -29,21 +32,16 @@ export function BoxDialog({ box }) {
       onOpenChange={(next) => {
         if (mutation.isPending) return;
         if (next) mutation.reset();
-        setOpen(next);
+        if (next) setOpen(true);
+        else close();
       }}
     >
-      <DialogTrigger asChild>
-        {box ? (
-          <RowActionButton
-            label="تعديل"
-            icon={Pencil}
-            aria-label={`تعديل ${box.name}`}
-          />
-        ) : (
+      {!box && (
+        <DialogTrigger asChild>
           <Button icon={Plus}>إضافة صندوق</Button>
-        )}
-      </DialogTrigger>
-      <DialogContent
+        </DialogTrigger>
+      )}
+      <DashboardDialogContent
         dir={getDashboardDirection()}
         className="flex max-h-[calc(100dvh-2rem)] max-w-2xl flex-col overflow-hidden"
       >
@@ -59,16 +57,16 @@ export function BoxDialog({ box }) {
           <BoxForm
             box={box}
             mutation={mutation}
-            onCancel={() => setOpen(false)}
+            onCancel={close}
             onSaved={() => {
-              setOpen(false);
+              close();
               toast.success(
                 box ? "تم حفظ تعديلات الصندوق." : "تمت إضافة الصندوق.",
               );
             }}
           />
         )}
-      </DialogContent>
+      </DashboardDialogContent>
     </Dialog>
   );
 }

@@ -1,3 +1,4 @@
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -6,7 +7,6 @@ import {
   Check,
   ClipboardCheck,
   Eye,
-  MoreHorizontal,
   Shirt,
   ShoppingBag,
   Repeat2,
@@ -20,7 +20,6 @@ import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -36,13 +35,10 @@ import {
   RecordListFooter,
 } from "@/features/dashboard/ui/record-list";
 import { TablePagination } from "@/features/dashboard/ui/table-pagination";
-import { RowActionButton } from "@/features/dashboard/ui/row-action-button";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import {
   TableBody,
   TableCell,
@@ -75,39 +71,31 @@ function NotificationActions({ row, tasks, status, timestamp, markRead }) {
 
   return (
     <>
-      <DropdownMenu dir={dir}>
-        <DropdownMenuTrigger asChild>
-          <RowActionButton
-            ref={trigger}
-            icon={MoreHorizontal}
-            label={`إجراءات ${row.title} · ${row.reference}`}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          onCloseAutoFocus={(event) => {
-            if (open) event.preventDefault();
-          }}
-        >
-          <DropdownMenuItem onSelect={() => setOpen(true)}>
-            <Eye aria-hidden="true" />
-            عرض التفاصيل
-          </DropdownMenuItem>
-          {!tasks && !row.read && (
-            <DropdownMenuItem
-              disabled={markRead.isPending}
-              onSelect={() => markRead.mutate([row.id])}
-            >
-              <Check aria-hidden="true" />
-              تحديد كمقروء
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <RowActionsMenu
+        label={`إجراءات ${row.title} · ${row.reference}`}
+        triggerRef={trigger}
+        onCloseAutoFocus={(event) => {
+          if (open) event.preventDefault();
+        }}
+      >
+        <RowActionItem onSelect={() => setOpen(true)}>
+          <Eye aria-hidden="true" />
+          عرض التفاصيل
+        </RowActionItem>
+        {!tasks && !row.read && (
+          <RowActionItem
+            disabled={markRead.isPending}
+            onSelect={() => markRead.mutate([row.id])}
+          >
+            <Check aria-hidden="true" />
+            تحديد كمقروء
+          </RowActionItem>
+        )}
+      </RowActionsMenu>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent
+        <DashboardDetailsSheet
           dir={dir}
-          className="max-h-dvh overflow-y-auto text-start"
+          className="text-start"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             trigger.current?.focus();
@@ -159,7 +147,7 @@ function NotificationActions({ row, tasks, status, timestamp, markRead }) {
               <Button variant="outline">إغلاق</Button>
             </DialogClose>
           </DialogFooter>
-        </DialogContent>
+        </DashboardDetailsSheet>
       </Dialog>
     </>
   );
