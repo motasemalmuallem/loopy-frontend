@@ -1,5 +1,5 @@
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
 import {
-  DashboardDialogContent,
   DashboardLoopieIllustration,
   DashboardOverlayHeader,
   DashboardOverlayWave,
@@ -14,6 +14,7 @@ import {
   CalendarDays,
   ClipboardList,
   Eye,
+  Mail,
   MapPin,
   Truck,
   UserPlus,
@@ -37,10 +38,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -116,13 +114,15 @@ function AddWorker({ dir }) {
       <DialogTrigger asChild>
         <Button icon={UserPlus}>إضافة عامل</Button>
       </DialogTrigger>
-      <DashboardDialogContent dir={dir}>
-        <DialogHeader>
-          <DialogTitle>إضافة عامل توصيل</DialogTitle>
-          <DialogDescription>
-            أدخلي البريد الإلكتروني المؤكّد لحساب مسجّل بالموقع.
-          </DialogDescription>
-        </DialogHeader>
+      <DashboardActionDialog
+        dir={dir}
+        className="max-h-dvh"
+        title="إضافة عامل توصيل"
+        description="أدخل البريد الإلكتروني المؤكّد لحساب مسجّل بالموقع."
+        icon={Truck}
+        illustration={<DashboardLoopieIllustration />}
+        closeDisabled={mutation.isPending}
+      >
         <form
           className="grid gap-3"
           onSubmit={(event) => {
@@ -137,27 +137,39 @@ function AddWorker({ dir }) {
             });
           }}
         >
-          <label className="grid gap-1 text-label">
-            البريد الإلكتروني
-            <Input
-              name="email"
-              type="email"
-              dir="ltr"
-              autoComplete="email"
-              disabled={mutation.isPending}
-              required
-            />
-          </label>
-          {mutation.isError && (
-            <p role="alert" className="text-sm text-error">
-              {mutation.error.status === 409 &&
-              mutation.error.message.includes(
-                "registered account with verified email",
-              )
-                ? "لازم يكون العامل مسجّلاً بالموقع وبريده الإلكتروني مؤكّداً."
-                : mutation.error.message}
-            </p>
-          )}
+          <DetailsSection title="بيانات الحساب" icon={UserPlus} tone="pastel">
+            <label className="grid gap-1.5 text-label">
+              البريد الإلكتروني
+              <Input
+                name="email"
+                type="email"
+                icon={Mail}
+                placeholder="name@example.com"
+                dir="ltr"
+                autoComplete="email"
+                aria-invalid={mutation.isError}
+                aria-describedby={
+                  mutation.isError ? "delivery-worker-email-error" : undefined
+                }
+                disabled={mutation.isPending}
+                required
+              />
+            </label>
+            {mutation.isError && (
+              <p
+                id="delivery-worker-email-error"
+                role="alert"
+                className="text-sm text-error"
+              >
+                {mutation.error.status === 409 &&
+                mutation.error.message.includes(
+                  "registered account with verified email",
+                )
+                  ? "لازم يكون العامل مسجّلاً بالموقع وبريده الإلكتروني مؤكّداً."
+                  : mutation.error.message}
+              </p>
+            )}
+          </DetailsSection>
           <DialogFooter>
             <Button
               type="button"
@@ -167,12 +179,12 @@ function AddWorker({ dir }) {
             >
               إلغاء
             </Button>
-            <Button type="submit" loading={mutation.isPending}>
+            <Button type="submit" icon={UserPlus} loading={mutation.isPending}>
               إضافة
             </Button>
           </DialogFooter>
         </form>
-      </DashboardDialogContent>
+      </DashboardActionDialog>
     </Dialog>
   );
 }

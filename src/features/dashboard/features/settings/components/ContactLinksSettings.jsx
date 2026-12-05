@@ -1,4 +1,6 @@
-import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import { DashboardLoopieIllustration } from "@/features/dashboard/ui/dashboard-overlay";
+import { DetailsSection } from "@/features/dashboard/ui/details-section";
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -8,9 +10,7 @@ import { Switch } from "../../../../../shared/components/ui/switch";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import {
   Dialog,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
+  DialogFooter,
 } from "../../../../../shared/components/ui/dialog";
 import {
   Select,
@@ -202,99 +202,115 @@ export function ContactLinksSettings({ dir }) {
 
       <Dialog
         open={Boolean(editing)}
-        onOpenChange={(open) => !open && setEditing(null)}
+        onOpenChange={(open) => !open && !saving && setEditing(null)}
       >
         {editing && (
-          <DashboardDialogContent dir={dir}>
-            <DialogHeader>
-              <DialogTitle>
-                {editing.id ? "تعديل رابط التواصل" : "إضافة رابط التواصل"}
-              </DialogTitle>
-              <DialogDescription>
-                يحدد الترتيب موقع الرابط في واجهة المستخدم.
-              </DialogDescription>
-            </DialogHeader>
+          <DashboardActionDialog
+            dir={dir}
+            className="max-h-dvh"
+            title={editing.id ? "تعديل رابط التواصل" : "إضافة رابط التواصل"}
+            description="يحدد الترتيب موقع الرابط في واجهة المستخدم."
+            icon={Link2}
+            illustration={<DashboardLoopieIllustration />}
+            closeDisabled={saving}
+          >
             <form className="grid gap-3" onSubmit={save}>
-              <label className="grid gap-1">
-                المنصة
-                <Select
-                  dir={dir}
-                  value={editing.platform}
-                  onValueChange={(platform) =>
-                    setEditing((row) => ({ ...row, platform }))
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {contactPlatforms.map((platform) => (
-                      <SelectItem key={platform} value={platform}>
-                        {platformLabels[platform]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-              <label className="grid gap-1">
-                الرابط
-                <Input
-                  dir="ltr"
-                  value={editing.url}
-                  placeholder={
-                    editing.platform === "EMAIL"
-                      ? "mailto:hello@example.com"
-                      : "https://example.com"
-                  }
-                  onChange={(event) =>
-                    setEditing((row) => ({
-                      ...row,
-                      url: event.target.value,
-                    }))
-                  }
-                />
-              </label>
-              <label className="grid gap-1">
-                ترتيب العرض
-                <Input
-                  type="number"
-                  min="0"
-                  max="32767"
-                  value={editing.displayOrder}
-                  onChange={(event) =>
-                    setEditing((row) => ({
-                      ...row,
-                      displayOrder:
-                        event.target.value === ""
-                          ? 0
-                          : Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-              <label className="flex items-center gap-2">
-                <Switch
-                  checked={editing.isActive}
-                  onCheckedChange={(isActive) =>
-                    setEditing((row) => ({ ...row, isActive }))
-                  }
-                />
-                مفعّل
-              </label>
-              {!valid && (
-                <p className="text-sm text-destructive">
-                  أدخل رابطاً صالحاً للمنصة المحددة.
-                </p>
-              )}
-              <Button
-                type="submit"
-                loading={saving}
-                disabled={!valid || saving}
+              <DetailsSection
+                title={"بيانات الرابط"}
+                icon={Link2}
+                tone="pastel"
               >
-                حفظ
-              </Button>
+                <label className="grid gap-1">
+                  المنصة
+                  <Select
+                    dir={dir}
+                    value={editing.platform}
+                    onValueChange={(platform) =>
+                      setEditing((row) => ({ ...row, platform }))
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {contactPlatforms.map((platform) => (
+                        <SelectItem key={platform} value={platform}>
+                          {platformLabels[platform]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="grid gap-1">
+                  الرابط
+                  <Input
+                    dir="ltr"
+                    value={editing.url}
+                    placeholder={
+                      editing.platform === "EMAIL"
+                        ? "mailto:hello@example.com"
+                        : "https://example.com"
+                    }
+                    onChange={(event) =>
+                      setEditing((row) => ({
+                        ...row,
+                        url: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+                <label className="grid gap-1">
+                  ترتيب العرض
+                  <Input
+                    type="number"
+                    min="0"
+                    max="32767"
+                    value={editing.displayOrder}
+                    onChange={(event) =>
+                      setEditing((row) => ({
+                        ...row,
+                        displayOrder:
+                          event.target.value === ""
+                            ? 0
+                            : Number(event.target.value),
+                      }))
+                    }
+                  />
+                </label>
+                <label className="flex items-center gap-2">
+                  <Switch
+                    checked={editing.isActive}
+                    onCheckedChange={(isActive) =>
+                      setEditing((row) => ({ ...row, isActive }))
+                    }
+                  />
+                  مفعّل
+                </label>
+                {!valid && (
+                  <p className="text-sm text-destructive">
+                    أدخل رابطاً صالحاً للمنصة المحددة.
+                  </p>
+                )}
+              </DetailsSection>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => setEditing(null)}
+                >
+                  إلغاء
+                </Button>
+                <Button
+                  type="submit"
+                  loading={saving}
+                  disabled={!valid || saving}
+                >
+                  حفظ
+                </Button>
+              </DialogFooter>
             </form>
-          </DashboardDialogContent>
+          </DashboardActionDialog>
         )}
       </Dialog>
     </section>

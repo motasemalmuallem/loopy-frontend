@@ -66,3 +66,13 @@ export async function saveRentalInventory({ resource, input, unitId }) {
   });
   return data;
 }
+
+export async function uploadRentalModelImage(modelId, image) {
+  const body = new FormData();
+  body.append("image", image);
+  const { data } = await apiClient.put(
+    `${adminRoot}/models/${encodeURIComponent(modelId)}/image`,
+    body,
+  );
+  return data;
+}

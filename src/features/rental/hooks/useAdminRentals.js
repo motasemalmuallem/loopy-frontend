@@ -16,6 +16,7 @@ import {
   listRentals,
   listRentalInventory,
   saveRentalInventory,
+  uploadRentalModelImage,
   updateRental,
 } from "../api/rentals.js";
 import { isMockMode } from "@/lib/api/apiConfig.js";
@@ -69,8 +70,41 @@ export function useRentalInventory(resource, enabled = true) {
 export function useSaveRentalInventory() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: saveRentalInventory,
-    onSuccess: () =>
+    mutationFn: async (request) => {
+      if (!["models", "new-rental"].includes(request.resource))
+        return saveRentalInventory(request);
+      const { model, option, unit, saved, image } = request.input;
+      if (!saved.modelId) {
+        const created = await saveRentalInventory({
+          resource: "models",
+          input: model,
+        });
+        saved.modelId = created.id;
+      }
+      if (image && saved.image !== image) {
+        try {
+          await uploadRentalModelImage(saved.modelId, image);
+        } catch (error) {
+          throw new Error(`تعذّر رفع صورة الموديل. ${error.message}`, {
+            cause: error,
+          });
+        }
+        saved.image = image;
+      }
+      if (request.resource === "models") return;
+      if (!saved.optionId) {
+        const created = await saveRentalInventory({
+          resource: "options",
+          input: { ...option, garmentModelId: saved.modelId },
+        });
+        saved.optionId = created.id;
+      }
+      return saveRentalInventory({
+        resource: "units",
+        input: { ...unit, garmentModelId: saved.modelId },
+      });
+    },
+    onSettled: () =>
       Promise.all(
         [inventoryKey, rentalQueryKey, [...rentalKeys.admin, "detail"]].map(
           (queryKey) => client.invalidateQueries({ queryKey }),

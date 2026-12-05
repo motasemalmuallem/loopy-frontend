@@ -1,7 +1,10 @@
-import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
-import { useId, useState } from "react";
+import { DashboardLoopieIllustration } from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import { DetailsSection } from "@/features/dashboard/ui/details-section";
+import { publicMediaUrl } from "@/shared/api/publicMedia.js";
+import { useId, useRef, useState } from "react";
 import { z } from "zod";
-import { ClipboardCheck, Coins, Plus } from "lucide-react";
+import { ClipboardCheck, Coins, Plus, Shirt } from "lucide-react";
 import {
   RowActionsMenu,
   RowActionItem,
@@ -20,13 +23,7 @@ import { RecordListPanel, RecordListTable } from "../../../ui/record-list";
 import { QueryState } from "../../../components/Records";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import {
-  Dialog,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/shared/components/ui/dialog";
+import { Dialog, DialogFooter } from "@/shared/components/ui/dialog";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { Input } from "@/shared/components/ui/input";
 import { fieldClassName } from "@/shared/components/ui/field-styles";
@@ -37,12 +34,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/components/ui/tabs";
 import { Textarea } from "@/shared/components/ui/textarea";
 
 const sections = {
@@ -125,10 +116,10 @@ function InventoryField({
       {label}
       {choices ? (
         <select
-          defaultValue=""
+          defaultValue={input.value === undefined ? "" : undefined}
           {...input}
           {...accessibility}
-          className={fieldClassName}
+          className={fieldClassName + " min-h-11 disabled:opacity-60"}
           required={!optional}
         >
           <option value="" disabled={!optional}>
@@ -166,9 +157,16 @@ function InventoryField({
 
 function InventoryForm({ modal, models, sizes, mutation, close }) {
   const { resource, unit } = modal;
-  const variants = usePurchasableProducts(resource === "units");
+  const isNewRental = resource === "new-rental";
+  const recordsPiece = isNewRental || resource === "units";
+  const saved = useRef({});
+  const [savedParts, setSavedParts] = useState({});
+  const variants = usePurchasableProducts(recordsPiece);
   const [invalid, setInvalid] = useState(false);
   const [sizeId, setSizeId] = useState("");
+  const [modelId, setModelId] = useState("");
+  const [careKind, setCareKind] = useState("");
+  const addsModel = resource === "models" || isNewRental;
   const modelChoices = models.map(({ id, name }) => [id, name]);
   const sizeChoices = sizes.map(({ id, label }) => [id, label]);
   const sizeLabel = sizes.find(({ id }) => id === sizeId)?.label;
@@ -186,7 +184,7 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
       : variants.isError
         ? "تعذّر تحميل نسخ المنتجات. يمكنك حفظ القطعة بدون ربط."
         : variantChoices.length
-          ? "تظهر هنا نسخ المنتجات المطابقة للمقاس المحدد."
+          ? "إذا نفس القطعة موجودة بكتالوج البيع، اختَر المنتج المطابق. إذا كانت للإيجار فقط، خلّيها بدون ربط."
           : "ما في نسخ مطابقة لهذا المقاس. يمكنك حفظ القطعة بدون ربط.";
   const mutationError = mutation.error?.message;
   const linkedVariantError = mutationError?.includes(
@@ -196,20 +194,56 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
     event.preventDefault();
     if (mutation.isPending) return;
     const form = new FormData(event.currentTarget);
+    const cover = form.get("cover");
+    form.delete("cover");
     const values = Object.fromEntries(
       [...form].map(([key, value]) => [key, value.trim() || undefined]),
     );
-    const parsed = schemas[resource].safeParse(
-      resource === "options"
-        ? { ...values, active: form.has("active") }
-        : values,
-    );
+    const optionValues = { ...values, active: form.has("active") };
+    const parsed = isNewRental
+      ? z
+          .object({
+            model: schemas.models.optional(),
+            option: schemas.options.omit({ garmentModelId: true }).optional(),
+            unit: schemas.units.omit({ garmentModelId: true }),
+          })
+          .safeParse({
+            model: saved.current.modelId ? undefined : values,
+            option: saved.current.optionId ? undefined : optionValues,
+            unit: values,
+          })
+      : resource === "models" && saved.current.modelId
+        ? { success: true }
+        : schemas[resource].safeParse(
+            resource === "options" ? optionValues : values,
+          );
     setInvalid(!parsed.success);
     if (!parsed.success) return;
     mutation.mutate(
-      { resource, input: parsed.data, unitId: unit?.id },
       {
-        onSuccess: () => {
+        resource,
+        input: isNewRental
+          ? {
+              ...parsed.data,
+              saved: saved.current,
+              image: cover?.size ? cover : undefined,
+            }
+          : addsModel
+            ? {
+                model: parsed.data,
+                saved: saved.current,
+                image: cover?.size ? cover : undefined,
+              }
+            : parsed.data,
+        unitId: unit?.id,
+      },
+      {
+        onError: () => setSavedParts({ ...saved.current }),
+        onSuccess: (saved) => {
+          if (modal.onSaved) {
+            modal.onSaved(saved);
+            return;
+          }
           close();
           toast.success("تم الحفظ.");
         },
@@ -232,13 +266,18 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
             label="الموديل"
             placeholder="اختر موديل الملابس"
             choices={modelChoices}
+            value={modelId}
+            onChange={(event) => {
+              setModelId(event.target.value);
+              setSizeId("");
+            }}
           />
         )}
-        {resource === "models" && (
-          <>
+        {addsModel && !savedParts.modelId && (
+          <DetailsSection title="معلومات الموديل" icon={Shirt}>
             <InventoryField
               name="name"
-              label="اسم الموديل"
+              label={isNewRental ? "اسم القطعة المعروض للزبون" : "اسم الموديل"}
               placeholder="مثال: فستان مناسبات أزرق"
               maxLength={200}
             />
@@ -250,10 +289,25 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
               optional
               multiline
             />
-          </>
+          </DetailsSection>
         )}
-        {resource === "options" && (
-          <>
+        {addsModel && (
+          <DetailsSection title="صورة العرض" icon={Shirt} tone="pastel">
+            <label className="grid gap-1.5 text-label">
+              صورة الموديل (اختياري)
+              <Input
+                type="file"
+                name="cover"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+              />
+              <span className="text-sm text-muted-foreground">
+                هالصورة بتخص الموديل وكل القطع التابعة إله.
+              </span>
+            </label>
+          </DetailsSection>
+        )}
+        {(resource === "options" || (isNewRental && !savedParts.optionId)) && (
+          <DetailsSection title="المدة والسعر" icon={Coins}>
             <InventoryField
               name="months"
               label="المدة بالأشهر"
@@ -280,15 +334,17 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
               <input type="checkbox" name="active" defaultChecked /> تفعيل خيار
               الإيجار
             </label>
-          </>
+          </DetailsSection>
         )}
-        {resource === "units" && (
-          <>
+        {recordsPiece && (
+          <DetailsSection title="بيانات القطعة" icon={Shirt}>
             <InventoryField
               name="sizeId"
               label="المقاس"
               placeholder="اختر مقاس القطعة"
               choices={sizeChoices}
+              disabled={!isNewRental && !modelId}
+              hint={!isNewRental && !modelId ? "اختر الموديل أولاً." : undefined}
               value={sizeId}
               onChange={(event) => setSizeId(event.target.value)}
             />
@@ -296,13 +352,13 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
               name="assetCode"
               label="كود القطعة"
               placeholder="مثال: RENT-001"
-              hint="استخدم كوداً يميّز هذه القطعة في المخزون."
+              hint="اكتب الرمز الموجود على ملصق القطعة، أو خصّص رمزاً مختلفاً لكل قطعة."
               maxLength={100}
             />
             <InventoryField
               key={sizeId}
               name="productVariantId"
-              label="نسخة المنتج المرتبطة (اختياري)"
+              label="المنتج المطابق في كتالوج البيع (اختياري)"
               placeholder="بدون ربط بمنتج"
               choices={variantChoices}
               disabled={!variantChoices.length}
@@ -318,27 +374,31 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
             />
             <InventoryField
               name="keepPricePoints"
-              label="سعر الاحتفاظ بالنقاط (اختياري)"
+              label="سعر شراء هذه القطعة بدل إرجاعها (اختياري)"
               placeholder="مثال: 200"
+              hint="عدد النقاط المطلوبة إذا اختار المستأجر شراء القطعة والاحتفاظ بها. فيك تترك الحقل فاضي."
               inputMode="decimal"
               optional
             />
-          </>
+          </DetailsSection>
         )}
         {resource === "care" && (
-          <>
+          <DetailsSection title="العناية وحالة القطعة" icon={ClipboardCheck}>
             <InventoryField
               name="kind"
               label="نوع العناية"
               placeholder="اختر نوع العناية"
               choices={Object.entries(careKinds)}
+              value={careKind}
+              onChange={(event) => setCareKind(event.target.value)}
             />
             <InventoryField
               name="condition"
               label="حالة القطعة بعد العناية"
               placeholder="اختر حالة القطعة بعد العناية"
               choices={Object.entries(conditions)}
-              defaultValue={unit.condition}
+              disabled={!careKind}
+              hint={!careKind ? "اختر نوع العناية أولاً." : undefined}
             />
             <InventoryField
               name="notes"
@@ -348,7 +408,7 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
               optional
               multiline
             />
-          </>
+          </DetailsSection>
         )}
         {resource === "keep-price" && (
           <InventoryField
@@ -367,6 +427,12 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
       )}
       {mutation.isError && (
         <p role="alert" className="text-sm text-error">
+          {addsModel && savedParts.modelId && (
+            <span className="block">
+              {savedParts.optionId ? "تم حفظ الاسم والتسعير." : "تم حفظ الاسم."}{" "}
+              صحّح الخطأ واضغط «حفظ القطعة» لإكمال التسجيل.
+            </span>
+          )}
           {linkedVariantError
             ? "نسخة المنتج المرتبطة غير متاحة أو مقاسها مختلف. اختر نسخة مطابقة أو احفظ القطعة بدون ربط."
             : mutationError}
@@ -382,7 +448,7 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
           إلغاء
         </Button>
         <Button type="submit" loading={mutation.isPending}>
-          حفظ
+          {modal.nextLabel ?? "حفظ"}
         </Button>
       </DialogFooter>
     </form>
@@ -390,34 +456,52 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
 }
 
 export function RentalInventory() {
-  const [section, setSection] = useState("models");
   const [modal, setModal] = useState(null);
   const mutation = useSaveRentalInventory();
   const dir = getDashboardDirection();
   const models = useRentalInventory("models");
-  const options = useRentalInventory("options", section === "options");
-  const units = useRentalInventory("units", section === "units");
+  const options = useRentalInventory("options");
+  const units = useRentalInventory("units");
   const sizes = useQuery({
     queryKey: subscriptionQueryKeys.sizes,
     queryFn: ({ signal }) => listSizes({ signal }),
-    enabled: section === "units",
   });
+  function openPieceForm(resource) {
+    setModal({
+      guided: true,
+      resource,
+      nextLabel: "حفظ القطعة",
+      onSaved: () => {
+        setModal(null);
+        toast.success("تمت إضافة القطعة إلى المخزون.");
+      },
+    });
+  }
   const modelNames = new Map(
     (models.data ?? []).map(({ id, name }) => [id, name]),
   );
   const sizeNames = new Map(
     (sizes.data ?? []).map(({ id, label }) => [id, label]),
   );
-  const query = { models, options, units }[section];
   const headings = {
     models: ["الموديل", "الوصف", "الحالة"],
     options: ["الموديل", "المدة", "سعر الإيجار", "سعر التحويل", "الحالة"],
     units: ["كود القطعة", "الموديل", "المقاس", "حالة القطعة", "الإجراءات"],
-  }[section];
-  function cells(row) {
+  };
+  function cells(section, row) {
     if (section === "models")
       return [
-        row.name,
+        <span className="flex items-center gap-2">
+          {row.imageUrl && (
+            <img
+              src={publicMediaUrl(row.imageUrl)}
+              alt=""
+              className="size-10 rounded-md object-cover"
+              loading="lazy"
+            />
+          )}
+          {row.name}
+        </span>,
         row.description || "—",
         row.status === "ACTIVE" ? "مفعّل" : row.status,
       ];
@@ -460,77 +544,85 @@ export function RentalInventory() {
     ];
   }
 
-  return (
-    <Tabs
-      dir={dir}
-      value={section}
-      onValueChange={setSection}
-      className="min-w-0 gap-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabsList
-          aria-label="مخزون الإيجار"
-          className="h-auto! max-w-full flex-wrap"
-        >
-          {Object.entries(sections).map(([key, label]) => (
-            <TabsTrigger key={key} value={key}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        <Button
-          icon={Plus}
-          disabled={
-            (section !== "models" && !models.data?.length) ||
-            (section === "units" && !sizes.data?.length)
-          }
-          onClick={() => setModal({ resource: section })}
-        >
-          {titles[section]}
-        </Button>
-      </div>
-      <TabsContent key={section} value={section} className="min-w-0">
-        {section !== "models" && models.isError ? (
-          <QueryState query={models} />
-        ) : section === "units" && sizes.isError ? (
-          <QueryState query={sizes} />
-        ) : !query.data ? (
-          <QueryState query={query} />
-        ) : (
-          <RecordListPanel>
-            {query.data.length ? (
-              <RecordListTable
-                aria-label={sections[section]}
-                scrollLabel={sections[section]}
-              >
-                <TableHeader>
-                  <TableRow>
-                    {headings.map((label) => (
-                      <TableHead key={label}>{label}</TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {query.data.map((row) => (
-                    <TableRow key={row.id}>
-                      {cells(row).map((cell, index) => (
-                        <TableCell
-                          key={headings[index]}
-                          className="max-w-72 whitespace-normal wrap-anywhere"
-                        >
-                          {cell}
-                        </TableCell>
-                      ))}
-                    </TableRow>
+  function renderTable(section, query) {
+    return section !== "models" && models.isError ? (
+      <QueryState query={models} />
+    ) : section === "units" && sizes.isError ? (
+      <QueryState query={sizes} />
+    ) : !query.data ? (
+      <QueryState query={query} />
+    ) : (
+      <RecordListPanel>
+        {query.data.length ? (
+          <RecordListTable
+            aria-label={sections[section]}
+            scrollLabel={sections[section]}
+          >
+            <TableHeader>
+              <TableRow>
+                {headings[section].map((label) => (
+                  <TableHead key={label}>{label}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {query.data.map((row) => (
+                <TableRow key={row.id}>
+                  {cells(section, row).map((cell, index) => (
+                    <TableCell
+                      key={headings[section][index]}
+                      className="max-w-72 whitespace-normal wrap-anywhere"
+                    >
+                      {cell}
+                    </TableCell>
                   ))}
-                </TableBody>
-              </RecordListTable>
-            ) : (
-              <EmptyState title="لا توجد سجلات بعد" />
-            )}
-          </RecordListPanel>
+                </TableRow>
+              ))}
+            </TableBody>
+          </RecordListTable>
+        ) : (
+          <EmptyState title="لا توجد سجلات بعد" />
         )}
-      </TabsContent>
+      </RecordListPanel>
+    );
+  }
+
+  return (
+    <div dir={dir} className="grid min-w-0 gap-4">
+      <Button
+        className="justify-self-start"
+        icon={Plus}
+        onClick={() => setModal({ resource: "start", guided: true })}
+      >
+        تسجيل قطعة للإيجار
+      </Button>
+      {renderTable("units", units)}
+      <details className="rounded-xl border border-border-subtle bg-card p-3">
+        <summary className="cursor-pointer text-label font-bold">
+          إدارة الموديلات وأسعار الإيجار
+        </summary>
+        <div className="mt-4 grid gap-4">
+          {[
+            ["models", models],
+            ["options", options],
+          ].map(([resource, query]) => (
+            <section key={resource} className="grid min-w-0 gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-label font-bold">{sections[resource]}</h3>
+                <Button
+                  icon={Plus}
+                  variant="outline"
+                  disabled={resource === "options" && !models.data?.length}
+                  onClick={() => setModal({ resource })}
+                >
+                  {titles[resource]}
+                </Button>
+              </div>
+              {renderTable(resource, query)}
+            </section>
+          ))}
+        </div>
+      </details>
       <Dialog
         open={Boolean(modal)}
         onOpenChange={(open) => {
@@ -541,34 +633,74 @@ export function RentalInventory() {
         }}
       >
         {modal && (
-          <DashboardDialogContent
+          <DashboardActionDialog
             dir={dir}
-            className="max-h-dvh overflow-y-auto"
-          >
-            <DialogHeader>
-              <DialogTitle>{titles[modal.resource]}</DialogTitle>
-              <DialogDescription>
-                {descriptions[modal.resource]}
+            className="max-h-dvh"
+            title={modal.guided ? "تسجيل قطعة للإيجار" : titles[modal.resource]}
+            icon={
+              modal.resource === "care"
+                ? ClipboardCheck
+                : modal.resource === "keep-price"
+                  ? Coins
+                  : Shirt
+            }
+            illustration={<DashboardLoopieIllustration />}
+            closeDisabled={mutation.isPending}
+            description={
+              <>
+                {modal.resource === "start"
+                  ? "اختَر موديل موجود لإضافة نسخة منه، أو سجّل موديل جديد وحدّد مدة إيجاره وسعره."
+                  : modal.resource === "new-rental"
+                    ? "أدخل اسم القطعة وسعر إيجارها ومقاسها، ثم احفظها."
+                    : modal.guided
+                      ? `${titles[modal.resource]} · ${descriptions[modal.resource]}`
+                      : descriptions[modal.resource]}
                 {modal.unit && (
                   <span className="mt-1 block">
                     القطعة <bdi>{modal.unit.assetCode}</bdi>
                   </span>
                 )}
-              </DialogDescription>
-            </DialogHeader>
-            <InventoryForm
-              modal={modal}
-              mutation={mutation}
-              models={models.data ?? []}
-              sizes={sizes.data ?? []}
-              close={() => {
-                setModal(null);
-                mutation.reset();
-              }}
-            />
-          </DashboardDialogContent>
+              </>
+            }
+          >
+            {modal.resource === "start" ? (
+              <div className="grid gap-3">
+                <Button
+                  type="button"
+                  onClick={() => openPieceForm("new-rental")}
+                >
+                  تسجيل قطعة جديدة
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={!models.data?.length}
+                  onClick={() => openPieceForm("units")}
+                >
+                  إضافة نسخة من موديل موجود
+                </Button>
+                {models.isError && <QueryState query={models} />}
+              </div>
+            ) : modal.guided && !sizes.data ? (
+              <QueryState query={sizes} />
+            ) : modal.guided && sizes.data.length === 0 ? (
+              <EmptyState title="أضف مقاساً من الإعدادات لتسجيل القطعة." />
+            ) : (
+              <InventoryForm
+                key={modal.resource}
+                modal={modal}
+                mutation={mutation}
+                models={models.data ?? []}
+                sizes={sizes.data ?? []}
+                close={() => {
+                  setModal(null);
+                  mutation.reset();
+                }}
+              />
+            )}
+          </DashboardActionDialog>
         )}
       </Dialog>
-    </Tabs>
+    </div>
   );
 }

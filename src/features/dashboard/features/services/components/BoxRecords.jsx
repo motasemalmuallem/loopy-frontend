@@ -1,5 +1,6 @@
 import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { DashboardOverlayHeader } from "@/features/dashboard/ui/dashboard-overlay";
+import { publicMediaUrl } from "@/shared/api/publicMedia.js";
 import { Boxes, Eye, Package, Pencil, Percent } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -79,10 +80,10 @@ export function BoxRecords({ query }) {
           <TableRow key={box.id}>
             <TableCell className="font-semibold">
               <div className="inline-flex items-center gap-2">
-                {box.image && (
+                {(box.imageUrl || box.image) && (
                   <img
                     loading="lazy"
-                    src={box.image}
+                    src={publicMediaUrl(box.imageUrl || box.image)}
                     alt=""
                     className="size-10 rounded-md object-cover"
                   />
@@ -173,10 +174,10 @@ function BoxDetails({ box: summary, onClose }) {
 function BoxDetailContent({ box }) {
   return (
     <>
-      {box.image && (
+      {(box.imageUrl || box.image) && (
         <img
           loading="lazy"
-          src={box.image}
+          src={publicMediaUrl(box.imageUrl || box.image)}
           alt=""
           className="aspect-video w-full rounded-surface object-cover"
         />
