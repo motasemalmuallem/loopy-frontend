@@ -10,8 +10,6 @@ export const initialFilters = {
   ageTo: "",
   heightFrom: "",
   heightTo: "",
-  dateFrom: "",
-  dateTo: "",
   minPrice: "",
   maxPrice: "",
   sort: "",
@@ -31,9 +29,6 @@ export function invalidCatalogRanges(filters) {
     age: invalidNumberRange(filters.ageFrom, filters.ageTo),
     height: invalidNumberRange(filters.heightFrom, filters.heightTo),
     price: invalidNumberRange(filters.minPrice, filters.maxPrice),
-    date: Boolean(
-      filters.dateFrom && filters.dateTo && filters.dateFrom > filters.dateTo,
-    ),
   };
 }
 
@@ -56,13 +51,10 @@ export function filterCatalog(products, filters) {
   const search = filters.search.trim().toLowerCase();
   const matches = products.filter((product) => {
     const price = catalogOfferPrice(product, filters.offer);
-    const date = product.createdAt?.slice(0, 10);
     return (
       (!filters.offer || price != null) &&
       (!search || product.name.toLowerCase().includes(search)) &&
       (!filters.condition || product.condition === filters.condition) &&
-      (!filters.dateFrom || date >= filters.dateFrom) &&
-      (!filters.dateTo || date <= filters.dateTo) &&
       inRange(filters.ageFrom, filters.ageTo, product.minAge, product.maxAge) &&
       inRange(
         filters.heightFrom,

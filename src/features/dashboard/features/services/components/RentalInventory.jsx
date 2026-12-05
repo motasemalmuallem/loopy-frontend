@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { z } from "zod";
 import { Plus } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -68,6 +68,13 @@ const titles = {
   care: "تسجيل العناية",
   "keep-price": "تعديل سعر الاحتفاظ",
 };
+const descriptions = {
+  models: "ابدأ باسم الموديل، ثم أضف له خيار إيجار وقطعة بمقاس متاح.",
+  options: "حدّد مدة الإيجار وسعرها بالنقاط للموديل الذي اخترته.",
+  units: "سجّل نسخة فعلية من الموديل وحدّد مقاسها وحالتها.",
+  care: "سجّل العناية التي تمت وحدّد حالة القطعة بعدها.",
+  "keep-price": "حدّد عدد النقاط المطلوبة إذا اختار المستأجر الاحتفاظ بالقطعة.",
+};
 const decimal = z.string().regex(/^(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/);
 const schemas = {
   models: z.object({
@@ -97,13 +104,32 @@ const schemas = {
   "keep-price": z.object({ keepPricePoints: decimal }),
 };
 
-function InventoryField({ label, choices, optional, multiline, ...input }) {
+function InventoryField({
+  label,
+  choices,
+  optional,
+  multiline,
+  placeholder,
+  hint,
+  ...input
+}) {
+  const hintId = useId();
+  const accessibility = { "aria-describedby": hint ? hintId : undefined };
+
   return (
     <label className="grid gap-1 text-label">
       {label}
       {choices ? (
-        <select {...input} className={fieldClassName} required={!optional}>
-          <option value="">{optional ? "بدون ربط" : "اختر…"}</option>
+        <select
+          defaultValue=""
+          {...input}
+          {...accessibility}
+          className={fieldClassName}
+          required={!optional}
+        >
+          <option value="" disabled={!optional}>
+            {placeholder}
+          </option>
           {choices.map(([value, name]) => (
             <option key={value} value={value}>
               {name}
@@ -111,9 +137,24 @@ function InventoryField({ label, choices, optional, multiline, ...input }) {
           ))}
         </select>
       ) : multiline ? (
-        <Textarea {...input} required={!optional} />
+        <Textarea
+          {...input}
+          {...accessibility}
+          placeholder={placeholder}
+          required={!optional}
+        />
       ) : (
-        <Input {...input} required={!optional} />
+        <Input
+          {...input}
+          {...accessibility}
+          placeholder={placeholder}
+          required={!optional}
+        />
+      )}
+      {hint && (
+        <span id={hintId} className="text-sm font-normal text-muted-foreground">
+          {hint}
+        </span>
       )}
     </label>
   );
@@ -123,12 +164,30 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
   const { resource, unit } = modal;
   const variants = usePurchasableProducts(resource === "units");
   const [invalid, setInvalid] = useState(false);
+  const [sizeId, setSizeId] = useState("");
   const modelChoices = models.map(({ id, name }) => [id, name]);
   const sizeChoices = sizes.map(({ id, label }) => [id, label]);
-  const variantChoices = (variants.data ?? []).map(({ id, name }) => [
-    id,
-    name,
-  ]);
+  const sizeLabel = sizes.find(({ id }) => id === sizeId)?.label;
+  const variantChoices = (variants.data ?? [])
+    .filter((variant) =>
+      variant.sizeId
+        ? variant.sizeId === sizeId
+        : sizeLabel && variant.sizeLabel === sizeLabel,
+    )
+    .map(({ id, name }) => [id, name]);
+  const variantHint = !sizeId
+    ? "اختر مقاس القطعة أولاً."
+    : variants.isPending
+      ? "جارٍ تحميل نسخ المنتجات…"
+      : variants.isError
+        ? "تعذّر تحميل نسخ المنتجات. يمكنك حفظ القطعة بدون ربط."
+        : variantChoices.length
+          ? "تظهر هنا نسخ المنتجات المطابقة للمقاس المحدد."
+          : "ما في نسخ مطابقة لهذا المقاس. يمكنك حفظ القطعة بدون ربط.";
+  const mutationError = mutation.error?.message;
+  const linkedVariantError = mutationError?.includes(
+    "Linked catalog variant has another size or is unavailable",
+  );
   function submit(event) {
     event.preventDefault();
     if (mutation.isPending) return;
@@ -155,21 +214,34 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
   }
 
   return (
-    <form className="grid gap-4" onSubmit={submit}>
+    <form
+      className="grid gap-4"
+      onSubmit={submit}
+      onChange={() => {
+        if (mutation.isError) mutation.reset();
+      }}
+    >
       <fieldset className="grid gap-3" disabled={mutation.isPending}>
         {["options", "units"].includes(resource) && (
           <InventoryField
             name="garmentModelId"
             label="الموديل"
+            placeholder="اختر موديل الملابس"
             choices={modelChoices}
           />
         )}
         {resource === "models" && (
           <>
-            <InventoryField name="name" label="اسم الموديل" maxLength={200} />
+            <InventoryField
+              name="name"
+              label="اسم الموديل"
+              placeholder="مثال: فستان مناسبات أزرق"
+              maxLength={200}
+            />
             <InventoryField
               name="description"
               label="الوصف (اختياري)"
+              placeholder="مثال: فستان قطني بأكمام قصيرة"
               maxLength={2000}
               optional
               multiline
@@ -181,6 +253,7 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
             <InventoryField
               name="months"
               label="المدة بالأشهر"
+              placeholder="مثال: 1"
               type="number"
               min={1}
               max={120}
@@ -188,16 +261,20 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
             <InventoryField
               name="pricePoints"
               label="سعر الإيجار بالنقاط"
+              placeholder="مثال: 100"
+              hint="السعر لكامل المدة المحددة."
               inputMode="decimal"
             />
             <InventoryField
               name="conversionPricePoints"
               label="سعر التحويل إلى شراء (اختياري)"
+              placeholder="مثال: 250"
               inputMode="decimal"
               optional
             />
             <label className="flex items-center gap-2 text-label">
-              <input type="checkbox" name="active" defaultChecked /> مفعّل
+              <input type="checkbox" name="active" defaultChecked /> تفعيل خيار
+              الإيجار
             </label>
           </>
         )}
@@ -206,28 +283,39 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
             <InventoryField
               name="sizeId"
               label="المقاس"
+              placeholder="اختر مقاس القطعة"
               choices={sizeChoices}
+              value={sizeId}
+              onChange={(event) => setSizeId(event.target.value)}
             />
             <InventoryField
               name="assetCode"
               label="كود القطعة"
+              placeholder="مثال: RENT-001"
+              hint="استخدم كوداً يميّز هذه القطعة في المخزون."
               maxLength={100}
             />
             <InventoryField
+              key={sizeId}
               name="productVariantId"
               label="نسخة المنتج المرتبطة (اختياري)"
+              placeholder="بدون ربط بمنتج"
               choices={variantChoices}
+              disabled={!variantChoices.length}
+              hint={variantHint}
               optional
             />
             <InventoryField
               name="condition"
               label="حالة القطعة"
+              placeholder="اختر حالة القطعة"
               choices={Object.entries(conditions).slice(0, 2)}
               defaultValue="GOOD"
             />
             <InventoryField
               name="keepPricePoints"
               label="سعر الاحتفاظ بالنقاط (اختياري)"
+              placeholder="مثال: 200"
               inputMode="decimal"
               optional
             />
@@ -238,17 +326,20 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
             <InventoryField
               name="kind"
               label="نوع العناية"
+              placeholder="اختر نوع العناية"
               choices={Object.entries(careKinds)}
             />
             <InventoryField
               name="condition"
               label="حالة القطعة بعد العناية"
+              placeholder="اختر حالة القطعة بعد العناية"
               choices={Object.entries(conditions)}
               defaultValue={unit.condition}
             />
             <InventoryField
               name="notes"
               label="ملاحظات (اختياري)"
+              placeholder="مثال: تم الغسيل وفحص الأزرار"
               maxLength={1000}
               optional
               multiline
@@ -259,6 +350,8 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
           <InventoryField
             name="keepPricePoints"
             label="سعر الاحتفاظ بالنقاط"
+            placeholder="مثال: 200"
+            defaultValue={unit.keepPricePoints ?? ""}
             inputMode="decimal"
           />
         )}
@@ -270,7 +363,9 @@ function InventoryForm({ modal, models, sizes, mutation, close }) {
       )}
       {mutation.isError && (
         <p role="alert" className="text-sm text-error">
-          {mutation.error.message}
+          {linkedVariantError
+            ? "نسخة المنتج المرتبطة غير متاحة أو مقاسها مختلف. اختر نسخة مطابقة أو احفظ القطعة بدون ربط."
+            : mutationError}
         </p>
       )}
       <DialogFooter>
@@ -448,7 +543,12 @@ export function RentalInventory() {
             <DialogHeader>
               <DialogTitle>{titles[modal.resource]}</DialogTitle>
               <DialogDescription>
-                {modal.unit?.assetCode ?? sections[modal.resource]}
+                {descriptions[modal.resource]}
+                {modal.unit && (
+                  <span className="mt-1 block">
+                    القطعة <bdi>{modal.unit.assetCode}</bdi>
+                  </span>
+                )}
               </DialogDescription>
             </DialogHeader>
             <InventoryForm

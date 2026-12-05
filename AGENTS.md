@@ -114,6 +114,7 @@ Radix / Vaul: استخدم radix-ui للكومبوننتس التفاعلية (d
 - Support existing Arabic RTL, light/dark themes, responsive layouts, accessibility, and loading/empty/error states.
 - Use existing TanStack Query and form libraries if present. Keep server state in query cache, local state in components/hooks, and global client state only where needed.
 - Centralize query keys using existing conventions; invalidate affected list/detail/stats queries after mutations.
+- Use [loopie-api.openapi.json](loopie-api.openapi.json) as the API contract for this project. Check the relevant method, path, authentication, parameters, request and response schemas, and documented errors before adding or changing an API integration. If the running API differs from the contract, document the discrepancy before changing the integration.
 - Do not invent backend endpoints. Use typed mock adapters if contracts are unavailable, and keep mocks out of production behavior. Never import fixture data directly into pages or UI components.
 - Roles are only `user` and `admin`. A user may buy and sell; a seller profile is not a separate role. Reuse the admin guard; backend authorization is mandatory for real administrative actions.
 - Keep the eight approved admin sections. Do not add features beyond the current task.

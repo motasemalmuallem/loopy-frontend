@@ -1,6 +1,6 @@
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { ChevronLeft, Heart } from "lucide-react";
-import { motion } from "motion/react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
@@ -8,13 +8,38 @@ import { homeCatalogIds } from "@/features/products/api/catalogFixtureIds";
 import { useCatalog } from "@/features/products/hooks/useCatalog";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 
+function ProductCardImage({ src, alt }) {
+  const [ready, setReady] = useState(false);
+
+  async function revealImage({ currentTarget: image }) {
+    try {
+      await image.decode();
+    } catch {
+      if (!image.complete || !image.naturalWidth) return;
+    }
+
+    setReady(true);
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="eager"
+      decoding="async"
+      onLoad={revealImage}
+      className="absolute inset-0 size-full object-cover"
+      style={{ opacity: ready ? 1 : 0 }}
+    />
+  );
+}
+
 export function ProductCard({
   product,
   saved,
   onFavorite,
   onDetails,
   showActions = true,
-  scrollStyle,
 }) {
   const navigate = useNavigate();
   const canUseStorefront = useCanUseStorefront();
@@ -24,9 +49,8 @@ export function ProductCard({
   const catalogId = homeCatalogIds[product.id] ?? product.id;
   const catalogProduct = data.find(({ id }) => id === catalogId);
   const detailsPath = `/products/${encodeURIComponent(catalogId)}`;
-  const Card = scrollStyle ? motion.article : "article";
-  const condition =
-    { new: "كن المستهلك الاول", used: "" }[product.condition] ?? product.condition;
+  const isNew =
+    product.condition === "new" || product.condition === "كن المستهلك الاول";
   const age =
     product.age ??
     (product.minAge != null && product.maxAge != null
@@ -53,8 +77,7 @@ export function ProductCard({
   };
 
   return (
-    <Card
-      style={scrollStyle}
+    <article
       role="button"
       tabIndex={0}
       aria-label={`عرض تفاصيل القطعة: ${product.name}`}
@@ -64,11 +87,10 @@ export function ProductCard({
     >
       <div className="product-art">
         {product.image ? (
-          <img
+          <ProductCardImage
+            key={product.image}
             src={product.image}
             alt={product.name}
-            className="absolute inset-0 size-full object-cover"
-            loading="lazy"
           />
         ) : product.photo != null ? (
           <div
@@ -77,7 +99,7 @@ export function ProductCard({
             aria-label={product.name}
           />
         ) : null}
-        <span className="pill">{condition}</span>
+        {isNew && <span className="pill">كن المستهلك الأول</span>}
         {canUseStorefront && (
           <button
             type="button"
@@ -135,6 +157,6 @@ export function ProductCard({
             </p>
           ))}
       </div>
-    </Card>
+    </article>
   );
 }

@@ -68,21 +68,21 @@ export function ChildrenSection({ userId }) {
           </Button>
         </div>
       ) : children.length ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           {children.map((child) => (
             <article
               key={child.id}
-              className="min-w-0 rounded-2xl border border-primary/10 bg-background/80 p-4"
+              className="@container flex min-w-0 flex-col overflow-hidden rounded-2xl border border-primary/15 bg-background/80 only:col-span-full"
             >
-              <header className="flex items-center gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
-                  <Baby aria-hidden="true" className="size-4" />
+              <header className="flex items-center gap-3 border-b border-primary/10 bg-loopie-soft-blue px-4 py-3 sm:px-5">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-background text-primary">
+                  <Baby aria-hidden="true" className="size-5" />
                 </span>
-                <h3 className="min-w-0 font-bold wrap-anywhere">
+                <h3 className="min-w-0 text-lg font-extrabold wrap-anywhere">
                   <bdi>{child.nickname}</bdi>
                 </h3>
               </header>
-              <dl className="my-3 grid gap-2 text-sm">
+              <dl className="grid grow grid-cols-2 gap-x-3 gap-y-3 px-4 py-4 sm:px-5 @lg:grid-cols-3">
                 {[
                   [
                     "شهر الميلاد",
@@ -96,20 +96,21 @@ export function ChildrenSection({ userId }) {
                   ],
                   ["نمط الملابس", child.style ?? "غير محدد"],
                 ].map(([label, value]) => (
-                  <div key={label} className="flex flex-wrap gap-x-2">
-                    <dt className="text-muted-foreground">{label}</dt>
-                    <dd className="min-w-0 wrap-anywhere">
+                  <div key={label} className="grid min-w-0 content-start gap-1 last:col-span-2 @lg:last:col-span-1">
+                    <dt className="text-sm text-muted-foreground">{label}</dt>
+                    <dd className="min-w-0 font-semibold wrap-anywhere">
                       <bdi>{value}</bdi>
                     </dd>
                   </div>
                 ))}
               </dl>
-              <div className="flex flex-wrap gap-2">
+              <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-primary/10 px-4 py-3 sm:px-5">
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   icon={Pencil}
+                  aria-label={`تعديل ملف ${child.nickname}`}
                   onClick={() => setEditor({ child })}
                 >
                   تعديل
@@ -119,11 +120,13 @@ export function ChildrenSection({ userId }) {
                   variant="ghost"
                   size="sm"
                   icon={Trash2}
+                  aria-label={`حذف ملف ${child.nickname}`}
+                  className="text-error hover:text-error"
                   onClick={() => setDeleting(child)}
                 >
                   حذف
                 </Button>
-              </div>
+              </footer>
             </article>
           ))}
         </div>
@@ -139,14 +142,15 @@ export function ChildrenSection({ userId }) {
         }}
       >
         {editor && (
-          <DialogContent dir="rtl">
+          <DialogContent dir="rtl" className="max-h-dvh overflow-y-auto">
             <DialogHeader>
               <DialogTitle>
                 {editor.child ? "تعديل ملف الطفل" : "إضافة ملف طفل"}
               </DialogTitle>
               <DialogDescription>
-                الاسم وشهر الميلاد مطلوبان. الطول ونمط الملابس اختياريان عند
-                الإضافة.
+                {editor.child
+                  ? "عدّل البيانات التي تغيّرت، ثم احفظ الملف."
+                  : "أدخل اسم الطفل واختر شهر وسنة ميلاده لإنشاء الملف."}
               </DialogDescription>
             </DialogHeader>
             <ChildForm

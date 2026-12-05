@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { CatalogHero } from "@/shared/components/CatalogHero";
+import clothesMascot from "@/assets/icons/clothes.svg";
 import { CatalogCard } from "../components/CatalogCard";
 import { CatalogFilters } from "../components/CatalogFilters";
 import { useCatalogPage } from "../hooks/useCatalog";
@@ -62,7 +63,7 @@ export default function ProductsPage() {
     <>
       <Navbar />
       <main dir="rtl" className="min-h-screen bg-background text-foreground">
-        <CatalogHero />
+        <CatalogHero mascot={clothesMascot} />
         <SectionContainer
           as="div"
           className="grid gap-5 py-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6 lg:py-8 xl:grid-cols-[16rem_minmax(0,1fr)]"
