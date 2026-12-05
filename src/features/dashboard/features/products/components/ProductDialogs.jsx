@@ -72,18 +72,38 @@ export function ProductDetails({
     sellerProfile: sellers.find((s) => s.id === product.sellerId)
       ?.sellerProfile,
   };
+  const images = product.images?.length
+    ? product.images
+    : (product.imageDetails ?? []);
   const fieldGroups = [
     [
-      "معلومات العرض",
+      isSaleListing ? "معلومات العرض" : "معلومات المنتج",
       ClipboardList,
-      ["id", "sellerId", "sellerProfile", "finalPoints"],
+      isSaleListing
+        ? ["id", "sellerId", "sellerProfile", "finalPoints"]
+        : [
+            "id",
+            "sellerId",
+            ...(product.finalPoints != null ? ["finalPoints"] : []),
+          ],
     ],
     [
       "مواصفات القطعة والتوفّر",
       Package,
-      ["condition", "age", "height", "stock", "availability"],
+      [
+        "condition",
+        "age",
+        "height",
+        ...(showPrice ? ["price"] : []),
+        "stock",
+        "availability",
+      ],
     ],
-    ["تواريخ العرض", CalendarDays, ["date", "updated"]],
+    [
+      isSaleListing ? "تواريخ العرض" : "تواريخ المنتج",
+      CalendarDays,
+      ["date", "updated"],
+    ],
   ];
   return (
     <Sheet
@@ -95,44 +115,50 @@ export function ProductDetails({
       <DashboardDetailsSheet
         dir="rtl"
         closeLabel={t("close")}
-        footer={isSaleListing ? <DashboardOverlayWave /> : undefined}
+        footer={<DashboardOverlayWave />}
         header={
           <DashboardOverlayHeader
             title={isSaleListing ? description : product.name}
             description={isSaleListing ? product.name : description}
             icon={isSaleListing ? ShoppingBag : Package}
-            illustration={
-              isSaleListing ? <DashboardLoopieIllustration /> : undefined
-            }
+            illustration={<DashboardLoopieIllustration />}
             status={
-              isSaleListing && renderStatus ? renderStatus(product) : undefined
+              renderStatus
+                ? renderStatus(product)
+                : product.status && (
+                    <ProductBadge status={product.status} t={t} />
+                  )
             }
           />
         }
       >
         <div className="grid gap-4">
           <div className="grid grid-cols-2 gap-2.5 rounded-surface border bg-muted/20 p-2.5">
-            {!query?.isPending &&
-              !(product.images?.length || product.imageDetails?.length) && (
-                <p className="col-span-full flex items-center gap-2 p-2 text-sm text-muted-foreground">
-                  <ImageOff aria-hidden="true" className="size-4" />
-                  {isSaleListing && product.imageCount > 0
-                    ? "الصور مرفقة، لكن روابط معاينتها غير متوفرة."
-                    : "لا توجد صور مرفقة"}
-                </p>
-              )}
-            {(product.images?.length
-              ? product.images
-              : (product.imageDetails ?? [])
-            ).map((_, index) => (
+            {!query?.isPending && images.length === 0 && (
+              <p className="col-span-full flex items-center gap-2 p-2 text-sm text-muted-foreground">
+                <ImageOff aria-hidden="true" className="size-4" />
+                {isSaleListing && product.imageCount > 0
+                  ? "الصور مرفقة، لكن روابط معاينتها غير متوفرة."
+                  : "لا توجد صور مرفقة"}
+              </p>
+            )}
+            {images.map((_, index) => (
               <ProductImage
                 key={index}
                 product={product}
                 index={index}
                 admin={adminImages}
                 alt={product.name + " " + (index + 1)}
-                fallbackText={isSaleListing ? "تعذّر تحميل الصورة" : undefined}
-                className="aspect-square w-full rounded-surface bg-muted object-contain p-1"
+                fallbackText={
+                  isSaleListing
+                    ? "الصورة مرفقة بالعرض، لكن تعذّر تحميلها من الخادم."
+                    : undefined
+                }
+                className={
+                  images.length === 1 && !isSaleListing
+                    ? "col-span-full aspect-square w-full max-w-56 justify-self-center rounded-surface bg-muted object-contain p-1"
+                    : "aspect-square w-full rounded-surface bg-muted object-contain p-1"
+                }
               />
             ))}
           </div>
@@ -141,69 +167,45 @@ export function ProductDetails({
               {product.description || "لا يوجد وصف"}
             </p>
           </DetailsSection>
-          {isSaleListing ? (
-            fieldGroups.map(([title, Icon, keys]) => (
-              <DetailsSection
-                key={title}
-                title={title}
-                icon={Icon}
-                tone={title === "معلومات العرض" ? undefined : "pastel"}
-              >
-                <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
-                  {keys.map((key) => {
-                    const value = fields[key];
-                    return (
-                      <DetailsField
-                        key={key}
-                        inline
-                        className="py-2"
-                        label={
-                          key === "finalPoints"
-                            ? "النقاط النهائية للتقييم"
-                            : t(key)
-                        }
-                        value={
-                          key === "availability" && value ? (
-                            <ProductBadge status={value} t={t} />
-                          ) : (
-                            value
-                          )
-                        }
-                      />
-                    );
-                  })}
-                </dl>
-              </DetailsSection>
-            ))
-          ) : (
-            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {Object.entries(fields)
-                .filter(
-                  ([key, value]) =>
-                    value != null && (showPrice || key !== "price"),
-                )
-                .map(([key, value]) => (
-                  <div key={key} className="min-w-0 rounded-surface border p-3">
-                    <dt className="text-sm text-muted-foreground">
-                      {key === "finalPoints"
-                        ? "النقاط النهائية للتقييم"
-                        : t(key)}
-                    </dt>
-                    <dd className="mt-1 text-sm font-medium wrap-anywhere">
-                      {key === "status" && renderStatus ? (
-                        renderStatus(product)
-                      ) : ["status", "availability"].includes(key) ? (
-                        <ProductBadge status={value} t={t} />
-                      ) : key === "age" || key === "height" ? (
-                        <bdi dir="ltr">{value}</bdi>
-                      ) : (
-                        value
-                      )}
-                    </dd>
-                  </div>
-                ))}
-            </dl>
-          )}
+          {fieldGroups.map(([title, Icon, keys], index) => (
+            <DetailsSection
+              key={title}
+              title={title}
+              icon={Icon}
+              tone={index === 0 ? undefined : "pastel"}
+            >
+              <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+                {keys.map((key) => {
+                  const value = fields[key];
+                  return (
+                    <DetailsField
+                      key={key}
+                      inline
+                      className="py-2"
+                      label={
+                        key === "finalPoints"
+                          ? "النقاط النهائية للتقييم"
+                          : t(key)
+                      }
+                      value={
+                        key === "availability" && value ? (
+                          <ProductBadge status={value} t={t} />
+                        ) : (key === "id" ||
+                            key === "age" ||
+                            key === "height") &&
+                          value &&
+                          value !== "—" ? (
+                          <bdi dir="ltr">{value}</bdi>
+                        ) : (
+                          value
+                        )
+                      }
+                    />
+                  );
+                })}
+              </dl>
+            </DetailsSection>
+          ))}
           {children}
           {query?.isPending && <LoadingIndicator label={t("loading")} />}
           {query?.isError && (

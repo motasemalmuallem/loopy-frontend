@@ -23,7 +23,7 @@ import {
   SaleWorkflowDetails,
 } from "../components/SaleReviewDialog";
 import { useSearchParams } from "react-router";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -226,6 +226,7 @@ function FieldError({ id, children }) {
 }
 
 function OrderForm({ products, busy, onCancel, onSave }) {
+  const formId = useId();
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
@@ -320,383 +321,405 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   }
 
   return (
-    <form className="min-w-0 space-y-4" onSubmit={submit}>
-      <DialogHeader>
-        <DialogTitle>إضافة طلب</DialogTitle>
-        <DialogDescription>
-          اختر العميل والمنتجات والكميات. يُحسب المجموع تلقائياً بالنقاط.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {isMockMode ? (
-          <>
-            <label className="grid gap-1 text-label">
-              اسم العميل
-              <Input
-                maxLength={100}
-                value={customerName}
-                aria-invalid={Boolean(errors["customer.name"])}
-                aria-describedby={
-                  errors["customer.name"]
-                    ? "order-customer-name-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setCustomerName(event.target.value);
-                  clearError("customer.name");
-                }}
-              />
-              <FieldError id="order-customer-name-error">
-                {errors["customer.name"]}
-              </FieldError>
-            </label>
-            <label className="grid gap-1 text-label">
-              رقم الهاتف
-              <Input
-                type="tel"
-                maxLength={32}
-                value={customerPhone}
-                aria-invalid={Boolean(errors["customer.phone"])}
-                aria-describedby={
-                  errors["customer.phone"]
-                    ? "order-customer-phone-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setCustomerPhone(event.target.value);
-                  clearError("customer.phone");
-                }}
-              />
-              <FieldError id="order-customer-phone-error">
-                {errors["customer.phone"]}
-              </FieldError>
-            </label>
-          </>
-        ) : (
-          <div className="grid gap-2 sm:col-span-2">
-            <label className="grid gap-1 text-label">
-              البحث عن عميل
-              <Input
-                type="search"
-                placeholder="الاسم أو البريد الإلكتروني أو رقم الهاتف"
-                value={customerSearch}
-                maxLength={255}
-                disabled={busy}
-                onChange={(event) => {
-                  setCustomerSearch(event.target.value);
-                  setCustomerId("");
-                  clearError("userId");
-                }}
-              />
-            </label>
-            <Select
-              dir={getDashboardDirection()}
-              value={customerId}
-              disabled={busy || !customers.data?.length}
-              onValueChange={(value) => {
-                setCustomerId(value);
-                clearError("userId");
-              }}
-            >
-              <SelectTrigger
-                className="w-full"
-                aria-label="العميل المسجّل"
-                aria-invalid={Boolean(errors.userId)}
-                aria-describedby="order-customer-error"
-              >
-                <SelectValue placeholder="اختر العميل المسجّل" />
-              </SelectTrigger>
-              <SelectContent>
-                {customers.data?.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    {[user.name, user.email ?? user.phoneNumber]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {customerSearch.trim().length >= 2 && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {customers.isError
-                  ? "تعذّر البحث عن العملاء."
-                  : customers.isFetching
-                    ? "جارٍ البحث…"
-                    : customers.data?.length === 0
-                      ? "ما في حسابات نشطة مطابقة."
-                      : null}
-              </p>
-            )}
-            <FieldError id="order-customer-error">{errors.userId}</FieldError>
+    <DashboardActionDialog
+      dir={getDashboardDirection()}
+      className="max-h-[calc(100dvh-2rem)] max-w-2xl"
+      title="إضافة طلب"
+      description="اختر العميل والمنتجات والكميات. يُحسب المجموع تلقائياً بالنقاط."
+      icon={Package}
+      illustration={<DashboardLoopieIllustration />}
+      closeDisabled={busy}
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <div aria-live="polite">
+            <p className="text-sm font-bold text-primary">
+              المجموع <bdi>{formatNumber(total)} نقطة</bdi>
+            </p>
+            <FieldError id="order-total-error">{errors.pointsSpent}</FieldError>
           </div>
-        )}
-        {isMockMode ? (
-          <label className="grid gap-1 text-label sm:col-span-2">
-            الحالة
-            <Select
-              dir={getDashboardDirection()}
-              value={status}
-              onValueChange={(value) => {
-                setStatus(value);
-                clearError("status");
-              }}
-            >
-              <SelectTrigger
-                className="w-full"
-                aria-invalid={Boolean(errors.status)}
-                aria-describedby={
-                  errors.status ? "order-status-error" : undefined
-                }
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(mockOrderStatusLabels).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldError id="order-status-error">{errors.status}</FieldError>
-          </label>
-        ) : (
-          <div className="grid gap-2 sm:col-span-2">
-            <label htmlFor="order-fulfillment" className="text-label">
-              طريقة الحصول على الطلب
-            </label>
-            <Select
-              dir={getDashboardDirection()}
-              value={fulfillment}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
               disabled={busy}
-              onValueChange={(value) => {
-                setFulfillment(value);
-                clearError("pickupLocationId");
-                clearError("deliveryAddress");
-              }}
             >
-              <SelectTrigger id="order-fulfillment" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pickup">استلام من نقطة لوبي</SelectItem>
-                <SelectItem value="delivery">توصيل إلى عنوان العميل</SelectItem>
-              </SelectContent>
-            </Select>
-            {fulfillment === "delivery" ? (
-              <label className="grid gap-1 text-label">
-                عنوان التوصيل
-                <Input
-                  value={deliveryAddress}
-                  maxLength={500}
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.deliveryAddress)}
-                  aria-describedby={
-                    errors.deliveryAddress
-                      ? "order-delivery-address-error"
-                      : undefined
-                  }
-                  onChange={(event) => {
-                    setDeliveryAddress(event.target.value);
-                    clearError("deliveryAddress");
-                  }}
-                />
-                <FieldError id="order-delivery-address-error">
-                  {errors.deliveryAddress}
-                </FieldError>
-              </label>
-            ) : (
+              إلغاء
+            </Button>
+            <Button type="submit" form={formId} loading={busy}>
+              إنشاء الطلب
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <form id={formId} className="grid min-w-0 gap-4" onSubmit={submit}>
+        <DetailsSection title="معلومات العميل" icon={UserRound}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {isMockMode ? (
               <>
-                <label htmlFor="order-pickup-location" className="text-label">
-                  نقطة الاستلام
+                <label className="grid gap-1 text-label">
+                  اسم العميل
+                  <Input
+                    maxLength={100}
+                    value={customerName}
+                    aria-invalid={Boolean(errors["customer.name"])}
+                    aria-describedby={
+                      errors["customer.name"]
+                        ? "order-customer-name-error"
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setCustomerName(event.target.value);
+                      clearError("customer.name");
+                    }}
+                  />
+                  <FieldError id="order-customer-name-error">
+                    {errors["customer.name"]}
+                  </FieldError>
+                </label>
+                <label className="grid gap-1 text-label">
+                  رقم الهاتف
+                  <Input
+                    type="tel"
+                    maxLength={32}
+                    value={customerPhone}
+                    aria-invalid={Boolean(errors["customer.phone"])}
+                    aria-describedby={
+                      errors["customer.phone"]
+                        ? "order-customer-phone-error"
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setCustomerPhone(event.target.value);
+                      clearError("customer.phone");
+                    }}
+                  />
+                  <FieldError id="order-customer-phone-error">
+                    {errors["customer.phone"]}
+                  </FieldError>
+                </label>
+              </>
+            ) : (
+              <div className="grid gap-2 sm:col-span-2">
+                <label className="grid gap-1 text-label">
+                  البحث عن عميل
+                  <Input
+                    type="search"
+                    placeholder="الاسم أو البريد الإلكتروني أو رقم الهاتف"
+                    value={customerSearch}
+                    maxLength={255}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setCustomerSearch(event.target.value);
+                      setCustomerId("");
+                      clearError("userId");
+                    }}
+                  />
                 </label>
                 <Select
                   dir={getDashboardDirection()}
-                  value={pickupLocationId}
-                  disabled={busy || !pickupLocations.data?.length}
+                  value={customerId}
+                  disabled={busy || !customers.data?.length}
                   onValueChange={(value) => {
-                    setPickupLocationId(value);
-                    clearError("pickupLocationId");
+                    setCustomerId(value);
+                    clearError("userId");
                   }}
                 >
                   <SelectTrigger
-                    id="order-pickup-location"
                     className="w-full"
-                    aria-invalid={Boolean(errors.pickupLocationId)}
-                    aria-describedby={
-                      errors.pickupLocationId ? "order-pickup-error" : undefined
-                    }
+                    aria-label="العميل المسجّل"
+                    aria-invalid={Boolean(errors.userId)}
+                    aria-describedby="order-customer-error"
                   >
-                    <SelectValue
-                      placeholder={
-                        pickupLocations.isPending
-                          ? "جارٍ تحميل نقاط الاستلام…"
-                          : "اختر نقطة الاستلام"
-                      }
-                    />
+                    <SelectValue placeholder="اختر العميل المسجّل" />
                   </SelectTrigger>
                   <SelectContent>
-                    {pickupLocations.data?.map(({ id, name, address }) => (
-                      <SelectItem key={id} value={id}>
-                        {[name, address].filter(Boolean).join(" · ")}
+                    {customers.data?.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {[user.name, user.email ?? user.phoneNumber]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {pickupLocations.isError && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center gap-2 text-sm text-error"
-                  >
-                    تعذّر تحميل نقاط الاستلام.
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => pickupLocations.refetch()}
-                    >
-                      إعادة المحاولة
-                    </Button>
-                  </div>
-                )}
-                {pickupLocations.data?.length === 0 && (
+                {customerSearch.trim().length >= 2 && (
                   <p role="status" className="text-sm text-muted-foreground">
-                    ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
+                    {customers.isError
+                      ? "تعذّر البحث عن العملاء."
+                      : customers.isFetching
+                        ? "جارٍ البحث…"
+                        : customers.data?.length === 0
+                          ? "ما في حسابات نشطة مطابقة."
+                          : null}
                   </p>
                 )}
-                <FieldError id="order-pickup-error">
-                  {errors.pickupLocationId}
+                <FieldError id="order-customer-error">
+                  {errors.userId}
                 </FieldError>
-              </>
+              </div>
             )}
-            <p className="text-sm text-muted-foreground">
-              يتأكّد الطلب عند نجاح الدفع.
-            </p>
           </div>
-        )}
-      </div>
-      <fieldset className="min-w-0 space-y-3">
-        <legend className="text-label font-semibold">المنتجات</legend>
-        {items.map((item, index) => {
-          const selected = products.find(
-            (product) => product.id === item.productId,
-          );
-          return (
-            <div
-              className="grid min-w-0 gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_7rem_auto]"
-              key={index}
-            >
-              <label className="grid gap-1 text-label">
-                المنتج
-                <Select
-                  dir={getDashboardDirection()}
-                  value={item.productId}
-                  onValueChange={(productId) =>
-                    updateItem(index, { productId })
-                  }
-                >
-                  <SelectTrigger
-                    className="w-full"
-                    aria-invalid={Boolean(errors[`items.${index}.productId`])}
-                    aria-describedby={
-                      errors[`items.${index}.productId`]
-                        ? `order-product-${index}-error`
-                        : undefined
-                    }
-                  >
-                    <SelectValue placeholder="اختر منتجاً" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map((product) => (
-                      <SelectItem
-                        key={product.id}
-                        value={product.id}
-                        disabled={
-                          !product.stock && product.id !== item.productId
-                        }
-                      >
-                        {product.name} · {formatNumber(product.price)} نقطة
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError id={`order-product-${index}-error`}>
-                  {errors[`items.${index}.productId`]}
-                </FieldError>
-              </label>
-              <label className="grid gap-1 text-label">
-                الكمية
-                <Input
-                  type="number"
-                  min="1"
-                  max={selected?.stock}
-                  step="1"
-                  value={item.quantity}
-                  aria-invalid={Boolean(errors[`items.${index}.quantity`])}
-                  aria-describedby={
-                    errors[`items.${index}.quantity`]
-                      ? `order-quantity-${index}-error`
-                      : undefined
-                  }
-                  onChange={(event) =>
-                    updateItem(index, { quantity: event.target.value })
-                  }
-                />
-                <FieldError id={`order-quantity-${index}-error`}>
-                  {errors[`items.${index}.quantity`]}
-                </FieldError>
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-11 w-full md:w-auto md:self-end"
-                disabled={items.length === 1}
-                onClick={() => {
-                  clearItemErrors();
-                  setItems((current) =>
-                    current.filter((_, itemIndex) => itemIndex !== index),
-                  );
+        </DetailsSection>
+        <DetailsSection
+          title={isMockMode ? "حالة الطلب" : "معلومات التسليم"}
+          icon={Truck}
+          tone="pastel"
+        >
+          {isMockMode ? (
+            <label className="grid gap-1 text-label sm:col-span-2">
+              الحالة
+              <Select
+                dir={getDashboardDirection()}
+                value={status}
+                onValueChange={(value) => {
+                  setStatus(value);
+                  clearError("status");
                 }}
               >
-                إزالة
-              </Button>
+                <SelectTrigger
+                  className="w-full"
+                  aria-invalid={Boolean(errors.status)}
+                  aria-describedby={
+                    errors.status ? "order-status-error" : undefined
+                  }
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(mockOrderStatusLabels).map(
+                    ([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
+              <FieldError id="order-status-error">{errors.status}</FieldError>
+            </label>
+          ) : (
+            <div className="grid gap-2 sm:col-span-2">
+              <label htmlFor="order-fulfillment" className="text-label">
+                طريقة الحصول على الطلب
+              </label>
+              <Select
+                dir={getDashboardDirection()}
+                value={fulfillment}
+                disabled={busy}
+                onValueChange={(value) => {
+                  setFulfillment(value);
+                  clearError("pickupLocationId");
+                  clearError("deliveryAddress");
+                }}
+              >
+                <SelectTrigger id="order-fulfillment" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pickup">استلام من نقطة لوبي</SelectItem>
+                  <SelectItem value="delivery">
+                    توصيل إلى عنوان العميل
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              {fulfillment === "delivery" ? (
+                <label className="grid gap-1 text-label">
+                  عنوان التوصيل
+                  <Input
+                    value={deliveryAddress}
+                    placeholder="المدينة، المنطقة، والشارع"
+                    maxLength={500}
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.deliveryAddress)}
+                    aria-describedby={
+                      errors.deliveryAddress
+                        ? "order-delivery-address-error"
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setDeliveryAddress(event.target.value);
+                      clearError("deliveryAddress");
+                    }}
+                  />
+                  <FieldError id="order-delivery-address-error">
+                    {errors.deliveryAddress}
+                  </FieldError>
+                </label>
+              ) : (
+                <>
+                  <label htmlFor="order-pickup-location" className="text-label">
+                    نقطة الاستلام
+                  </label>
+                  <Select
+                    dir={getDashboardDirection()}
+                    value={pickupLocationId}
+                    disabled={busy || !pickupLocations.data?.length}
+                    onValueChange={(value) => {
+                      setPickupLocationId(value);
+                      clearError("pickupLocationId");
+                    }}
+                  >
+                    <SelectTrigger
+                      id="order-pickup-location"
+                      className="w-full"
+                      aria-invalid={Boolean(errors.pickupLocationId)}
+                      aria-describedby={
+                        errors.pickupLocationId
+                          ? "order-pickup-error"
+                          : undefined
+                      }
+                    >
+                      <SelectValue
+                        placeholder={
+                          pickupLocations.isPending
+                            ? "جارٍ تحميل نقاط الاستلام…"
+                            : "اختر نقطة الاستلام"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {pickupLocations.data?.map(({ id, name, address }) => (
+                        <SelectItem key={id} value={id}>
+                          {[name, address].filter(Boolean).join(" · ")}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {pickupLocations.isError && (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center gap-2 text-sm text-error"
+                    >
+                      تعذّر تحميل نقاط الاستلام.
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => pickupLocations.refetch()}
+                      >
+                        إعادة المحاولة
+                      </Button>
+                    </div>
+                  )}
+                  {pickupLocations.data?.length === 0 && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
+                    </p>
+                  )}
+                  <FieldError id="order-pickup-error">
+                    {errors.pickupLocationId}
+                  </FieldError>
+                </>
+              )}
+              <p className="text-sm text-muted-foreground">
+                يتأكّد الطلب عند نجاح الدفع.
+              </p>
             </div>
-          );
-        })}
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 w-full sm:w-auto"
-          onClick={() => {
-            clearItemErrors();
-            setItems((current) => [...current, emptyItem()]);
-          }}
-        >
-          <Plus aria-hidden="true" />
-          إضافة منتج
-        </Button>
-      </fieldset>
-      <p className="text-label font-semibold">
-        المجموع: <bdi>{formatNumber(total)} نقطة</bdi>
-      </p>
-      <FieldError id="order-total-error">{errors.pointsSpent}</FieldError>
-      <DialogFooter className="sm:items-center">
-        <Button
-          className="min-h-11 w-full sm:w-auto"
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-        >
-          إلغاء
-        </Button>
-        <Button
-          className="min-h-11 w-full sm:w-auto"
-          type="submit"
-          loading={busy}
-        >
-          إنشاء الطلب
-        </Button>
-      </DialogFooter>
-    </form>
+          )}
+        </DetailsSection>
+        <DetailsSection title="المنتجات" icon={ShoppingBag}>
+          {items.map((item, index) => {
+            const selected = products.find(
+              (product) => product.id === item.productId,
+            );
+            return (
+              <div
+                className="grid min-w-0 gap-3 rounded-xl border border-border-subtle bg-card p-3 md:grid-cols-[minmax(0,1fr)_7rem_auto]"
+                key={index}
+              >
+                <label className="grid gap-1 text-label">
+                  المنتج
+                  <Select
+                    dir={getDashboardDirection()}
+                    value={item.productId}
+                    onValueChange={(productId) =>
+                      updateItem(index, { productId })
+                    }
+                  >
+                    <SelectTrigger
+                      className="w-full"
+                      aria-invalid={Boolean(errors[`items.${index}.productId`])}
+                      aria-describedby={
+                        errors[`items.${index}.productId`]
+                          ? `order-product-${index}-error`
+                          : undefined
+                      }
+                    >
+                      <SelectValue placeholder="اختر منتجاً" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((product) => (
+                        <SelectItem
+                          key={product.id}
+                          value={product.id}
+                          disabled={
+                            !product.stock && product.id !== item.productId
+                          }
+                        >
+                          {product.name} · {formatNumber(product.price)} نقطة
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError id={`order-product-${index}-error`}>
+                    {errors[`items.${index}.productId`]}
+                  </FieldError>
+                </label>
+                <label className="grid gap-1 text-label">
+                  الكمية
+                  <Input
+                    type="number"
+                    min="1"
+                    max={selected?.stock}
+                    step="1"
+                    value={item.quantity}
+                    aria-invalid={Boolean(errors[`items.${index}.quantity`])}
+                    aria-describedby={
+                      errors[`items.${index}.quantity`]
+                        ? `order-quantity-${index}-error`
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateItem(index, { quantity: event.target.value })
+                    }
+                  />
+                  <FieldError id={`order-quantity-${index}-error`}>
+                    {errors[`items.${index}.quantity`]}
+                  </FieldError>
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11 w-full md:w-auto md:self-end"
+                  disabled={items.length === 1}
+                  onClick={() => {
+                    clearItemErrors();
+                    setItems((current) =>
+                      current.filter((_, itemIndex) => itemIndex !== index),
+                    );
+                  }}
+                >
+                  إزالة
+                </Button>
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full sm:w-auto sm:justify-self-start"
+            onClick={() => {
+              clearItemErrors();
+              setItems((current) => [...current, emptyItem()]);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            إضافة منتج
+          </Button>
+        </DetailsSection>
+      </form>
+    </DashboardActionDialog>
   );
 }
 
@@ -1112,10 +1135,7 @@ export function OrdersPage() {
       />
       <DashboardPanel animated dir={getDashboardDirection()}>
         {activeTab === "rentals" && (
-          <RentalSummary
-            stats={rentals.data?.stats}
-            total={rentals.data?.total}
-          />
+          <RentalSummary stats={rentals.data?.stats} />
         )}
         {activeTab !== "rentals" && purchaseStats && (
           <SummaryMetrics
@@ -1198,7 +1218,23 @@ export function OrdersPage() {
           </TabsList>
           {activeTab === "rentals" ? (
             <TabsContent value="rentals" className="min-w-0">
-              <RentalRecords query={rentals} />
+              <section
+                aria-labelledby="rental-orders-heading"
+                className="space-y-3 text-start"
+              >
+                <div>
+                  <h2
+                    id="rental-orders-heading"
+                    className="text-heading-md text-primary"
+                  >
+                    طلبات الإيجار
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    متابعة طلبات الإيجار من التجهيز والتسليم حتى إرجاع القطع.
+                  </p>
+                </div>
+                <RentalRecords query={rentals} />
+              </section>
             </TabsContent>
           ) : !query.data ? (
             query.isError ? (
@@ -1522,8 +1558,11 @@ export function OrdersPage() {
                         {pageOrders.length ? (
                           pageOrders.map((order) => (
                             <TableRow key={order.id}>
-                              <TableCell>
-                                <bdi className="block max-w-40 break-all font-bold text-primary">
+                              <TableCell className="whitespace-normal">
+                                <bdi
+                                  dir="ltr"
+                                  className="inline-block max-w-44 text-start font-bold wrap-anywhere text-primary"
+                                >
                                   #{order.id}
                                 </bdi>
                               </TableCell>
@@ -1777,52 +1816,58 @@ export function OrdersPage() {
             if (!saveMutation.isPending && !open) setDialog(null);
           }}
         >
-          {dialog && (
+          {dialog?.order ? (
             <DashboardDialogContent
               dir={getDashboardDirection()}
               className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
             >
-              {dialog.order ? (
-                <OrderStatusForm
-                  key={dialog.order.id}
-                  order={dialog.order}
-                  busy={saveMutation.isPending}
-                  onCancel={() => setDialog(null)}
-                  onSave={(input) =>
-                    saveMutation.mutate({ id: dialog.order.id, input })
-                  }
-                />
-              ) : options.data ? (
-                <OrderForm
-                  products={options.data}
-                  busy={saveMutation.isPending}
-                  onCancel={() => setDialog(null)}
-                  onSave={(input, creationKey, callbacks) =>
-                    saveMutation.mutate({ input, creationKey }, callbacks)
+              <OrderStatusForm
+                key={dialog.order.id}
+                order={dialog.order}
+                busy={saveMutation.isPending}
+                onCancel={() => setDialog(null)}
+                onSave={(input) =>
+                  saveMutation.mutate({ id: dialog.order.id, input })
+                }
+              />
+            </DashboardDialogContent>
+          ) : dialog && options.data ? (
+            <OrderForm
+              products={options.data}
+              busy={saveMutation.isPending}
+              onCancel={() => setDialog(null)}
+              onSave={(input, creationKey, callbacks) =>
+                saveMutation.mutate({ input, creationKey }, callbacks)
+              }
+            />
+          ) : dialog ? (
+            <DashboardActionDialog
+              dir={getDashboardDirection()}
+              title="إضافة طلب"
+              description="المنتجات المتاحة للطلب"
+              icon={Package}
+              illustration={<DashboardLoopieIllustration />}
+              footer={
+                <Button variant="outline" onClick={() => setDialog(null)}>
+                  إلغاء
+                </Button>
+              }
+            >
+              {options.isError ? (
+                <EmptyState
+                  role="alert"
+                  title="تعذّر تحميل المنتجات المتاحة"
+                  action={
+                    <Button onClick={() => options.refetch()}>
+                      إعادة المحاولة
+                    </Button>
                   }
                 />
               ) : (
-                <>
-                  <DialogHeader>
-                    <DialogTitle>إضافة طلب</DialogTitle>
-                  </DialogHeader>
-                  {options.isError ? (
-                    <EmptyState
-                      role="alert"
-                      title="تعذّر تحميل المنتجات المتاحة"
-                      action={
-                        <Button onClick={() => options.refetch()}>
-                          إعادة المحاولة
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <LoadingIndicator label="جارٍ تحميل المنتجات المتاحة…" />
-                  )}
-                </>
+                <LoadingIndicator label="جارٍ تحميل المنتجات المتاحة…" />
               )}
-            </DashboardDialogContent>
-          )}
+            </DashboardActionDialog>
+          ) : null}
         </Dialog>
         <Dialog
           open={Boolean(deliveryOrder)}

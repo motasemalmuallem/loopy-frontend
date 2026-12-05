@@ -99,6 +99,7 @@ export default function ProductForm({
   const saleEdit = Boolean(
     product && requireApproval && !storefront && !standalone,
   );
+  const dashboardModal = !storefront && !standalone;
   const formId = useId();
   const needsSize = !product && !storefront && !requireApproval && !isMockMode;
   const editingLiveSale = Boolean(
@@ -231,7 +232,7 @@ export default function ProductForm({
     </ProductField>
   );
   function formSection(title, icon, content) {
-    return saleEdit ? (
+    return dashboardModal ? (
       <DetailsSection title={title} icon={icon}>
         {content}
       </DetailsSection>
@@ -256,9 +257,9 @@ export default function ProductForm({
       </Button>
       <Button
         type="submit"
-        form={saleEdit ? formId : undefined}
+        form={dashboardModal ? formId : undefined}
         variant={saleEdit ? "storefront" : undefined}
-        icon={saleEdit ? Check : undefined}
+        icon={dashboardModal ? Check : undefined}
         disabled={
           isSubmitting ||
           submitUnavailable ||
@@ -273,7 +274,7 @@ export default function ProductForm({
   );
   const formContent = (
     <form
-      id={saleEdit ? formId : undefined}
+      id={dashboardModal ? formId : undefined}
       noValidate
       onSubmit={submit}
       className={
@@ -295,7 +296,7 @@ export default function ProductForm({
       >
         <fieldset disabled={isSubmitting} className="grid min-w-0 gap-4">
           {formSection(
-            "بيانات العرض",
+            saleEdit ? "بيانات العرض" : "معلومات المنتج",
             Shirt,
             <>
               {field("name", Input, storefront ? { icon: Shirt } : {})}
@@ -308,7 +309,7 @@ export default function ProductForm({
             </p>
           )}
           {formSection(
-            "حالة القطعة والمقاسات",
+            saleEdit ? "حالة القطعة والمقاسات" : "المواصفات والتوفّر",
             Ruler,
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {needsSize && (
@@ -400,7 +401,7 @@ export default function ProductForm({
                 error={imageError && t("imageHint")}
               >
                 {(props) =>
-                  storefront || saleEdit ? (
+                  storefront || dashboardModal ? (
                     <div className="relative flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-loopie-soft-blue px-3 text-sm text-primary focus-within:ring-2 focus-within:ring-primary">
                       <ImagePlus
                         aria-hidden="true"
@@ -471,7 +472,7 @@ export default function ProductForm({
           )}
         </fieldset>
       </div>
-      {!saleEdit && (
+      {!dashboardModal && (
         <DialogFooter
           className={
             storefront
@@ -512,11 +513,14 @@ export default function ProductForm({
         if (!open && !isSubmitting) onClose();
       }}
     >
-      {saleEdit ? (
+      {dashboardModal ? (
         <DashboardActionDialog
           dir="rtl"
-          title={t("edit")}
-          description={product.name}
+          className="max-h-[calc(100dvh-2rem)] sm:max-w-2xl"
+          title={t(product ? "edit" : "add")}
+          description={
+            product?.name || "أدخل بيانات القطعة وحدّد سعرها ومخزونها."
+          }
           icon={Shirt}
           illustration={<DashboardLoopieIllustration />}
           footer={formActions}

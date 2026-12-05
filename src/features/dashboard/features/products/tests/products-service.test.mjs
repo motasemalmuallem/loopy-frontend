@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
+import { strFromU8, unzipSync } from "fflate";
 
 test("individual moderation preserves order history and exports the filtered catalog", async (t) => {
   const storage = new Map();
@@ -39,6 +40,11 @@ test("individual moderation preserves order history and exports the filtered cat
   );
   const csv = await blob.text();
   assert.equal(csv.split("\r\n").length, catalog.total + 1);
+  const workbook = await api.exportAllProductsWorkbook();
+  const files = unzipSync(new Uint8Array(await workbook.arrayBuffer()));
+  const sheet = strFromU8(files["xl/worksheets/sheet1.xml"]);
+  assert.equal((sheet.match(/<row r=/g) ?? []).length, catalog.total + 1);
+  assert.match(strFromU8(files["xl/workbook.xml"]), /name="المنتجات"/);
   const { blob: filteredBlob } = await api.exportProductsCsv(
     "status=unpublished&sort=price-desc&page=2",
   );

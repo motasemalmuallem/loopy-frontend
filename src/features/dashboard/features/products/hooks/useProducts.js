@@ -11,7 +11,7 @@ import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
 import { rentalQueryKey } from "@/features/rental/api/rental-api.js";
 import {
   changeProduct,
-  exportProductsCsv,
+  exportAllProductsWorkbook,
   getProduct,
   listProducts,
   saveProduct,
@@ -68,5 +68,5 @@ export function useProductMutation() {
 }
 
 export function useExportProducts() {
-  return useMutation({ mutationFn: exportProductsCsv });
+  return useMutation({ mutationFn: exportAllProductsWorkbook });
 }
