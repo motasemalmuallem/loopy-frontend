@@ -1,9 +1,9 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -24,7 +24,7 @@ import {
 import { Filter } from "../../../ui/select-filter";
 import { TablePagination } from "../../../ui/table-pagination";
 import { useLocalTablePage } from "../../../hooks/useLocalTablePage";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import {
   TableBody,
   TableCell,
@@ -77,6 +77,7 @@ export function SettingsCatalog({
   const [search, setSearch] = useState("");
   const [state, setState] = useState("");
   const [editing, edit] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
   const { fields, add, removable } = config[kind];
   const { data, setPage, changeSize } = useLocalTablePage(
     rows.filter(
@@ -205,26 +206,31 @@ export function SettingsCatalog({
                         </div>
                       </TableCell>
                       <TableCell>
-                        <RowActionButton
-                          icon={Pencil}
-                          label={"تعديل " + row.name}
-                          onClick={() => edit(row)}
-                        />
+                        <RowActionsMenu label={`إجراءات ${row.name}`}>
+                          <RowActionItem onSelect={() => edit(row)}>
+                            <Pencil aria-hidden="true" /> تعديل
+                          </RowActionItem>
+                          {removable && !linked && (
+                            <RowActionItem
+                              variant="destructive"
+                              onSelect={() => setDeletingId(row.id)}
+                            >
+                              <Trash2 aria-hidden="true" /> حذف
+                            </RowActionItem>
+                          )}
+                        </RowActionsMenu>
                         {removable && !linked && (
                           <ConfirmationDialog
+                            open={deletingId === row.id}
+                            onOpenChange={(open) =>
+                              !open && setDeletingId(null)
+                            }
                             dir={dir}
                             title={"حذف " + row.name + "؟"}
                             description="يُطبّق الحذف عند حفظ تغييرات القسم."
                             confirmLabel="حذف"
                             onConfirm={() =>
                               onChange(rows.filter(({ id }) => id !== row.id))
-                            }
-                            trigger={
-                              <RowActionButton
-                                destructive
-                                icon={Trash2}
-                                label={"حذف " + row.name}
-                              />
                             }
                           />
                         )}
@@ -254,7 +260,7 @@ export function SettingsCatalog({
         }}
       >
         {editing && (
-          <DialogContent dir={dir}>
+          <DashboardDialogContent dir={dir}>
             <DialogHeader>
               <DialogTitle>
                 {rows.some((row) => row.id === editing.id)
@@ -344,7 +350,7 @@ export function SettingsCatalog({
                 تطبيق
               </Button>
             </form>
-          </DialogContent>
+          </DashboardDialogContent>
         )}
       </Dialog>
     </section>

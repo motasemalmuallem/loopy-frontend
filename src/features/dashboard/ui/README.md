@@ -41,6 +41,10 @@ import { Input } from "@/shared/components/ui/input";
 
 ## نوافذ الإجراءات
 
+لتوحيد تصميم نوافذ الإجراءات الجديدة، استخدموا `DashboardActionDialog` من `ui/dashboard-action-dialog` داخل `Dialog`. مرّروا عنوان الإجراء ووصف السجل إلى `title` و`description`، واستخدموا `icon` و`status` إذا كانت الأيقونة أو الحالة تساعد على فهم الإجراء. محتوى النافذة قابل للتمرير، ويمكن تمرير أزرار الحفظ والإلغاء إلى `footer` لإبقائها ظاهرة. إذا كان الإجراء داخل نموذج مستقل، خلّوا زر الإرسال داخل النموذج.
+
+المرجع العملي هو [تفاصيل وإدارة الإيجار](../features/orders/components/RentalRecords.jsx). استخدموا `DashboardDetailsSheet` للقراءة، ومرّروا `DashboardOverlayHeader` إلى `header` لتثبيت العنوان أثناء تمرير المحتوى. قسّموا البيانات إلى `DetailsSection` و`DetailsField` داخل قائمة وصف `dl`. الحقل يعرض «غير متوفر» إذا كانت القيمة غائبة. للنماذج الموجودة التي لها ترويسة أو منطقة تمرير مخصّصة، استخدموا `DashboardDialogContent` كإطار مشترك.
+
 راجعوا [مثال المستخدمين](../features/users/components/UserActions.jsx). نموذج التعديل بيستخدم `Dialog`، والحذف بيستخدم `ConfirmationDialog` مع عنوان واسم السجل. للإجراء غير المتزامن، خلّوا حالة الفتح مُدارة بالصفحة، وامنعوا الإغلاق التلقائي بـ `event.preventDefault()` داخل `onConfirm` ثم أغلقوا النافذة عند النجاح. مرّروا `pending` لنافذة التأكيد و`loading` لزر حفظ النموذج.
 
 ## بطاقات الملخّص

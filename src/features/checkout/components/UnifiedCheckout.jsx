@@ -38,7 +38,9 @@ export function UnifiedCheckout({
   );
   const canDeliver =
     cart.items.length > 0 &&
-    cart.items.every(({ kind }) => kind === "sale" || kind === "bundle");
+    cart.items.every(
+      ({ kind }) => kind === "sale" || kind === "bundle" || kind === "rental",
+    );
   const isDelivery = canDeliver && method === "delivery";
   const { pickup, children, assign, checkout } = useCheckout(
     open,
@@ -157,6 +159,7 @@ export function UnifiedCheckout({
                 disabled={busy}
                 required
                 autoComplete="street-address"
+                placeholder="مثال: دمشق، المهاجرين، شارع النور، بناء ١٢"
                 onChange={(event) => setAddress(event.target.value)}
               />
             </label>

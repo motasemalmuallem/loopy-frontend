@@ -1,3 +1,4 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,7 +8,6 @@ import { Switch } from "../../../../../shared/components/ui/switch";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -28,7 +28,7 @@ import {
   TableRow,
 } from "../../../../../shared/components/ui/table";
 import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import { RecordListPanel } from "../../../ui/record-list";
 import { QueryState } from "@/features/dashboard/components/Records";
 import {
@@ -65,6 +65,7 @@ export function ContactLinksSettings({ dir }) {
   const updateMutation = useUpdateAdminContactLink();
   const disableMutation = useDisableAdminContactLink();
   const [editing, setEditing] = useState(null);
+  const [disablingId, setDisablingId] = useState(null);
 
   const saving =
     createMutation.isPending ||
@@ -99,9 +100,7 @@ export function ContactLinksSettings({ dir }) {
     }
   }
 
-  const rows = [...query.data].sort(
-    (a, b) => a.displayOrder - b.displayOrder,
-  );
+  const rows = [...query.data].sort((a, b) => a.displayOrder - b.displayOrder);
 
   return (
     <section className="space-y-3">
@@ -114,10 +113,9 @@ export function ContactLinksSettings({ dir }) {
               platform: "WHATSAPP",
               url: "",
               isActive: true,
-              displayOrder:
-                rows.length
-                  ? Math.max(...rows.map((row) => row.displayOrder)) + 1
-                  : 0,
+              displayOrder: rows.length
+                ? Math.max(...rows.map((row) => row.displayOrder)) + 1
+                : 0,
             })
           }
         >
@@ -162,12 +160,22 @@ export function ContactLinksSettings({ dir }) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <RowActionButton
-                      icon={Pencil}
-                      label={"تعديل " + (platformLabels[row.platform] ?? row.platform)}
-                      onClick={() => setEditing({ ...row })}
-                    />
+                    <RowActionsMenu
+                      label={`إجراءات ${platformLabels[row.platform] ?? row.platform}`}
+                    >
+                      <RowActionItem onSelect={() => setEditing({ ...row })}>
+                        <Pencil aria-hidden="true" /> تعديل
+                      </RowActionItem>
+                      <RowActionItem
+                        variant="destructive"
+                        onSelect={() => setDisablingId(row.id)}
+                      >
+                        <Trash2 aria-hidden="true" /> تعطيل
+                      </RowActionItem>
+                    </RowActionsMenu>
                     <ConfirmationDialog
+                      open={disablingId === row.id}
+                      onOpenChange={(open) => !open && setDisablingId(null)}
                       dir={dir}
                       title="تعطيل رابط التواصل؟"
                       description="لن يظهر الرابط في واجهة الموقع بعد التعطيل."
@@ -175,15 +183,9 @@ export function ContactLinksSettings({ dir }) {
                       destructive
                       onConfirm={() =>
                         disableMutation.mutate(row.id, {
-                          onSuccess: () => toast.success("تم تعطيل رابط التواصل"),
+                          onSuccess: () =>
+                            toast.success("تم تعطيل رابط التواصل"),
                         })
-                      }
-                      trigger={
-                        <RowActionButton
-                          destructive
-                          icon={Trash2}
-                          label={"تعطيل " + (platformLabels[row.platform] ?? row.platform)}
-                        />
                       }
                     />
                   </TableCell>
@@ -203,7 +205,7 @@ export function ContactLinksSettings({ dir }) {
         onOpenChange={(open) => !open && setEditing(null)}
       >
         {editing && (
-          <DialogContent dir={dir}>
+          <DashboardDialogContent dir={dir}>
             <DialogHeader>
               <DialogTitle>
                 {editing.id ? "تعديل رابط التواصل" : "إضافة رابط التواصل"}
@@ -284,11 +286,15 @@ export function ContactLinksSettings({ dir }) {
                   أدخل رابطاً صالحاً للمنصة المحددة.
                 </p>
               )}
-              <Button type="submit" loading={saving} disabled={!valid || saving}>
+              <Button
+                type="submit"
+                loading={saving}
+                disabled={!valid || saving}
+              >
                 حفظ
               </Button>
             </form>
-          </DialogContent>
+          </DashboardDialogContent>
         )}
       </Dialog>
     </section>

@@ -157,6 +157,14 @@ html:has(.loopy-dashboard[data-admin-theme="light"]) {
   @apply bg-primary/12;
 }
 
+[data-dashboard-overlay] :where([data-slot="dialog-title"]) {
+  @apply font-extrabold text-card-foreground;
+}
+
+[data-dashboard-overlay] :where([data-slot="dialog-footer"]) {
+  @apply items-stretch sm:items-center;
+}
+
 /* Dark theme derived exclusively from existing theme.css tokens (WCAG AA verified). */
 html:has(.loopy-dashboard[data-admin-theme="dark"]) {
   color-scheme: dark;

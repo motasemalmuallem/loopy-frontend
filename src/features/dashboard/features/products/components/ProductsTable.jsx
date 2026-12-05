@@ -1,15 +1,10 @@
-import { MoreHorizontal } from "lucide-react";
 import { ProductImage } from "./ProductImage";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import { RowActionButton } from "../../../ui/row-action-button";
 import { RecordListTable } from "../../../ui/record-list";
-import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../../../../shared/components/ui/dropdown-menu";
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import {
   TableBody,
   TableCell,
@@ -154,24 +149,16 @@ export default function ProductsTable({
                 {renderActions ? (
                   renderActions(product)
                 ) : (
-                  <DropdownMenu dir={getDashboardDirection()}>
-                    <DropdownMenuTrigger asChild>
-                      <RowActionButton
-                        icon={MoreHorizontal}
-                        label={t("actions") + " · " + name}
-                      />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {["view", "edit", ...actions].map((action) => (
-                        <DropdownMenuItem
-                          key={action}
-                          onSelect={() => onAction(action, product)}
-                        >
-                          {t(action)}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <RowActionsMenu label={t("actions") + " · " + name}>
+                    {["view", "edit", ...actions].map((action) => (
+                      <RowActionItem
+                        key={action}
+                        onSelect={() => onAction(action, product)}
+                      >
+                        {t(action)}
+                      </RowActionItem>
+                    ))}
+                  </RowActionsMenu>
                 )}
               </TableCell>
             </TableRow>

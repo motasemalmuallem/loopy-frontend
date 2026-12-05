@@ -1,3 +1,5 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { useState } from "react";
 import { Eye, UserPlus } from "lucide-react";
 import { toast } from "sonner";
@@ -13,13 +15,12 @@ import {
   RecordSearch,
   RecordClearFilters,
 } from "../../../ui/record-list";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import { TablePagination } from "../../../ui/table-pagination";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -99,7 +100,7 @@ function AddWorker({ dir }) {
       <DialogTrigger asChild>
         <Button icon={UserPlus}>إضافة عامل</Button>
       </DialogTrigger>
-      <DialogContent dir={dir}>
+      <DashboardDialogContent dir={dir}>
         <DialogHeader>
           <DialogTitle>إضافة عامل توصيل</DialogTitle>
           <DialogDescription>
@@ -155,7 +156,7 @@ function AddWorker({ dir }) {
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
+      </DashboardDialogContent>
     </Dialog>
   );
 }
@@ -196,40 +197,44 @@ export function DeliveryWorkers({ dir }) {
 }
 
 function TaskDetails({ task, worker, dir }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <RowActionButton
-          icon={Eye}
-          label={`عرض تفاصيل مهمة ${task.customerName}`}
-        />
-      </DialogTrigger>
-      <DialogContent dir={dir} className="max-h-dvh overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>تفاصيل مهمة التوصيل</DialogTitle>
-          <DialogDescription>{kinds[task.kind] ?? task.kind}</DialogDescription>
-        </DialogHeader>
-        <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
-          {[
-            ["العميل", task.customerName],
-            ["الهاتف", task.customerPhone && <bdi>{task.customerPhone}</bdi>],
-            ["العامل", worker],
-            ["الحالة", statuses[task.taskStatus] ?? task.taskStatus],
-            ["طريقة التسليم", methods[task.method]],
-            ["العنوان", task.address],
-            ["تاريخ التعيين", date(task.assignedAt)],
-            ["تاريخ الإنجاز", date(task.completedAt)],
-            ["مرجع السجل", <bdi>{task.referenceId}</bdi>],
-            ["الملاحظات", task.notes],
-          ].map(([label, value]) => (
-            <div key={label} className="min-w-0 wrap-anywhere">
-              <dt className="text-caption text-muted-foreground">{label}</dt>
-              <dd className="mt-1">{value || "—"}</dd>
-            </div>
-          ))}
-        </dl>
-      </DialogContent>
-    </Dialog>
+    <>
+      <RowActionsMenu label={`إجراءات مهمة ${task.customerName}`}>
+        <RowActionItem onSelect={() => setOpen(true)}>
+          <Eye aria-hidden="true" /> عرض التفاصيل
+        </RowActionItem>
+      </RowActionsMenu>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DashboardDetailsSheet dir={dir}>
+          <DialogHeader>
+            <DialogTitle>تفاصيل مهمة التوصيل</DialogTitle>
+            <DialogDescription>
+              {kinds[task.kind] ?? task.kind}
+            </DialogDescription>
+          </DialogHeader>
+          <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
+            {[
+              ["العميل", task.customerName],
+              ["الهاتف", task.customerPhone && <bdi>{task.customerPhone}</bdi>],
+              ["العامل", worker],
+              ["الحالة", statuses[task.taskStatus] ?? task.taskStatus],
+              ["طريقة التسليم", methods[task.method]],
+              ["العنوان", task.address],
+              ["تاريخ التعيين", date(task.assignedAt)],
+              ["تاريخ الإنجاز", date(task.completedAt)],
+              ["مرجع السجل", <bdi>{task.referenceId}</bdi>],
+              ["الملاحظات", task.notes],
+            ].map(([label, value]) => (
+              <div key={label} className="min-w-0 wrap-anywhere">
+                <dt className="text-caption text-muted-foreground">{label}</dt>
+                <dd className="mt-1">{value || "—"}</dd>
+              </div>
+            ))}
+          </dl>
+        </DashboardDetailsSheet>
+      </Dialog>
+    </>
   );
 }
 

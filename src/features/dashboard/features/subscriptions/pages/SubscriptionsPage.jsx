@@ -1,3 +1,4 @@
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ClipboardList, Eye, Ruler, Users } from "lucide-react";
@@ -10,7 +11,6 @@ import { Badge } from "../../../../../shared/components/ui/badge";
 import { ContentPanel } from "@/shared/components/ui/content-panel";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -26,7 +26,7 @@ import {
   RecordListToolbar,
   RecordSearch,
 } from "../../../ui/record-list";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import { Filter } from "../../../ui/select-filter";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import { Button } from "../../../../../shared/components/ui/button";
@@ -267,14 +267,18 @@ function ExchangeQueue({ onSelectSubscription, units, data }) {
                     </TableCell>
                     <TableCell>
                       {subscription && (
-                        <RowActionButton
-                          icon={ClipboardList}
-                          label="فتح الاشتراك"
-                          aria-label={`فتح الاشتراك ${subscription.id} للطلب ${exchange.id}`}
-                          onClick={(event) =>
-                            onSelectSubscription(event, subscription)
-                          }
-                        />
+                        <RowActionsMenu
+                          label={`إجراءات طلب التبديل ${exchange.id}`}
+                        >
+                          <RowActionItem
+                            onSelect={(_, trigger) =>
+                              onSelectSubscription(trigger, subscription)
+                            }
+                          >
+                            <ClipboardList aria-hidden="true" /> عرض تفاصيل
+                            الاشتراك
+                          </RowActionItem>
+                        </RowActionsMenu>
                       )}
                     </TableCell>
                   </TableRow>
@@ -439,8 +443,8 @@ export default function SubscriptionsPage() {
     setFilters(next);
     pagination.setPage(1);
   }
-  function openSubscription(event, subscription) {
-    opener.current = event.currentTarget;
+  function openSubscription(trigger, subscription) {
+    opener.current = trigger;
     setSelected(subscription);
   }
 
@@ -615,14 +619,17 @@ export default function SubscriptionsPage() {
                               )}
                             </TableCell>
                             <TableCell>
-                              <RowActionButton
-                                icon={Eye}
-                                label="عرض"
-                                aria-label={`عرض تفاصيل ${subscription.id}`}
-                                onClick={(event) =>
-                                  openSubscription(event, subscription)
-                                }
-                              />
+                              <RowActionsMenu
+                                label={`إجراءات الاشتراك ${subscription.id}`}
+                              >
+                                <RowActionItem
+                                  onSelect={(_, trigger) =>
+                                    openSubscription(trigger, subscription)
+                                  }
+                                >
+                                  <Eye aria-hidden="true" /> عرض التفاصيل
+                                </RowActionItem>
+                              </RowActionsMenu>
                             </TableCell>
                           </TableRow>
                         );
@@ -652,9 +659,9 @@ export default function SubscriptionsPage() {
         }}
       >
         {selected && (
-          <DialogContent
+          <DashboardDetailsSheet
             dir="rtl"
-            className="flex max-w-2xl flex-col overflow-hidden p-0 sm:p-0"
+            className="flex flex-col overflow-hidden p-0 sm:p-0"
             onOpenAutoFocus={(event) => {
               event.preventDefault();
               titleRef.current?.focus({ preventScroll: true });
@@ -670,7 +677,7 @@ export default function SubscriptionsPage() {
               data={data}
               titleRef={titleRef}
             />
-          </DialogContent>
+          </DashboardDetailsSheet>
         )}
       </Dialog>
     </PageFrame>

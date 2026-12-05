@@ -12,6 +12,7 @@ function DialogContent({
   className,
   children,
   closeLabel = "إغلاق النافذة",
+  showCloseButton = true,
   ...props
 }) {
   return (
@@ -26,34 +27,47 @@ function DialogContent({
         {...props}
       >
         {children}
-        <Primitive.Close asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute end-2 top-2"
-            aria-label={closeLabel}
-          >
-            <X />
-          </Button>
-        </Primitive.Close>
+        {showCloseButton && (
+          <Primitive.Close asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute end-2 top-2"
+              aria-label={closeLabel}
+            >
+              <X />
+            </Button>
+          </Primitive.Close>
+        )}
       </Primitive.Content>
     </Primitive.Portal>
   );
 }
 
 function DialogHeader({ className, ...props }) {
-  return <div className={cn("mb-4 space-y-1 pe-12", className)} {...props} />;
+  return (
+    <div
+      data-slot="dialog-header"
+      className={cn("mb-4 space-y-1 pe-12", className)}
+      {...props}
+    />
+  );
 }
 
 function DialogTitle({ className, ...props }) {
   return (
-    <Primitive.Title className={cn("text-heading-sm", className)} {...props} />
+    <Primitive.Title
+      data-slot="dialog-title"
+      className={cn("text-heading-sm", className)}
+      {...props}
+    />
   );
 }
 
 function DialogDescription({ className, ...props }) {
   return (
     <Primitive.Description
+      data-slot="dialog-description"
       className={cn("text-sm text-muted-foreground", className)}
       {...props}
     />
@@ -63,6 +77,7 @@ function DialogDescription({ className, ...props }) {
 function DialogFooter({ className, ...props }) {
   return (
     <div
+      data-slot="dialog-footer"
       className={cn(
         "mt-5 flex flex-col gap-2 sm:flex-row sm:justify-end",
         className,
