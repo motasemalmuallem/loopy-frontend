@@ -36,6 +36,16 @@ const requiredPasswordSchema = z
   .string()
   .refine((value) => value.trim().length > 0, "يرجى إدخال كلمة المرور.");
 
+export const registrationPasswordHint =
+  "8 خانات على الأقل، فيها حرف إنجليزي كبير وحرف صغير ورقم ورمز مثل ! أو @.";
+
+export const registrationPasswordSchema = requiredPasswordSchema
+  .min(8, registrationPasswordHint)
+  .regex(/[A-Z]/, registrationPasswordHint)
+  .regex(/[a-z]/, registrationPasswordHint)
+  .regex(/[0-9]/, registrationPasswordHint)
+  .regex(/[\p{P}\p{S}]/u, registrationPasswordHint);
+
 export const loginSchema = z.object({
   identifier: identifierSchema,
   password: requiredPasswordSchema,
@@ -68,10 +78,7 @@ export const registerSchema = z
       .min(2, "يجب ألا يقل الاسم الكامل عن حرفين.")
       .max(80, "يجب ألا يتجاوز الاسم الكامل 80 حرفاً."),
     identifier: identifierSchema,
-    password: requiredPasswordSchema.min(
-      8,
-      "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
-    ),
+    password: registrationPasswordSchema,
     confirmPassword: z.string(),
     acceptedTerms: z.boolean().refine(Boolean, {
       message: "يرجى الموافقة على الشروط والأحكام وسياسة الخصوصية.",

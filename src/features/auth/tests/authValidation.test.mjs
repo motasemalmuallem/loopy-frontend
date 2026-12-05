@@ -9,9 +9,35 @@ import {
 const registration = {
   fullName: "اسم تجريبي",
   identifier: "test@example.com",
-  password: "password123",
-  confirmPassword: "password123",
+  password: "Password123!",
+  confirmPassword: "Password123!",
 };
+
+test("registration passwords require eight characters and all character groups", () => {
+  for (const password of [
+    "Ab1!xyz",
+    "abcd123!",
+    "ABCD123!",
+    "Abcdefg!",
+    "Abcd1234",
+    "Abcd123 ",
+  ]) {
+    assert.equal(
+      registerSchema.safeParse({
+        ...registration,
+        password,
+        confirmPassword: password,
+        acceptedTerms: true,
+      }).success,
+      false,
+      password,
+    );
+  }
+  assert.equal(
+    registerSchema.shape.password.safeParse("Abcd123!").success,
+    true,
+  );
+});
 
 test("registration requires acceptance of the terms and privacy policy", () => {
   const result = registerSchema.safeParse({

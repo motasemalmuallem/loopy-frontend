@@ -302,19 +302,6 @@ export function CatalogCard({
                 }
               />
             )}
-            {showRent && !rentalDetails && rentalFavorites.active && (
-              <button
-                type="button"
-                className="rounded-full border border-border px-3 text-button text-primary hover:bg-muted"
-                aria-pressed={savedRental}
-                disabled={rentalFavoriteBusy}
-                onClick={toggleRentalFavorite}
-              >
-                {savedRental
-                  ? "إزالة الإيجار من المفضلة"
-                  : "احفظ الإيجار بالمفضلة"}
-              </button>
-            )}
           </div>
         )}
       </div>
