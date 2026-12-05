@@ -1,12 +1,20 @@
-import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import { DashboardLoopieIllustration } from "@/features/dashboard/ui/dashboard-overlay";
+import { DetailsSection } from "@/features/dashboard/ui/details-section";
 import { useState } from "react";
-import { Link2, Pencil, Plus, Power, Trash2 } from "lucide-react";
+import {
+  Link2,
+  MapPin,
+  Pencil,
+  Plus,
+  Power,
+  Ruler,
+  Trash2,
+} from "lucide-react";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
+  DialogFooter,
 } from "../../../../../shared/components/ui/dialog";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { Input } from "../../../../../shared/components/ui/input";
@@ -283,17 +291,24 @@ export function SettingsCatalog({
         }}
       >
         {editing && (
-          <DashboardDialogContent dir={dir}>
-            <DialogHeader>
-              <DialogTitle>
-                {rows.some((row) => row.id === editing.id)
-                  ? "تعديل السجل"
-                  : add}
-              </DialogTitle>
-              <DialogDescription>
-                تُحفظ التعديلات عند حفظ القسم.
-              </DialogDescription>
-            </DialogHeader>
+          <DashboardActionDialog
+            dir={dir}
+            className="max-h-dvh"
+            title={
+              rows.some((row) => row.id === editing.id)
+                ? kind === "sizes"
+                  ? "تعديل المقاس"
+                  : kind === "delivery"
+                    ? "تعديل نقطة الاستلام"
+                    : "تعديل السجل"
+                : add
+            }
+            description="تُحفظ التعديلات عند حفظ القسم."
+            icon={
+              kind === "sizes" ? Ruler : kind === "delivery" ? MapPin : Pencil
+            }
+            illustration={<DashboardLoopieIllustration />}
+          >
             <form
               className="grid gap-3"
               onSubmit={(event) => {
@@ -304,76 +319,108 @@ export function SettingsCatalog({
                 }
               }}
             >
-              <label className="grid gap-1">
-                الاسم
-                <Input
-                  value={editing.name}
-                  onChange={(e) => set("name", e.target.value)}
-                />
-              </label>
-              {fields.map(([key, label, type = "number"]) => (
-                <label className="grid gap-1" key={key}>
-                  {label}
+              <DetailsSection
+                title={
+                  kind === "sizes"
+                    ? "بيانات المقاس"
+                    : kind === "delivery"
+                      ? "بيانات نقطة الاستلام"
+                      : "بيانات السجل"
+                }
+                icon={
+                  kind === "sizes"
+                    ? Ruler
+                    : kind === "delivery"
+                      ? MapPin
+                      : Pencil
+                }
+                tone="pastel"
+              >
+                <label className="grid gap-1">
+                  الاسم
                   <Input
-                    type={type}
-                    min="0"
-                    step="1"
-                    value={editing[key] ?? ""}
-                    onChange={(e) =>
-                      set(
-                        key,
-                        type === "text"
-                          ? e.target.value
-                          : e.target.value === ""
-                            ? null
-                            : e.target.valueAsNumber,
-                      )
-                    }
+                    value={editing.name}
+                    onChange={(e) => set("name", e.target.value)}
                   />
                 </label>
-              ))}
-              {kind === "plans" && (
-                <fieldset className="grid grid-cols-2 gap-2">
-                  <legend>المقاسات المدعومة</legend>
-                  {sizes.map((size) => {
-                    const checked = editing.sizes.includes(size.id);
-                    return (
-                      <label key={size.id} className="flex items-center gap-2">
-                        <Checkbox
-                          checked={checked}
-                          disabled={!size.enabled && !checked}
-                          onCheckedChange={(selected) =>
-                            set(
-                              "sizes",
-                              selected
-                                ? [...editing.sizes, size.id]
-                                : editing.sizes.filter((id) => id !== size.id),
-                            )
-                          }
-                        />
-                        {size.name}
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              )}
-              <label className="flex items-center gap-2">
-                <Switch
-                  checked={editing.enabled}
-                  onCheckedChange={(value) => set("enabled", value)}
-                />
-                مفعّل
-              </label>
-              {!valid && (
-                <p className="text-sm text-destructive">
-                  تحقق من الحقول والاسم الفريد والقيم المدخلة.
-                </p>
-              )}
-              <Button type="submit" disabled={!valid}>
-                تطبيق
-              </Button>
+                {fields.map(([key, label, type = "number"]) => (
+                  <label className="grid gap-1" key={key}>
+                    {label}
+                    <Input
+                      type={type}
+                      min="0"
+                      step="1"
+                      value={editing[key] ?? ""}
+                      onChange={(e) =>
+                        set(
+                          key,
+                          type === "text"
+                            ? e.target.value
+                            : e.target.value === ""
+                              ? null
+                              : e.target.valueAsNumber,
+                        )
+                      }
+                    />
+                  </label>
+                ))}
+                {kind === "plans" && (
+                  <fieldset className="grid grid-cols-2 gap-2">
+                    <legend>المقاسات المدعومة</legend>
+                    {sizes.map((size) => {
+                      const checked = editing.sizes.includes(size.id);
+                      return (
+                        <label
+                          key={size.id}
+                          className="flex items-center gap-2"
+                        >
+                          <Checkbox
+                            checked={checked}
+                            disabled={!size.enabled && !checked}
+                            onCheckedChange={(selected) =>
+                              set(
+                                "sizes",
+                                selected
+                                  ? [...editing.sizes, size.id]
+                                  : editing.sizes.filter(
+                                      (id) => id !== size.id,
+                                    ),
+                              )
+                            }
+                          />
+                          {size.name}
+                        </label>
+                      );
+                    })}
+                  </fieldset>
+                )}
+                <label className="flex items-center gap-2">
+                  <Switch
+                    checked={editing.enabled}
+                    onCheckedChange={(value) => set("enabled", value)}
+                  />
+                  مفعّل
+                </label>
+                {!valid && (
+                  <p className="text-sm text-destructive">
+                    تحقق من الحقول والاسم الفريد والقيم المدخلة.
+                  </p>
+                )}
+              </DetailsSection>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => edit(null)}
+                >
+                  إلغاء
+                </Button>
+                <Button type="submit" disabled={!valid}>
+                  تطبيق
+                </Button>
+              </DialogFooter>
             </form>
-          </DashboardDialogContent>
+          </DashboardActionDialog>
         )}
       </Dialog>
     </section>

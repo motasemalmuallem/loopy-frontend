@@ -351,7 +351,7 @@ function DefaultRecordsToolbar({ children }) {
   return <div className="flex flex-wrap items-end gap-3">{children}</div>;
 }
 
-export function Records({ section }) {
+export function Records({ section, insidePanel = false }) {
   const isUsers = section === "users";
   const services = section === "services";
   const sharedList = isUsers || services;
@@ -502,8 +502,11 @@ export function Records({ section }) {
     </Panel>
   );
   if (isUsers) {
+    const UsersPanel = insidePanel ? "div" : DashboardPanel;
     return (
-      <DashboardPanel animated>
+      <UsersPanel
+        {...(insidePanel ? { className: "grid gap-5" } : { animated: true })}
+      >
         {query.data?.userSummary && (
           <UsersSummary summary={query.data.userSummary} />
         )}
@@ -512,7 +515,7 @@ export function Records({ section }) {
           description="ابحث عن حساب أو راجع نشاطه في السوق."
         />
         {results}
-      </DashboardPanel>
+      </UsersPanel>
     );
   }
   if (!services && section !== "notifications") return results;

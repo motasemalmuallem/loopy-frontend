@@ -16,7 +16,7 @@ function bundleOffer(bundle) {
     discountPercent: bundle.discount,
     itemsCount: bundle.productIds.length,
     endsAt: bundle.endsAt,
-    image: publicMediaUrl(bundle.image),
+    image: publicMediaUrl(bundle.imageUrl?.trim() || bundle.image),
     available:
       bundle.active &&
       bundle.available &&
