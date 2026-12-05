@@ -131,7 +131,7 @@ function MockDeliveryPage() {
         {!available ? (
           <EmptyState title="خدمة مهام التوصيل غير متاحة لهذا الحساب حالياً" />
         ) : query.isPending ? (
-          <LoadingIndicator label="جارٍ تحميل المهام…" />
+          <LoadingIndicator layout="page" label="جارٍ تحميل المهام…" />
         ) : query.isError ? (
           <EmptyState
             role="alert"

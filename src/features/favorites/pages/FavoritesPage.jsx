@@ -22,11 +22,13 @@ import { useFavoriteList, useToggleFavorite } from "../hooks/useFavorites";
 import { useRentalFavorites } from "../hooks/useRentalFavorites.js";
 
 const favoritesGrid =
-  "grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3";
+  "grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
 
 function RentalFavoriteCard({ favorite, index, removing, onRemove }) {
   const { garmentModelId, name, available } = favorite;
   const rental = useRentalProduct(garmentModelId);
+
+  if (!available && !rental.data) return null;
 
   if (rental.isPending) {
     return (
@@ -53,9 +55,7 @@ function RentalFavoriteCard({ favorite, index, removing, onRemove }) {
       <p className="text-sm text-muted-foreground">
         {rental.isError
           ? "تعذّر تحميل تفاصيل القطعة."
-          : available
-            ? "تفاصيل القطعة غير متوفرة حالياً."
-            : "القطعة غير متاحة حالياً."}
+          : "تفاصيل القطعة غير متوفرة حالياً."}
       </p>
       <div className="flex flex-wrap gap-2">
         {rental.isError && (
@@ -84,7 +84,8 @@ export default function FavoritesPage() {
   const { data = [], isPending, isError, refetch } = useCatalog();
   const products = data.filter(({ id }) => ids.includes(id));
   const missing = favorites.records.filter(
-    ({ productId }) => !products.some(({ id }) => id === productId),
+    ({ productId, available }) =>
+      available && !products.some(({ id }) => id === productId),
   );
 
   return (
@@ -145,8 +146,8 @@ export default function FavoritesPage() {
             <TabsContent value="purchase" className="min-w-0 space-y-4">
               {favorites.isPending || (ids.length > 0 && isPending) ? (
                 <LoadingIndicator
+                  layout="page"
                   label="جارٍ تحميل القطع المحفوظة…"
-                  className="rounded-2xl bg-loopie-soft-blue p-5"
                 />
               ) : favorites.isError ||
                 (ids.length > 0 && isError && !products.length) ? (
@@ -168,7 +169,9 @@ export default function FavoritesPage() {
               ) : products.length > 0 || missing.length > 0 ? (
                 <>
                   <p role="status" className="text-sm text-muted-foreground">
-                    <bdi className="font-bold text-primary">{ids.length}</bdi>{" "}
+                    <bdi className="font-bold text-primary">
+                      {products.length + missing.length}
+                    </bdi>{" "}
                     من القطع المحفوظة
                   </p>
                   <div className={favoritesGrid}>
@@ -180,16 +183,14 @@ export default function FavoritesPage() {
                         revealIndex={index}
                       />
                     ))}
-                    {missing.map(({ productId, name, available }) => (
+                    {missing.map(({ productId, name }) => (
                       <article
                         key={productId}
                         className="grid gap-2 rounded-2xl border border-border p-4"
                       >
                         <p className="font-bold">{name ?? "قطعة محفوظة"}</p>
                         <p className="text-sm text-muted-foreground">
-                          {available
-                            ? "تفاصيل القطعة غير متوفرة حالياً."
-                            : "القطعة غير متاحة حالياً."}
+                          تفاصيل القطعة غير متوفرة حالياً.
                         </p>
                         <Button
                           type="button"
@@ -234,7 +235,10 @@ export default function FavoritesPage() {
             </TabsContent>
             <TabsContent value="rental" className="min-w-0 space-y-4">
               {rentals.active && rentals.query.isPending ? (
-                <LoadingIndicator label="جارٍ تحميل مفضلة الإيجار…" />
+                <LoadingIndicator
+                  layout="page"
+                  label="جارٍ تحميل مفضلة الإيجار…"
+                />
               ) : rentals.query.isError ? (
                 <Button
                   type="button"

@@ -459,6 +459,7 @@ export default function SubscriptionsPage() {
       <ContentPanel animated>
         {subscriptionsQuery.isPending ? (
           <LoadingIndicator
+            layout="page"
             label="جاري تحميل بيانات الاشتراكات..."
             className="py-8 text-center text-muted-foreground"
           />

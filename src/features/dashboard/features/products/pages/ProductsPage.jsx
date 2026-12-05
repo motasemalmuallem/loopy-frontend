@@ -194,7 +194,9 @@ export default function ProductsPage() {
               }
             />
           )}
-          {query.isPending && <LoadingIndicator label={t("loading")} />}
+          {query.isPending && (
+            <LoadingIndicator layout="page" label={t("loading")} />
+          )}
           {data && (
             <>
               {data.rows.length ? (

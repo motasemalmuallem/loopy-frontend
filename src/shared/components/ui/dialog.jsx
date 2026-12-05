@@ -10,13 +10,19 @@ const DialogClose = Primitive.Close;
 
 function DialogContent({
   className,
+  overlayClassName,
   children,
   closeLabel = "إغلاق النافذة",
   ...props
 }) {
   return (
     <Primitive.Portal>
-      <Primitive.Overlay className="fixed inset-0 z-50 bg-foreground/45 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-150 motion-reduce:animate-none" />
+      <Primitive.Overlay
+        className={cn(
+          "fixed inset-0 z-50 bg-foreground/45 backdrop-blur-[1px] data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 duration-150 motion-reduce:animate-none",
+          overlayClassName,
+        )}
+      />
       <Primitive.Content
         className={cn(
           modalPanelClassName,

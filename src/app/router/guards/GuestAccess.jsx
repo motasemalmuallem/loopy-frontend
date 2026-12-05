@@ -11,7 +11,8 @@ export default function GuestAccess() {
   const legacyRole = useSession((state) => state.account?.role);
   const location = useLocation();
 
-  if (restoring) return <LoadingIndicator label="جارٍ التحقق من جلستك…" />;
+  if (restoring)
+    return <LoadingIndicator layout="viewport" label="جارٍ التحقق من جلستك…" />;
   if (token || legacyRole) {
     return (
       <Navigate

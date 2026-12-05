@@ -1,11 +1,12 @@
 import { paths } from "@/app/router/paths.js";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { Plus } from "lucide-react";
+import { Clock3, Plus } from "lucide-react";
 import { useNavigate } from "react-router";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import { useSession } from "@/features/auth/store/demoSession";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge.jsx";
 import teddy from "./assets/teddy.svg";
 
 export function RentalRequestBanner() {
@@ -41,8 +42,14 @@ export function RentalRequestBanner() {
           alt="لوبي يحتضن دبدوب"
           className="rental-mascot-float row-span-2 h-36 w-full -rotate-6 object-contain md:h-44 lg:row-span-1 lg:w-44"
         />
-        <div>
-          <p className="mb-2 text-label text-primary">ببالك شي معيّن؟</p>
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Badge className="gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-primary-foreground shadow-sm sm:px-4 sm:text-base">
+              <Clock3 aria-hidden="true" />
+              قريباً
+            </Badge>
+            <p className="text-label text-primary">ببالك شي معيّن؟</p>
+          </div>
           <h2 className="mb-2 text-heading-md lg:text-heading-lg">
             ما لقيت القطعة اللي بدّك ياها؟
           </h2>

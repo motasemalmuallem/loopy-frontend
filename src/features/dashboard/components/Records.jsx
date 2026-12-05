@@ -73,7 +73,7 @@ export function QueryState({ query }) {
         action={<Button onClick={() => query.refetch()}>إعادة المحاولة</Button>}
       />
     );
-  return <LoadingIndicator label="جارٍ التحميل…" />;
+  return <LoadingIndicator layout="page" label="جارٍ التحميل…" />;
 }
 function RecordDetail({ row, tab, compact }) {
   const [value, setValue] = useState(""),

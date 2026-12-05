@@ -23,12 +23,12 @@ export function BoxOfferCard({ offer }) {
           pose="peek"
           className="w-32 [&_.loopie-peek-stage]:pt-20! [&_.loopie-peek-actor]:top-0! [&_.loopie-mascot]:h-30! [&_.loopie-mascot]:w-28! [&_.loopie-peek-hands-overlay]:top-17! [&_.loopie-peek-hands-overlay]:h-6! [&_.loopie-peek-hands-overlay]:w-24! [&_.loopie-peek-cover]:h-3 [&_.loopie-peek-cover]:bg-loopie-gold-100"
         />
-        <h2
+        <h3
           id="boxes-title"
-          className="w-full max-w-72 text-xl leading-snug font-bold wrap-anywhere text-balance sm:text-2xl lg:text-3xl"
+          className="mx-auto w-full max-w-72 text-center! text-xl leading-snug font-bold wrap-anywhere text-balance sm:text-2xl lg:text-3xl"
         >
           {offer.title}
-        </h2>
+        </h3>
         <p className="text-base lg:text-lg">
           {boxOfferText.description(offer.itemsCount)}
         </p>

@@ -8,6 +8,7 @@ import { CURRENT_USER_QUERY_KEY } from "@/features/auth/hooks/useCurrentUser.js"
 import { logout, useSession } from "@/features/auth/store/demoSession";
 import { paths } from "@/app/router/paths.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
+import { ConfirmationDialog } from "@/shared/components/ui/confirmation-dialog.jsx";
 
 export default function SignOutButton({
   demo = false,
@@ -18,10 +19,12 @@ export default function SignOutButton({
   const { mutateAsync: signOut } = useSignOut();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
   async function handleSignOut() {
-    if (isSigningOut) return;
+    if (useAuthStore.getState().isSigningOut) return;
+    setIsSigningOut(true);
     useAuthStore.getState().setSigningOut(true);
     if (demo || useSession.getState().account) logout(queryClient);
     if (demo) {
@@ -29,11 +32,10 @@ export default function SignOutButton({
       toast.success("تم تسجيل خروجك بنجاح.");
       return;
     }
-    setIsSigningOut(true);
-    queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
     try {
       const error = await signOut();
       navigate(paths.signIn, { replace: true });
+      queryClient.removeQueries({ queryKey: CURRENT_USER_QUERY_KEY });
       if (error) {
         toast.warning("تم تسجيل خروجك، لكن تعذر تأكيد العملية من الخادم.");
         return;
@@ -45,18 +47,33 @@ export default function SignOutButton({
   }
 
   return (
-    <button
-      {...buttonProps}
-      className={className}
-      onClick={(event) => {
-        onClick?.(event);
+    <ConfirmationDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!isSigningOut) setOpen(next);
+      }}
+      pending={isSigningOut}
+      dir="rtl"
+      title="تأكيد تسجيل الخروج"
+      description="هل تريد تسجيل الخروج من حسابك؟"
+      confirmLabel={isSigningOut ? "جارٍ تسجيل الخروج..." : "تسجيل الخروج"}
+      confirmIcon={LogOut}
+      onConfirm={(event) => {
+        event.preventDefault();
         void handleSignOut();
       }}
-      disabled={isSigningOut}
-      type="button"
-    >
-      <LogOut aria-hidden="true" size={16} />
-      {isSigningOut ? "جارٍ تسجيل الخروج..." : "تسجيل الخروج"}
-    </button>
+      trigger={
+        <button
+          {...buttonProps}
+          className={className}
+          onClick={onClick}
+          disabled={isSigningOut}
+          type="button"
+        >
+          <LogOut aria-hidden="true" size={16} />
+          {isSigningOut ? "جارٍ تسجيل الخروج..." : "تسجيل الخروج"}
+        </button>
+      }
+    />
   );
 }

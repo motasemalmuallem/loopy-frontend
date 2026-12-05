@@ -67,10 +67,7 @@ export default function ProductDetailPage() {
             </ol>
           </nav>
           {query.isPending ? (
-            <LoadingIndicator
-              label="جارٍ تحميل تفاصيل القطعة…"
-              className="rounded-3xl border border-primary/15 p-8 text-center text-muted-foreground"
-            />
+            <LoadingIndicator layout="page" label="جارٍ تحميل تفاصيل القطعة…" />
           ) : query.isError || !product ? (
             <section className="grid justify-items-center gap-3 rounded-3xl border border-dashed border-border/50 bg-loopie-soft-blue p-8 text-center">
               <h1 className="text-heading-md">تفاصيل القطعة</h1>
