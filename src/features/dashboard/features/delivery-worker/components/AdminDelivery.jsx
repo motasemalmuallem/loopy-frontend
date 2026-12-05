@@ -1,7 +1,23 @@
-import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import {
+  DashboardDialogContent,
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
 import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
-import { useState } from "react";
-import { Eye, UserPlus } from "lucide-react";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
+import { useRef, useState } from "react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Eye,
+  MapPin,
+  Truck,
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { date, number } from "../../../api/admin-api";
 import { QueryState } from "../../../components/Records";
@@ -196,42 +212,107 @@ export function DeliveryWorkers({ dir }) {
   );
 }
 
+function TaskStatus({ status }) {
+  return (
+    <Badge
+      className="whitespace-normal"
+      variant={
+        status === "completed"
+          ? "success"
+          : status === "refused"
+            ? "destructive"
+            : "secondary"
+      }
+    >
+      {statuses[status] ?? status}
+    </Badge>
+  );
+}
+
 function TaskDetails({ task, worker, dir }) {
   const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const sections = [
+    [
+      "معلومات المهمة",
+      ClipboardList,
+      [
+        ["العميل", task.customerName],
+        [
+          "الهاتف",
+          task.customerPhone && <bdi dir="ltr">{task.customerPhone}</bdi>,
+        ],
+        ["العامل", worker],
+        [
+          "مرجع السجل",
+          task.referenceId && <bdi dir="ltr">{task.referenceId}</bdi>,
+        ],
+      ],
+    ],
+    [
+      "معلومات التوصيل",
+      MapPin,
+      [
+        ["طريقة التسليم", methods[task.method]],
+        ["العنوان", task.address],
+        ["الملاحظات", task.notes],
+      ],
+    ],
+    [
+      "مواعيد المهمة",
+      CalendarDays,
+      [
+        ["تاريخ التعيين", date(task.assignedAt)],
+        ["تاريخ الإنجاز", date(task.completedAt)],
+      ],
+    ],
+  ];
   return (
     <>
-      <RowActionsMenu label={`إجراءات مهمة ${task.customerName}`}>
+      <RowActionsMenu
+        label={`إجراءات مهمة ${task.customerName}`}
+        triggerRef={trigger}
+        onCloseAutoFocus={(event) => {
+          if (open) event.preventDefault();
+        }}
+      >
         <RowActionItem onSelect={() => setOpen(true)}>
           <Eye aria-hidden="true" /> عرض التفاصيل
         </RowActionItem>
       </RowActionsMenu>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DashboardDetailsSheet dir={dir}>
-          <DialogHeader>
-            <DialogTitle>تفاصيل مهمة التوصيل</DialogTitle>
-            <DialogDescription>
-              {kinds[task.kind] ?? task.kind}
-            </DialogDescription>
-          </DialogHeader>
-          <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
-            {[
-              ["العميل", task.customerName],
-              ["الهاتف", task.customerPhone && <bdi>{task.customerPhone}</bdi>],
-              ["العامل", worker],
-              ["الحالة", statuses[task.taskStatus] ?? task.taskStatus],
-              ["طريقة التسليم", methods[task.method]],
-              ["العنوان", task.address],
-              ["تاريخ التعيين", date(task.assignedAt)],
-              ["تاريخ الإنجاز", date(task.completedAt)],
-              ["مرجع السجل", <bdi>{task.referenceId}</bdi>],
-              ["الملاحظات", task.notes],
-            ].map(([label, value]) => (
-              <div key={label} className="min-w-0 wrap-anywhere">
-                <dt className="text-caption text-muted-foreground">{label}</dt>
-                <dd className="mt-1">{value || "—"}</dd>
-              </div>
-            ))}
-          </dl>
+        <DashboardDetailsSheet
+          dir={dir}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+          header={
+            <DashboardOverlayHeader
+              title="تفاصيل مهمة التوصيل"
+              description={kinds[task.kind] ?? task.kind}
+              icon={Truck}
+              status={<TaskStatus status={task.taskStatus} />}
+              illustration={<DashboardLoopieIllustration />}
+            />
+          }
+          footer={<DashboardOverlayWave />}
+        >
+          {sections.map(([title, icon, fields]) => (
+            <DetailsSection key={title} title={title} icon={icon} tone="pastel">
+              <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+                {fields.map(([label, value]) => (
+                  <DetailsField
+                    key={label}
+                    inline
+                    label={label}
+                    value={value}
+                    className="py-2"
+                  />
+                ))}
+              </dl>
+            </DetailsSection>
+          ))}
         </DashboardDetailsSheet>
       </Dialog>
     </>
@@ -300,18 +381,7 @@ export function DeliveryTasks({ dir }) {
                       <TableCell>{task.customerName}</TableCell>
                       <TableCell>{worker}</TableCell>
                       <TableCell>
-                        <Badge
-                          className="whitespace-normal"
-                          variant={
-                            task.taskStatus === "completed"
-                              ? "success"
-                              : task.taskStatus === "refused"
-                                ? "destructive"
-                                : "secondary"
-                          }
-                        >
-                          {statuses[task.taskStatus] ?? task.taskStatus}
-                        </Badge>
+                        <TaskStatus status={task.taskStatus} />
                       </TableCell>
                       <TableCell>
                         <TaskDetails task={task} dir={dir} worker={worker} />

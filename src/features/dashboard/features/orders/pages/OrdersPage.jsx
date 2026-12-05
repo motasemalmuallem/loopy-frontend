@@ -65,6 +65,11 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs.jsx";
 import { EmptyState } from "@/shared/components/ui/empty-state.jsx";
+import {
+  sectionTabsLabelClass,
+  sectionTabsListClass,
+  sectionTabsTriggerClass,
+} from "@/features/dashboard/ui/section-tab-styles.js";
 import { Input } from "@/shared/components/ui/input.jsx";
 import { ConfirmationDialog } from "@/shared/components/ui/confirmation-dialog.jsx";
 import { PageHeader } from "@/shared/components/ui/page-header.jsx";
@@ -1184,7 +1189,7 @@ export function OrdersPage() {
         >
           <TabsList
             aria-label="التنقل بين العروض والطلبات"
-            className="grid w-full max-w-lg grid-cols-3 items-stretch gap-2! border border-border-subtle bg-background! p-2! shadow-sm"
+            className={`${sectionTabsListClass} grid-cols-3`}
           >
             {[
               [
@@ -1199,12 +1204,10 @@ export function OrdersPage() {
               <TabsTrigger
                 key={value}
                 value={value}
-                className="group/order-tab min-h-14 min-w-0 flex-wrap gap-x-1.5 gap-y-1 border-border-subtle! bg-card! px-1.5 text-xs text-foreground! shadow-sm! shadow-foreground/15 data-[state=inactive]:hover:border-primary/60! data-[state=inactive]:hover:bg-loopie-soft-blue! data-[state=active]:border-primary! data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! sm:min-h-12 sm:flex-nowrap sm:px-2 sm:text-sm"
+                className={`group/order-tab ${sectionTabsTriggerClass}`}
               >
                 <Icon aria-hidden="true" />
-                <span className="order-last basis-full whitespace-nowrap sm:order-none sm:basis-auto">
-                  {label}
-                </span>
+                <span className={sectionTabsLabelClass}>{label}</span>
                 {count != null && (
                   <Badge
                     variant="outline"

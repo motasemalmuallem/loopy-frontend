@@ -1,9 +1,19 @@
 import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import {
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
 import { useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
   Boxes,
+  CalendarDays,
   Check,
   ClipboardCheck,
   Eye,
@@ -20,10 +30,7 @@ import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogClose,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import {
@@ -68,6 +75,7 @@ function NotificationActions({ row, tasks, status, timestamp, markRead }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef(null);
   const dir = getDashboardDirection();
+  const Icon = icons[row.type] ?? (tasks ? ClipboardCheck : Bell);
 
   return (
     <>
@@ -96,57 +104,69 @@ function NotificationActions({ row, tasks, status, timestamp, markRead }) {
         <DashboardDetailsSheet
           dir={dir}
           className="text-start"
+          header={
+            <DashboardOverlayHeader
+              title={tasks ? "تفاصيل المهمة" : "تفاصيل الإشعار"}
+              description={row.title}
+              icon={Icon}
+              status={<Badge variant={status.tone}>{status.label}</Badge>}
+              illustration={<DashboardLoopieIllustration />}
+            />
+          }
+          footer={
+            <>
+              <DialogFooter className="m-0 border-t border-border-subtle px-4 py-3 sm:px-5">
+                {row.href && (
+                  <Button asChild>
+                    <Link to={row.href} onClick={() => setOpen(false)}>
+                      فتح السجل
+                      <ArrowUpRight aria-hidden="true" />
+                    </Link>
+                  </Button>
+                )}
+                <DialogClose asChild>
+                  <Button variant="outline">إغلاق</Button>
+                </DialogClose>
+              </DialogFooter>
+              <DashboardOverlayWave />
+            </>
+          }
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             trigger.current?.focus();
           }}
         >
-          <DialogHeader>
-            <DialogDescription>
-              {tasks ? "تفاصيل المهمة" : "تفاصيل الإشعار"}
-            </DialogDescription>
-            <DialogTitle className="wrap-anywhere">{row.title}</DialogTitle>
-          </DialogHeader>
           {row.description && (
-            <p className="rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm whitespace-pre-wrap wrap-anywhere">
-              {row.description}
-            </p>
+            <DetailsSection
+              title={tasks ? "وصف المهمة" : "محتوى الإشعار"}
+              icon={Icon}
+              tone="pastel"
+            >
+              <p className="rounded-xl bg-card px-3 py-2 text-sm whitespace-pre-wrap wrap-anywhere">
+                {row.description}
+              </p>
+            </DetailsSection>
           )}
-          <dl className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <dt className="text-caption text-muted-foreground">الحالة</dt>
-              <dd className="mt-1">
-                <Badge variant={status.tone}>{status.label}</Badge>
-              </dd>
-            </div>
-            <div>
-              <dt className="text-caption text-muted-foreground">التاريخ</dt>
-              <dd className="mt-1">{timestamp}</dd>
-            </div>
-            {row.reference && (
-              <div className="col-span-2">
-                <dt className="text-caption text-muted-foreground">
-                  مرجع السجل
-                </dt>
-                <dd className="mt-1 wrap-anywhere">
-                  <bdi>{row.reference}</bdi>
-                </dd>
-              </div>
-            )}
-          </dl>
-          <DialogFooter>
-            {row.href && (
-              <Button asChild>
-                <Link to={row.href}>
-                  فتح السجل
-                  <ArrowUpRight aria-hidden="true" />
-                </Link>
-              </Button>
-            )}
-            <DialogClose asChild>
-              <Button variant="outline">إغلاق</Button>
-            </DialogClose>
-          </DialogFooter>
+          <DetailsSection
+            title="معلومات السجل"
+            icon={CalendarDays}
+            tone="pastel"
+          >
+            <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+              <DetailsField
+                inline
+                label="التاريخ"
+                value={timestamp}
+                className="py-2"
+              />
+              <DetailsField
+                inline
+                label="مرجع السجل"
+                value={row.reference && <bdi>{row.reference}</bdi>}
+                className="py-2"
+              />
+            </dl>
+          </DetailsSection>
         </DashboardDetailsSheet>
       </Dialog>
     </>
