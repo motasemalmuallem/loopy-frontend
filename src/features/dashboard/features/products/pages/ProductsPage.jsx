@@ -48,7 +48,7 @@ export default function ProductsPage() {
   const detailId = modal?.action === "view" ? modal.product.id : null;
   const detail = useProductDetail(detailId);
   const mutation = useProductMutation();
-  const csvExport = useExportProducts();
+  const productExport = useExportProducts();
   const exportLock = useRef(false);
   const update = useCallback(
     (key, value, replace = false) => {
@@ -103,12 +103,12 @@ export default function ProductsPage() {
     if (exportLock.current) return;
     exportLock.current = true;
     try {
-      const { blob, filename } = await csvExport.mutateAsync(params.toString());
+      const blob = await productExport.mutateAsync();
       const url = URL.createObjectURL(blob);
       try {
         const link = document.createElement("a");
         link.href = url;
-        link.download = filename;
+        link.download = "loopie-products.xlsx";
         link.click();
       } finally {
         setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -167,11 +167,10 @@ export default function ProductsPage() {
             icon={Download}
             variant="outline"
             size="sm"
-            loading={csvExport.isPending}
-            disabled={!data?.total || query.isFetching || query.isError}
+            loading={productExport.isPending}
             onClick={downloadProducts}
           >
-            {t("exportCsv")}
+            {t("exportExcel")}
           </Button>
         </div>
         <RecordListPanel>

@@ -212,7 +212,6 @@ const statusStyles = {
   مرفوض: "destructive",
 };
 const userColumnClasses = {
-  ID: "hidden w-[15%] xl:table-cell",
   "البريد الإلكتروني": "w-[44%] lg:w-[24%]",
   "تاريخ الإنشاء": "hidden w-24 lg:table-cell",
   الهاتف: "hidden w-24 xl:table-cell",
@@ -241,7 +240,7 @@ export function RecordTable({
       <TableHeader>
         <TableRow>
           {[
-            userActions ? "ID" : "المرجع",
+            ...(!userActions ? ["المرجع"] : []),
             ...columns,
             compact ? "الإجراءات" : "التفاصيل",
           ].map((c) => (
@@ -258,19 +257,19 @@ export function RecordTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((row, index) => (
+        {rows.map((row) => (
           <TableRow key={row.id}>
-            <TableCell
-              className={userActions ? userColumnClasses.ID : undefined}
-            >
-              <bdi
-                className={
-                  compact ? "text-caption text-muted-foreground" : undefined
-                }
-              >
-                {userActions ? index + 1 : row.id}
-              </bdi>
-            </TableCell>
+            {!userActions && (
+              <TableCell>
+                <bdi
+                  className={
+                    compact ? "text-caption text-muted-foreground" : undefined
+                  }
+                >
+                  {row.id}
+                </bdi>
+              </TableCell>
+            )}
             {columns.map((c, i) => (
               <TableCell
                 key={c}

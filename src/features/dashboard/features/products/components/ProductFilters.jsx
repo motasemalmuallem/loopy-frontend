@@ -70,8 +70,8 @@ export default function ProductFilters({
   const active = keys.filter((key) => filterValue(key));
   const advancedCount = active.filter((key) => /From$|To$/.test(key)).length;
   return (
-    <>
-      <RecordListToolbar>
+    <div className="@container">
+      <RecordListToolbar className="gap-x-2 @min-[60rem]:grid @min-[60rem]:grid-cols-[minmax(0,1fr)_repeat(4,minmax(0,5rem))_minmax(0,10rem)_auto_auto]">
         <ProductSearch
           resetVersion={searchVersion}
           initial={params.get("q") ?? ""}
@@ -145,6 +145,6 @@ export default function ProductFilters({
           })}
         </div>
       )}
-    </>
+    </div>
   );
 }
