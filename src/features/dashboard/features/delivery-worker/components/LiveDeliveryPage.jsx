@@ -1,3 +1,4 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -7,7 +8,6 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -224,7 +224,7 @@ function LiveTaskDialog({ id, accountId, close }) {
   const task = details.data;
   return (
     <Dialog open onOpenChange={(open) => !open && !update.isPending && close()}>
-      <DialogContent
+      <DashboardDialogContent
         dir={getDashboardDirection()}
         className="max-h-dvh overflow-y-auto"
       >
@@ -288,7 +288,7 @@ function LiveTaskDialog({ id, accountId, close }) {
             <WorkerTaskActions task={task} mutation={update} />
           </>
         )}
-      </DialogContent>
+      </DashboardDialogContent>
     </Dialog>
   );
 }

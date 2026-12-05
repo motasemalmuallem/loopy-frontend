@@ -1,10 +1,22 @@
-import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+  DashboardDialogContent,
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { useAdminRentals } from "@/features/rental/hooks/useAdminRentals.js";
+import { RentalRecords, RentalSummary } from "../components/RentalRecords";
+import {
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import {
   SalePreparationActions,
   SaleReviewDialog,
@@ -30,7 +42,8 @@ import {
   ListFilter,
   Trash2,
   PackageCheck,
-  MoreHorizontal,
+  MapPin,
+  Truck,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -40,7 +53,6 @@ import { Button } from "@/shared/components/ui/button.jsx";
 import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -64,7 +76,6 @@ import {
   RecordListToolbar,
   RecordSearch,
 } from "@/features/dashboard/ui/record-list.jsx";
-import { RowActionButton } from "@/features/dashboard/ui/row-action-button.jsx";
 import { SummaryMetrics } from "@/shared/components/ui/summary-metrics.jsx";
 import { Filter } from "@/features/dashboard/ui/select-filter.jsx";
 import {
@@ -164,6 +175,33 @@ const orderStatusLabels = isMockMode
       completed: "مكتمل",
       cancelled: "ملغي",
     };
+const orderStatusGroups = [
+  [
+    "التجهيز والتسليم",
+    Clock3,
+    [
+      "pending",
+      "confirmed",
+      "processing",
+      "ready_for_pickup",
+      "pending_delivery",
+      "out_for_delivery",
+    ],
+  ],
+  [
+    "الإتمام والإلغاء",
+    CircleCheck,
+    ["delivered", "picked_up", "completed", "cancelled"],
+  ],
+].map(([label, icon, statuses]) => ({
+  label,
+  icon,
+  options: statuses
+    .filter((status) => Object.hasOwn(orderStatusLabels, status))
+    .map((status) => [status, orderStatusLabels[status]]),
+}));
+const purchaseFilterLayout = isMockMode ? "wrap" : "two-filters";
+
 const nextOrderStatus = {
   pending: "confirmed",
   confirmed: "processing",
@@ -662,88 +700,126 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   );
 }
 
-function OrderDetails({ order, products, query, onAssignDelivery }) {
+function OrderDetails({ order, products, query }) {
+  const StatusIcon =
+    order.status === "delivered"
+      ? Truck
+      : statusVariants[order.status] === "success"
+        ? Check
+        : order.status === "cancelled"
+          ? X
+          : Clock3;
   return (
-    <DialogContent
+    <DashboardDetailsSheet
       dir={getDashboardDirection()}
-      className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
+      footer={<DashboardOverlayWave />}
+      header={
+        <DashboardOverlayHeader
+          title="تفاصيل طلب الشراء"
+          description={
+            <>
+              رقم الطلب <bdi dir="ltr">{order.id}</bdi>
+            </>
+          }
+          icon={Package}
+          illustration={<DashboardLoopieIllustration />}
+          status={
+            <Badge variant={statusVariants[order.status] ?? "outline"}>
+              <StatusIcon aria-hidden="true" />
+              {orderStatusLabels[order.status] ?? order.status}
+            </Badge>
+          }
+        />
+      }
     >
-      <DialogHeader>
-        <DialogTitle>تفاصيل الطلب</DialogTitle>
-        <DialogDescription>
-          رقم الطلب: <bdi>{order.id}</bdi>
-        </DialogDescription>
-      </DialogHeader>
       {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
       {query.isError && <p role="alert">{query.error.message}</p>}
       <OrderSummary order={order} products={products} />
-      {!isMockMode && order.status === "pending_delivery" && (
-        <DialogFooter>
-          <Button type="button" onClick={() => onAssignDelivery(order)}>
-            تعيين عامل توصيل
-          </Button>
-        </DialogFooter>
-      )}
-    </DialogContent>
+    </DashboardDetailsSheet>
   );
 }
 
 function OrderSummary({ order, products }) {
   return (
     <>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt className="text-caption text-muted-foreground">العميل</dt>
-          <dd>{order.customer.name}</dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">الهاتف</dt>
-          <dd>
-            <bdi>{order.customer.phone}</bdi>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">التاريخ</dt>
-          <dd>{formatDate(order.createdAt)}</dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">الحالة</dt>
-          <dd>{orderStatusLabels[order.status]}</dd>
-        </div>
-        {order.pickupAddressSnapshot && (
-          <div className="min-w-0 sm:col-span-2">
-            <dt className="text-caption text-muted-foreground">
-              {order.pickupLocationId ? "نقطة الاستلام" : "عنوان التسليم"}
-            </dt>
-            <dd className="wrap-anywhere">{order.pickupAddressSnapshot}</dd>
-          </div>
+      <DetailsSection title="معلومات الطلب" icon={Package}>
+        <dl className="grid grid-cols-3">
+          <DetailsField
+            label="العميل"
+            value={order.customer.name}
+            icon={UserRound}
+            className="px-1 text-center"
+          />
+          <DetailsField
+            label="المجموع"
+            value={formatNumber(order.pointsSpent) + " نقطة"}
+            icon={CircleDollarSign}
+            className="border-s border-border-subtle px-1 text-center text-primary"
+          />
+          <DetailsField
+            label="تاريخ الطلب"
+            value={formatDate(order.createdAt)}
+            icon={CalendarDays}
+            className="border-s border-border-subtle px-1 text-center"
+          />
+        </dl>
+      </DetailsSection>
+      <DetailsSection title="معلومات التسليم" icon={MapPin} tone="pastel">
+        <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+          <DetailsField
+            inline
+            label={order.pickupLocationId ? "نقطة الاستلام" : "عنوان التسليم"}
+            value={order.pickupAddressSnapshot}
+            className="py-2"
+          />
+          <DetailsField
+            inline
+            label="الهاتف"
+            value={
+              order.customer.phone ? (
+                <bdi>{order.customer.phone}</bdi>
+              ) : undefined
+            }
+            className="py-2"
+          />
+        </dl>
+      </DetailsSection>
+      <DetailsSection title="القطع المطلوبة" icon={ShoppingBag}>
+        {order.items.length ? (
+          <ul className="divide-y divide-border-subtle">
+            {order.items.map((item) => (
+              <li
+                className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm"
+                key={item.id ?? item.productId}
+              >
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="font-semibold">
+                    {item.name ||
+                      products.find((product) => product.id === item.productId)
+                        ?.name ||
+                      "اسم القطعة غير متوفر"}
+                  </p>
+                  <p className="text-caption text-muted-foreground">
+                    <bdi>
+                      {formatNumber(item.quantity)} ×{" "}
+                      {formatNumber(item.unitPoints)}
+                    </bdi>{" "}
+                    نقطة
+                  </p>
+                </div>
+                <bdi className="font-bold text-primary">
+                  {formatNumber(
+                    item.subtotalPoints ?? item.quantity * item.unitPoints,
+                  )}{" "}
+                  نقطة
+                </bdi>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">لا توجد تفاصيل للقطع.</p>
         )}
-      </dl>
-      <ul className="space-y-2 border-t pt-3">
-        {order.items.map((item) => (
-          <li
-            className="flex flex-wrap justify-between gap-2"
-            key={item.id ?? item.productId}
-          >
-            <span>
-              {products.find((product) => product.id === item.productId)
-                ?.name ?? item.name}
-              {" · "}
-              {formatNumber(item.quantity)} × {formatNumber(item.unitPoints)}{" "}
-              نقطة
-            </span>
-            <bdi>
-              {formatNumber(
-                item.subtotalPoints ?? item.quantity * item.unitPoints,
-              )}{" "}
-              نقطة
-            </bdi>
-          </li>
-        ))}
-      </ul>
-      <p className="text-end font-semibold">
-        المجموع: <bdi>{formatNumber(order.pointsSpent)} نقطة</bdi>
-      </p>
+      </DetailsSection>
     </>
   );
 }
@@ -802,8 +878,11 @@ function OrderStatusForm({ order, busy, onCancel, onSave }) {
 }
 
 export function OrdersPage() {
-  const [activeTab, setActiveTab] = useState("purchase");
   const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const activeTab = ["sale", "rentals"].includes(requestedTab)
+    ? requestedTab
+    : "purchase";
   const search = params.get("q") ?? "";
   const requestedStatus = params.get("status");
   const statusFilter = Object.hasOwn(orderStatusLabels, requestedStatus)
@@ -815,6 +894,16 @@ export function OrdersPage() {
     : "30";
   const page = Math.max(1, Number.parseInt(params.get("page"), 10) || 1);
   const pageSize = getTablePageSize(params.get("size") ?? 5);
+
+  function changeTab(tab) {
+    const next = new URLSearchParams(params);
+    if (tab === "rentals" || activeTab === "rentals") {
+      for (const key of ["q", "status", "customer", "page"]) next.delete(key);
+    }
+    if (tab === "purchase") next.delete("tab");
+    else next.set("tab", tab);
+    setParams(next);
+  }
 
   function updateFilters(values) {
     setParams(
@@ -842,6 +931,7 @@ export function OrdersPage() {
   const [listingDialog, setListingDialog] = useState(null);
   const [detailsOrder, setDetailsOrder] = useState(null);
   const [detailsListing, setDetailsListing] = useState(null);
+  const [preparingListing, setPreparingListing] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState(null);
   const [deletingListingId, setDeletingListingId] = useState(null);
   const client = useQueryClient();
@@ -881,7 +971,9 @@ export function OrdersPage() {
           purchases.data?.rows?.some((order) => order.items[0]?.productId),
         )),
   );
-  const orderDetail = usePurchaseOrder(detailsOrder?.id);
+  const orderDetail = usePurchaseOrder(detailsOrder?.id ?? deliveryOrder?.id);
+  const currentDeliveryOrder = orderDetail.data ?? deliveryOrder;
+  const rentals = useAdminRentals({ enabled: activeTab === "rentals" });
   const query = activeTab === "sale" ? sales : purchases;
   const refresh = () =>
     Promise.all(
@@ -1001,11 +1093,11 @@ export function OrdersPage() {
       <PageHeader
         divided
         title="الطلبات"
-        description="استعراض وإدارة طلبات الشراء وعروض البيع."
+        description="استعراض وإدارة طلبات الشراء والإيجار وعروض البيع."
         icon={Package}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         action={
-          activeTab !== "sale" && (
+          activeTab === "purchase" && (
             <Button
               icon={Plus}
               disabled={!purchases.data}
@@ -1019,7 +1111,13 @@ export function OrdersPage() {
         }
       />
       <DashboardPanel animated dir={getDashboardDirection()}>
-        {purchaseStats && (
+        {activeTab === "rentals" && (
+          <RentalSummary
+            stats={rentals.data?.stats}
+            total={rentals.data?.total}
+          />
+        )}
+        {activeTab !== "rentals" && purchaseStats && (
           <SummaryMetrics
             label="ملخّص السوق"
             className="grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 [&_dt]:whitespace-normal"
@@ -1061,30 +1159,48 @@ export function OrdersPage() {
         <Tabs
           dir={getDashboardDirection()}
           value={activeTab}
-          onValueChange={setActiveTab}
+          onValueChange={changeTab}
           className="space-y-4"
         >
-          <TabsList aria-label="التنقل بين العروض والطلبات">
-            <TabsTrigger value="purchase">
-              <Package aria-hidden="true" />
-              طلبات الشراء
-              <Badge variant="outline">
-                {formatNumber(
-                  purchaseStats?.count ?? purchases.data?.total ?? 0,
+          <TabsList
+            aria-label="التنقل بين العروض والطلبات"
+            className="grid w-full max-w-lg grid-cols-3 items-stretch gap-2! border border-border-subtle bg-background! p-2! shadow-sm"
+          >
+            {[
+              [
+                "purchase",
+                "طلبات الشراء",
+                Package,
+                purchaseStats?.count ?? purchases.data?.total,
+              ],
+              ["sale", "عروض البيع", ShoppingBag, sales.data?.length],
+              ["rentals", "الإيجار", Shirt, rentals.data?.total],
+            ].map(([value, label, Icon, count]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="group/order-tab min-h-14 min-w-0 flex-wrap gap-x-1.5 gap-y-1 border-border-subtle! bg-card! px-1.5 text-xs text-foreground! shadow-sm! shadow-foreground/15 data-[state=inactive]:hover:border-primary/60! data-[state=inactive]:hover:bg-loopie-soft-blue! data-[state=active]:border-primary! data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! sm:min-h-12 sm:flex-nowrap sm:px-2 sm:text-sm"
+              >
+                <Icon aria-hidden="true" />
+                <span className="order-last basis-full whitespace-nowrap sm:order-none sm:basis-auto">
+                  {label}
+                </span>
+                {count != null && (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 px-1.5 tabular-nums group-data-[state=active]/order-tab:border-primary-foreground/40 group-data-[state=active]/order-tab:text-primary-foreground"
+                  >
+                    {formatNumber(count)}
+                  </Badge>
                 )}
-              </Badge>
-            </TabsTrigger>
-            <TabsTrigger value="sale">
-              <ShoppingBag aria-hidden="true" />
-              عروض البيع
-              {sales.data && (
-                <Badge variant="outline">
-                  {formatNumber(sales.data.length)}
-                </Badge>
-              )}
-            </TabsTrigger>
+              </TabsTrigger>
+            ))}
           </TabsList>
-          {!query.data ? (
+          {activeTab === "rentals" ? (
+            <TabsContent value="rentals" className="min-w-0">
+              <RentalRecords query={rentals} />
+            </TabsContent>
+          ) : !query.data ? (
             query.isError ? (
               <EmptyState
                 role="alert"
@@ -1214,67 +1330,76 @@ export function OrdersPage() {
                         const review = (action) =>
                           setSaleReview({ action, listing: product });
                         return (
-                          <DropdownMenu dir={getDashboardDirection()}>
-                            <DropdownMenuTrigger asChild>
-                              <RowActionButton
-                                label={"إجراءات العرض · " + product.name}
-                                icon={MoreHorizontal}
-                              />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onSelect={() => setDetailsListing(product)}
-                              >
-                                <Eye />
-                                عرض التفاصيل
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!pending}
-                                onSelect={() =>
-                                  setListingDialog({ listing: product })
-                                }
-                              >
-                                <Pencil />
-                                تعديل العرض
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!pending}
-                                onSelect={() => review("approve")}
-                              >
-                                <Check />
-                                موافقة مبدئية
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!pending}
-                                onSelect={() => review("reject")}
-                              >
-                                <X />
-                                رفض العرض
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={
-                                  product.status !== "awaiting_receipt" ||
-                                  (product.task &&
-                                    product.task.status !== "pending")
-                                }
-                                onSelect={() => review("assign")}
-                              >
-                                <PackageCheck />
-                                تعيين عامل توصيل
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={
-                                  !pending || deleteListingMutation.isPending
-                                }
-                                onSelect={() =>
-                                  setDeletingListingId(product.id)
-                                }
-                              >
-                                <Trash2 />
-                                حذف العرض
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <RowActionsMenu
+                            label={"إجراءات العرض · " + product.name}
+                          >
+                            <RowActionItem
+                              onSelect={() => setDetailsListing(product)}
+                            >
+                              <Eye />
+                              عرض التفاصيل
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={!pending}
+                              onSelect={() =>
+                                setListingDialog({ listing: product })
+                              }
+                            >
+                              <Pencil />
+                              تعديل العرض
+                            </RowActionItem>
+                            {!isMockMode &&
+                              [
+                                "received",
+                                "in_warehouse",
+                                "washing",
+                                "photographed",
+                              ].includes(product.status) && (
+                                <RowActionItem
+                                  onSelect={() => {
+                                    setPreparingListing(true);
+                                    setDetailsListing(product);
+                                  }}
+                                >
+                                  <PackageCheck aria-hidden="true" /> تجهيز
+                                  العرض
+                                </RowActionItem>
+                              )}
+                            <RowActionItem
+                              disabled={!pending}
+                              onSelect={() => review("approve")}
+                            >
+                              <Check />
+                              موافقة مبدئية
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={!pending}
+                              onSelect={() => review("reject")}
+                            >
+                              <X />
+                              رفض العرض
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={
+                                product.status !== "awaiting_receipt" ||
+                                (product.task &&
+                                  product.task.status !== "pending")
+                              }
+                              onSelect={() => review("assign")}
+                            >
+                              <PackageCheck />
+                              تعيين عامل توصيل
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={
+                                !pending || deleteListingMutation.isPending
+                              }
+                              onSelect={() => setDeletingListingId(product.id)}
+                            >
+                              <Trash2 />
+                              حذف العرض
+                            </RowActionItem>
+                          </RowActionsMenu>
                         );
                       }}
                     />
@@ -1319,30 +1444,30 @@ export function OrdersPage() {
                     </p>
                   </div>
                   <RecordListPanel>
-                    <RecordListToolbar layout="two-filters">
+                    <RecordListToolbar layout={purchaseFilterLayout}>
                       <RecordSearch
-                        layout="two-filters"
+                        layout={purchaseFilterLayout}
                         value={search}
                         placeholder="رقم الطلب أو العميل أو المنتج"
                         onChange={(event) =>
                           updateFilters({ q: event.target.value })
                         }
                       />
-                      <Filter
-                        label="الحالة"
-                        icon={CircleCheck}
-                        compact
-                        value={statusFilter}
-                        options={[
-                          ["all", "جميع الحالات"],
-                          ...Object.entries(orderStatusLabels),
-                        ]}
-                        onChange={(value) =>
-                          updateFilters({
-                            status: value === "all" ? null : value,
-                          })
-                        }
-                      />
+                      {orderStatusGroups.map(({ label, icon, options }) => (
+                        <Filter
+                          key={label}
+                          label={label}
+                          icon={icon}
+                          compact
+                          value={
+                            options.some(([status]) => status === statusFilter)
+                              ? statusFilter
+                              : ""
+                          }
+                          options={[["all", "الكل"], ...options]}
+                          onChange={(status) => updateFilters({ status })}
+                        />
+                      ))}
                       {isMockMode && (
                         <Filter
                           label="الفترة"
@@ -1362,7 +1487,7 @@ export function OrdersPage() {
                         />
                       )}
                       <RecordClearFilters
-                        layout="two-filters"
+                        layout={purchaseFilterLayout}
                         disabled={
                           !search &&
                           statusFilter === "all" &&
@@ -1482,49 +1607,41 @@ export function OrdersPage() {
                                 </Badge>
                               </TableCell>
                               <TableCell>
-                                <DropdownMenu dir={getDashboardDirection()}>
-                                  <DropdownMenuTrigger asChild>
-                                    <RowActionButton
-                                      label={"إجراءات الطلب " + order.id}
-                                      icon={MoreHorizontal}
-                                    />
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                      onSelect={() => setDetailsOrder(order)}
+                                <RowActionsMenu
+                                  label={"إجراءات الطلب " + order.id}
+                                >
+                                  <RowActionItem
+                                    onSelect={() => setDetailsOrder(order)}
+                                  >
+                                    <Eye /> عرض التفاصيل
+                                  </RowActionItem>
+                                  {!isMockMode &&
+                                    order.status === "pending_delivery" && (
+                                      <RowActionItem
+                                        onSelect={() => setDeliveryOrder(order)}
+                                      >
+                                        تعيين عامل توصيل
+                                      </RowActionItem>
+                                    )}
+                                  {(isMockMode ||
+                                    nextOrderStatus[order.status]) && (
+                                    <RowActionItem
+                                      onSelect={() => setDialog({ order })}
                                     >
-                                      <Eye /> عرض التفاصيل
-                                    </DropdownMenuItem>
-                                    {!isMockMode &&
-                                      order.status === "pending_delivery" && (
-                                        <DropdownMenuItem
-                                          onSelect={() =>
-                                            setDeliveryOrder(order)
-                                          }
-                                        >
-                                          تعيين عامل توصيل
-                                        </DropdownMenuItem>
-                                      )}
-                                    {(isMockMode ||
-                                      nextOrderStatus[order.status]) && (
-                                      <DropdownMenuItem
-                                        onSelect={() => setDialog({ order })}
-                                      >
-                                        <Pencil /> تعديل الطلب
-                                      </DropdownMenuItem>
-                                    )}
-                                    {isMockMode && (
-                                      <DropdownMenuItem
-                                        disabled={deleteMutation.isPending}
-                                        onSelect={() =>
-                                          setDeletingOrderId(order.id)
-                                        }
-                                      >
-                                        <Trash2 /> حذف الطلب
-                                      </DropdownMenuItem>
-                                    )}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
+                                      <Pencil /> تعديل الطلب
+                                    </RowActionItem>
+                                  )}
+                                  {isMockMode && (
+                                    <RowActionItem
+                                      disabled={deleteMutation.isPending}
+                                      onSelect={() =>
+                                        setDeletingOrderId(order.id)
+                                      }
+                                    >
+                                      <Trash2 /> حذف الطلب
+                                    </RowActionItem>
+                                  )}
+                                </RowActionsMenu>
                               </TableCell>
                             </TableRow>
                           ))
@@ -1623,18 +1740,22 @@ export function OrdersPage() {
         )}
         {currentListing && (
           <ProductDetails
+            isSaleListing
             showPrice={false}
             product={currentListing}
             query={isMockMode ? undefined : saleDetail}
             t={productText}
-            description="تفاصيل العرض"
+            description={preparingListing ? "تجهيز العرض" : "تفاصيل العرض"}
             renderStatus={(product) => (
               <ListingStatus status={product.status} />
             )}
-            onClose={() => setDetailsListing(null)}
+            onClose={() => {
+              setPreparingListing(false);
+              setDetailsListing(null);
+            }}
           >
             <SaleWorkflowDetails listing={currentListing} />
-            {!isMockMode && saleDetail.isSuccess && (
+            {preparingListing && saleDetail.isSuccess && (
               <SalePreparationActions
                 key={currentListing.id}
                 status={currentListing.status}
@@ -1648,22 +1769,6 @@ export function OrdersPage() {
                 }
               />
             )}
-            {currentListing.status === "awaiting_receipt" &&
-              (!currentListing.task ||
-                currentListing.task.status === "pending") && (
-                <Button
-                  icon={PackageCheck}
-                  onClick={() => {
-                    setSaleReview({
-                      action: "assign",
-                      listing: currentListing,
-                    });
-                    setDetailsListing(null);
-                  }}
-                >
-                  تعيين عامل توصيل
-                </Button>
-              )}
           </ProductDetails>
         )}
         <Dialog
@@ -1673,7 +1778,7 @@ export function OrdersPage() {
           }}
         >
           {dialog && (
-            <DialogContent
+            <DashboardDialogContent
               dir={getDashboardDirection()}
               className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
             >
@@ -1716,28 +1821,63 @@ export function OrdersPage() {
                   )}
                 </>
               )}
-            </DialogContent>
+            </DashboardDialogContent>
           )}
         </Dialog>
         <Dialog
           open={Boolean(deliveryOrder)}
           onOpenChange={(open) => !open && setDeliveryOrder(null)}
         >
-          {deliveryOrder && (
-            <DialogContent dir={getDashboardDirection()}>
-              <DialogHeader>
-                <DialogTitle>تعيين عامل لتوصيل الطلب</DialogTitle>
-                <DialogDescription>
-                  {deliveryOrder.customer.name}
-                </DialogDescription>
-              </DialogHeader>
+          {currentDeliveryOrder && deliveryOrder && (
+            <DashboardActionDialog
+              dir={getDashboardDirection()}
+              title="تعيين عامل لتوصيل الطلب"
+              description={
+                <>
+                  طلب شراء · <bdi>{currentDeliveryOrder.id}</bdi>
+                </>
+              }
+              icon={Package}
+              illustration={<DashboardLoopieIllustration />}
+              status={
+                <Badge variant="warning">
+                  <Truck aria-hidden="true" />
+                  {orderStatusLabels[currentDeliveryOrder.status] ??
+                    currentDeliveryOrder.status}
+                </Badge>
+              }
+            >
+              {orderDetail.isPending && (
+                <LoadingIndicator label="جارٍ تحميل تفاصيل الطلب…" />
+              )}
+              {orderDetail.isError && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="alert" className="text-sm text-error">
+                    تعذّر تحميل التفاصيل الكاملة.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => orderDetail.refetch()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                </div>
+              )}
+              <OrderSummary
+                order={currentDeliveryOrder}
+                products={options.data ?? []}
+              />
               <DeliveryAssignmentForm
                 id={deliveryOrder.id}
                 kind="order_delivery"
                 label="عامل التوصيل"
+                className="rounded-xl border border-primary/15 bg-loopie-soft-blue p-4"
+                withCancel
                 onSaved={() => setDeliveryOrder(null)}
               />
-            </DialogContent>
+            </DashboardActionDialog>
           )}
         </Dialog>
         <Dialog
@@ -1749,10 +1889,6 @@ export function OrdersPage() {
               order={orderDetail.data ?? detailsOrder}
               products={options.data ?? []}
               query={orderDetail}
-              onAssignDelivery={(order) => {
-                setDetailsOrder(null);
-                setDeliveryOrder(order);
-              }}
             />
           )}
         </Dialog>

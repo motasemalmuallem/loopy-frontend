@@ -1,32 +1,22 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useRef, useState } from "react";
-import {
-  Eye,
-  MapPin,
-  MoreHorizontal,
-  Pencil,
-  Save,
-  UserRound,
-} from "lucide-react";
+import { Eye, MapPin, Pencil, Save, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useUpdateUser } from "../hooks/useUsers.js";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "../../../../../shared/components/ui/dialog";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../../../../shared/components/ui/dropdown-menu";
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import { Input } from "../../../../../shared/components/ui/input";
-import { RowActionButton } from "../../../ui/row-action-button";
 import { UserDetails } from "./UserDetails";
 
 export function UserActions({ row }) {
@@ -54,35 +44,27 @@ export function UserActions({ row }) {
 
   return (
     <>
-      <DropdownMenu dir={getDashboardDirection()}>
-        <DropdownMenuTrigger asChild>
-          <RowActionButton
-            ref={menuTrigger}
-            label={`إجراءات ${name}`}
-            icon={MoreHorizontal}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          onCloseAutoFocus={(event) => {
-            if (editing || viewing) event.preventDefault();
+      <RowActionsMenu
+        label={`إجراءات ${name}`}
+        triggerRef={menuTrigger}
+        onCloseAutoFocus={(event) => {
+          if (editing || viewing) event.preventDefault();
+        }}
+      >
+        <RowActionItem onSelect={() => setViewing(true)}>
+          <Eye aria-hidden="true" />
+          عرض التفاصيل
+        </RowActionItem>
+        <RowActionItem
+          onSelect={() => {
+            edit.reset();
+            setEditing(true);
           }}
         >
-          <DropdownMenuItem onSelect={() => setViewing(true)}>
-            <Eye aria-hidden="true" />
-            عرض التفاصيل
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              edit.reset();
-              setEditing(true);
-            }}
-          >
-            <Pencil aria-hidden="true" />
-            تعديل
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <Pencil aria-hidden="true" />
+          تعديل
+        </RowActionItem>
+      </RowActionsMenu>
       <UserDetails
         row={row}
         open={viewing}
@@ -96,7 +78,7 @@ export function UserActions({ row }) {
           setEditing(open);
         }}
       >
-        <DialogContent
+        <DashboardDialogContent
           dir={getDashboardDirection()}
           onCloseAutoFocus={restoreMenuFocus}
         >
@@ -149,7 +131,7 @@ export function UserActions({ row }) {
               </Button>
             </DialogFooter>
           </form>
-        </DialogContent>
+        </DashboardDialogContent>
       </Dialog>
     </>
   );

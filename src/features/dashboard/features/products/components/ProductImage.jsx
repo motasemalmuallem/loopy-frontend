@@ -24,6 +24,7 @@ export function ProductImage({
   admin = false,
   defer = false,
   alt = "",
+  fallbackText,
   className,
 }) {
   const src = product.images?.[index];
@@ -79,8 +80,12 @@ export function ProductImage({
         role={alt ? "img" : undefined}
         aria-label={alt || undefined}
       >
-        <span className="grid size-full place-items-center">
-          <Package className="size-6" aria-hidden="true" />
+        <span className="grid size-full place-items-center text-center text-sm">
+          {fallbackText && failedSrc === imageKey ? (
+            fallbackText
+          ) : (
+            <Package className="size-6" aria-hidden="true" />
+          )}
         </span>
       </span>
     );

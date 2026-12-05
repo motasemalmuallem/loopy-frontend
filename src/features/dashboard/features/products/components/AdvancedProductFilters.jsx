@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import { DashboardOverlayHeader } from "@/features/dashboard/ui/dashboard-overlay";
 import { SlidersHorizontal } from "lucide-react";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import { Button } from "../../../../../shared/components/ui/button";
@@ -6,11 +8,7 @@ import { Input } from "../../../../../shared/components/ui/input";
 import {
   Sheet,
   SheetClose,
-  SheetContent,
-  SheetDescription,
   SheetFooter,
-  SheetHeader,
-  SheetTitle,
   SheetTrigger,
 } from "../../../../../shared/components/ui/sheet";
 import { ProductField } from "./ProductForm";
@@ -34,17 +32,17 @@ export default function AdvancedProductFilters({ params, count, onApply, t }) {
           {count > 0 && <Badge variant="secondary">{count}</Badge>}
         </Button>
       </SheetTrigger>
-      <SheetContent
+      <DashboardDetailsSheet
         dir="rtl"
         lang="ar"
-        side="left"
         closeLabel={t("close")}
-        className="w-full gap-0 overflow-hidden sm:max-w-md"
+        className="flex gap-0 overflow-hidden p-0 sm:max-w-md sm:p-0"
       >
-        <SheetHeader className="shrink-0 border-b px-5 pe-14">
-          <SheetTitle className="text-heading-sm">{t("advanced")}</SheetTitle>
-          <SheetDescription>{t("advancedHint")}</SheetDescription>
-        </SheetHeader>
+        <DashboardOverlayHeader
+          title={t("advanced")}
+          description={t("advancedHint")}
+          icon={SlidersHorizontal}
+        />
         <AdvancedFilterForm
           params={params}
           t={t}
@@ -53,7 +51,7 @@ export default function AdvancedProductFilters({ params, count, onApply, t }) {
             setOpen(false);
           }}
         />
-      </SheetContent>
+      </DashboardDetailsSheet>
     </Sheet>
   );
 }
