@@ -1248,7 +1248,7 @@ export function OrdersPage() {
                 }
               />
             ) : (
-              <LoadingIndicator label="جارٍ تحميل الطلبات…" />
+              <LoadingIndicator layout="page" label="جارٍ تحميل الطلبات…" />
             )
           ) : (
             <>

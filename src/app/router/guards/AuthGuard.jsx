@@ -25,12 +25,12 @@ export default function AuthGuard({ children, roles = ["user", "admin"] }) {
   const legacyAccount = useSession((state) => state.account);
   const user = accessToken ? currentUser : legacyAccount;
 
-  if (isSigningOut) return null;
+  if (isSigningOut && user && roles.includes(user.role)) return children;
 
-  if (isRestoring || (accessToken && isLoading)) {
+  if (isSigningOut || isRestoring || (accessToken && isLoading)) {
     return (
       <main className="profile-page">
-        <LoadingIndicator className="min-h-48" label="جارٍ التحقق من جلستك..." />
+        <LoadingIndicator layout="viewport" label="جارٍ التحقق من جلستك..." />
       </main>
     );
   }

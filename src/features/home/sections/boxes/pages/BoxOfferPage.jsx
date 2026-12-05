@@ -242,19 +242,7 @@ export default function BoxOfferPage() {
           </motion.div>
 
           {isPending && (
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -2 }}
-              whileTap={{ scale: 0.994 }}
-              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto max-w-5xl rounded-3xl border border-primary/15 bg-background/85 px-4 py-12 text-center shadow-surface sm:px-6"
-            >
-              <LoadingIndicator
-                label={boxOfferText.loading}
-                className="text-sm text-muted-foreground sm:text-base"
-              />
-            </motion.div>
+            <LoadingIndicator layout="page" label={boxOfferText.loading} />
           )}
 
           {isError && (

@@ -14,6 +14,7 @@ export function DashboardLoopieIllustration() {
       <span className="absolute -bottom-15 -left-10 h-24 w-48 rotate-12 rounded-full bg-loopie-blue-100/35" />
       <span className="absolute -bottom-16 left-16 h-24 w-40 -rotate-12 rounded-full bg-loopie-blue-100/35" />
       <img
+        loading="lazy"
         src={loopieIcon}
         alt=""
         className="absolute bottom-2 left-13 size-16 object-contain"

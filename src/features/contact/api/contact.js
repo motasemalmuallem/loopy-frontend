@@ -10,10 +10,10 @@ export async function saveContactMessage(message) {
   if (isMockMode) {
     return mockRequest(() => saveMockContactMessage(message));
   }
-  const { name, email, message: body } = message;
+  const { name, email, subject: topic, message: body } = message;
   const response = await apiClient.post(
     submitPath,
-    { name, email, message: body },
+    { name, email, topic, message: body },
     { skipAuthToken: true, skipAuthRefresh: true },
   );
   return response.data?.data ?? response.data;

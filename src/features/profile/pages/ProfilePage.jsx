@@ -279,7 +279,7 @@ function ProfileContent({ demoAccount }) {
       <>
         <Navbar />
         <main>
-          <LoadingIndicator className="min-h-48" label="جارٍ تحميل حسابك..." />
+          <LoadingIndicator layout="viewport" label="جارٍ تحميل حسابك..." />
         </main>
       </>
     );

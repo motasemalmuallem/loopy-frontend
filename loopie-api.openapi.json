@@ -582,7 +582,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccountProfile"
+                  "$ref": "#/components/schemas/CurrentAccountProfile"
                 }
               }
             }
@@ -657,7 +657,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AccountProfile"
+                  "$ref": "#/components/schemas/CurrentAccountProfile"
                 }
               }
             }
@@ -1922,6 +1922,120 @@
             "$ref": "#/components/responses/ApiError"
           }
         },
+        "tags": [
+          "Admin Settings"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/admin/settings/points/sham-cash-qr": {
+      "put": {
+        "operationId": "SettingsController_uploadPaymentImage",
+        "parameters": [
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "Optional tracing ID. The server generates one when omitted or invalid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9._-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "shamCashQrUrl"
+                  ],
+                  "properties": {
+                    "shamCashQrUrl": {
+                      "type": "string",
+                      "example": "/media/sham-cash/82d3bdd6-c81b-4e60-a5bf-d6e2faeaaaa0.png"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator permissions are required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "summary": "Upload or replace the Sham Cash QR image",
         "tags": [
           "Admin Settings"
         ],
@@ -4362,7 +4476,7 @@
     },
     "/admin/products/{id}/actions": {
       "post": {
-        "description": "Execute an allowed product status transition.",
+        "description": "archive moves a product to ARCHIVED. restore moves it from ARCHIVED to DRAFT for preview. publish moves DRAFT or INACTIVE to ACTIVE. approve also moves DRAFT to ACTIVE. hide moves ACTIVE to INACTIVE.",
         "operationId": "CatalogController_performProductAction",
         "parameters": [
           {
@@ -4416,7 +4530,7 @@
             }
           },
           "400": {
-            "description": "Invalid action or unsupported product status transition.",
+            "description": "Invalid product identifier or action.",
             "headers": {
               "X-Request-Id": {
                 "description": "Request correlation ID.",
@@ -4453,6 +4567,42 @@
           },
           "403": {
             "description": "Administrator permissions are required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Product not found.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The action is unavailable for the current product status.",
             "headers": {
               "X-Request-Id": {
                 "description": "Request correlation ID.",
@@ -5203,6 +5353,510 @@
         },
         "tags": [
           "CatalogMedia"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/admin/rentals/models/{id}/image": {
+      "put": {
+        "operationId": "CatalogMediaController_rentalCover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "Optional tracing ID. The server generates one when omitted or invalid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9._-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "imageUrl"
+                  ],
+                  "properties": {
+                    "imageUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator permissions are required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "summary": "Upload or replace a rental model cover image",
+        "tags": [
+          "CatalogMedia",
+          "Admin Rentals"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "CatalogMediaController_rentalPreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "Optional tracing ID. The server generates one when omitted or invalid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9._-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string",
+                  "example": "inline"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "example": "nosniff"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator permissions are required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "summary": "Preview an uploaded rental model cover",
+        "tags": [
+          "CatalogMedia",
+          "Admin Rentals"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      }
+    },
+    "/admin/boxes/{id}/image": {
+      "put": {
+        "operationId": "CatalogMediaController_bundleCover",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "Optional tracing ID. The server generates one when omitted or invalid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9._-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "imageUrl"
+                  ],
+                  "properties": {
+                    "imageUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator permissions are required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "summary": "Upload or replace a sale bundle cover image",
+        "tags": [
+          "CatalogMedia",
+          "Admin Sale Bundles"
+        ],
+        "security": [
+          {
+            "access-token": []
+          }
+        ]
+      },
+      "get": {
+        "operationId": "CatalogMediaController_bundlePreview",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Request-Id",
+            "in": "header",
+            "required": false,
+            "description": "Optional tracing ID. The server generates one when omitted or invalid.",
+            "schema": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-zA-Z0-9._-]+$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Disposition": {
+                "schema": {
+                  "type": "string",
+                  "example": "inline"
+                }
+              },
+              "X-Content-Type-Options": {
+                "schema": {
+                  "type": "string",
+                  "example": "nosniff"
+                }
+              },
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "no-store"
+                }
+              }
+            },
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid Bearer access token is required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Administrator permissions are required.",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Request correlation ID.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/ApiError"
+          }
+        },
+        "summary": "Preview an uploaded sale bundle cover",
+        "tags": [
+          "CatalogMedia",
+          "Admin Sale Bundles"
         ],
         "security": [
           {
@@ -8751,6 +9405,10 @@
                         "type": "string",
                         "nullable": true
                       },
+                      "imageUrl": {
+                        "type": "string",
+                        "nullable": true
+                      },
                       "status": {
                         "type": "string"
                       }
@@ -8759,6 +9417,7 @@
                       "id",
                       "name",
                       "description",
+                      "imageUrl",
                       "status"
                     ]
                   }
@@ -8867,6 +9526,10 @@
                       "type": "string",
                       "nullable": true
                     },
+                    "imageUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "status": {
                       "type": "string"
                     }
@@ -8875,6 +9538,7 @@
                     "id",
                     "name",
                     "description",
+                    "imageUrl",
                     "status"
                   ]
                 }
@@ -17043,6 +17707,10 @@
           "garmentModelId": {
             "type": "string"
           },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "sizeId": {
             "type": "string"
           },
@@ -17061,6 +17729,7 @@
         },
         "required": [
           "garmentModelId",
+          "imageUrl",
           "sizeId",
           "sizeLabel",
           "availableStock",
@@ -17432,6 +18101,10 @@
             "type": "string",
             "nullable": true
           },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "endsAt": {
             "format": "date-time",
             "type": "string"
@@ -17467,6 +18140,7 @@
           "ageId",
           "audience",
           "image",
+          "imageUrl",
           "endsAt",
           "active",
           "finalPrice",
@@ -18345,6 +19019,10 @@
           "name": {
             "type": "string"
           },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "sizeId": {
             "type": "string"
           },
@@ -18364,6 +19042,7 @@
         "required": [
           "id",
           "name",
+          "imageUrl",
           "sizeId",
           "sizeLabel",
           "availableStock",
@@ -19951,6 +20630,7 @@
           },
           "shamCashQrUrl": {
             "type": "string",
+            "nullable": true,
             "minLength": 1,
             "maxLength": 300
           }
@@ -20125,6 +20805,65 @@
           "locale",
           "city",
           "theme"
+        ]
+      },
+      "CurrentAccountProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          },
+          "phoneNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "ADMIN",
+              "DELIVERY_WORKER"
+            ]
+          },
+          "locale": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "theme": {
+            "type": "string",
+            "enum": [
+              "light",
+              "dark",
+              "system"
+            ]
+          },
+          "isSeller": {
+            "type": "boolean",
+            "description": "Whether Loobies has received and credited at least one sale, or has a previously published sale."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "phoneNumber",
+          "role",
+          "locale",
+          "city",
+          "theme",
+          "isSeller"
         ]
       },
       "DeliveryTask": {

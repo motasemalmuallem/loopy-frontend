@@ -25,7 +25,7 @@ function ProductCardImage({ src, alt }) {
     <img
       src={src}
       alt={alt}
-      loading="eager"
+      loading="lazy"
       decoding="async"
       onLoad={revealImage}
       className="absolute inset-0 size-full object-cover"

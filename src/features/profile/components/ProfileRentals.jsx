@@ -64,7 +64,7 @@ function getExpectedReturn(rental) {
   return dates.length ? dateFormat.format(Math.max(...dates)) : null;
 }
 
-function RentalActions({ accountId, rentalId, name, purchased }) {
+function RentalActions({ accountId, rentalId, name, purchased, listStatus }) {
   const [dialog, setDialog] = useState(null);
   const { detail, purchase } = useProfileRental(
     accountId,
@@ -72,7 +72,7 @@ function RentalActions({ accountId, rentalId, name, purchased }) {
     Boolean(dialog),
   );
   const rental = detail.data;
-  const status = rental?.status?.toLowerCase();
+  const status = rental?.status?.toLowerCase() ?? listStatus;
   const price = rental?.conversionPricePoints;
   const isPurchased =
     purchased ||
@@ -81,7 +81,7 @@ function RentalActions({ accountId, rentalId, name, purchased }) {
     purchase.isSuccess;
   const expectedReturn = rental && getExpectedReturn(rental);
   const canPurchase =
-    ["picked_up", "active", "with_customer"].includes(status) &&
+    status === "picked_up" &&
     price != null &&
     !isPurchased &&
     !detail.isError;
@@ -98,7 +98,7 @@ function RentalActions({ accountId, rentalId, name, purchased }) {
               "cancelled",
             ].includes(status)
           ? "التحويل إلى شراء غير متاح بحالة الإيجار الحالية."
-          : !["picked_up", "active", "with_customer"].includes(status)
+          : status !== "picked_up"
             ? "يتاح التحويل بعد تسجيل استلام القطعة."
             : "سعر التحويل إلى شراء غير محدد لهذه القطعة.";
 
@@ -186,13 +186,13 @@ function RentalActions({ accountId, rentalId, name, purchased }) {
           >
             تم شراء القطعة
           </span>
-        ) : (
+        ) : status === "picked_up" ? (
           <DialogTrigger asChild>
             <Button type="button" variant="storefront" size="sm">
               تحويل إلى شراء
             </Button>
           </DialogTrigger>
-        )}
+        ) : null}
         <DialogContent dir="rtl">
           <DialogTitle className="pe-8">تحويل الإيجار إلى شراء</DialogTitle>
           <DialogDescription className="wrap-anywhere">
@@ -347,6 +347,7 @@ export function ProfileRentals({ query, accountId }) {
                   accountId={accountId}
                   rentalId={rental.id}
                   name={name}
+                  listStatus={status}
                   purchased={
                     status === "purchased" || Boolean(rental.purchasedAt)
                   }

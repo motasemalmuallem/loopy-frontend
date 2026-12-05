@@ -528,6 +528,7 @@ function RentalAction({ rental }) {
               </p>
               {rental.receipt && (
                 <img
+                  loading="lazy"
                   src={rental.receipt}
                   alt="إشعار تحويل شام كاش"
                   className="max-h-52 w-full rounded-lg object-contain"

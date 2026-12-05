@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, PackageOpen, SlidersHorizontal } from "lucide-react";
 import { Link } from "react-router";
 import { paths } from "@/app/router/paths.js";
@@ -11,7 +11,19 @@ import { useBundleList } from "../hooks/useBoxOffer.js";
 export function BundleList() {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
+  const [search, setSearch] = useState("");
   const [audience, setAudience] = useState("");
+  const searchTerm = search.trim();
+
+  useEffect(() => {
+    if (searchTerm === q) return;
+    const timer = window.setTimeout(() => {
+      setQ(searchTerm);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm, q]);
+
   const query = useBundleList({
     page,
     size: 12,
@@ -26,7 +38,7 @@ export function BundleList() {
         className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-3 rounded-3xl border border-border/20 bg-primary-foreground/50 p-3 shadow-sm lg:p-5"
         onSubmit={(event) => {
           event.preventDefault();
-          setQ(String(new FormData(event.currentTarget).get("q") ?? "").trim());
+          setQ(searchTerm);
           setPage(1);
         }}
       >
@@ -40,6 +52,8 @@ export function BundleList() {
         <Input
           type="search"
           name="q"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
           maxLength={200}
           aria-label="البحث في الباقات"
           placeholder="ابحث عن باقة"

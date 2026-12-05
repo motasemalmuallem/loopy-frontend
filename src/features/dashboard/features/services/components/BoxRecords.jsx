@@ -81,6 +81,7 @@ export function BoxRecords({ query }) {
               <div className="inline-flex items-center gap-2">
                 {box.image && (
                   <img
+                    loading="lazy"
                     src={box.image}
                     alt=""
                     className="size-10 rounded-md object-cover"
@@ -174,6 +175,7 @@ function BoxDetailContent({ box }) {
     <>
       {box.image && (
         <img
+          loading="lazy"
           src={box.image}
           alt=""
           className="aspect-video w-full rounded-surface object-cover"

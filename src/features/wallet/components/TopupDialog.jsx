@@ -194,6 +194,7 @@ export function TopupDialog({ userId, open, onOpenChange }) {
           </DialogHeader>
           <div className="mb-4 grid gap-2">
             <img
+              loading="lazy"
               src={shamCashQr}
               alt="رمز QR لحساب شام كاش"
               className="mx-auto w-44 max-w-full rounded-2xl border border-border object-contain p-2"

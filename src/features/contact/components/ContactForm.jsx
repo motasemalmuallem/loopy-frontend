@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { Button } from "@/shared/components/ui/button";
 import { saveContactMessage } from "../api/contact";
@@ -44,11 +45,11 @@ export function ContactForm() {
     try {
       await saveMessage.mutateAsync(values);
       reset();
-      setNotice({
-        message: isMockMode
+      toast.success(
+        isMockMode
           ? "انحفظت رسالتك التجريبية بهالمتصفح."
-          : "وصلت رسالتك بنجاح.",
-      });
+          : "تم إرسال الرسالة بنجاح.",
+      );
     } catch {
       setNotice({
         message: "تعذّر إرسال الرسالة. جرّب مرة تانية.",

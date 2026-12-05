@@ -82,7 +82,7 @@ export default function SectionPage({ section }) {
       ) : section === "orders" ? (
         <Suspense
           fallback={
-            <LoadingIndicator label="جارٍ تحميل الطلبات…" className="p-4" />
+            <LoadingIndicator layout="page" label="جارٍ تحميل الطلبات…" />
           }
         >
           <OrdersPage />

@@ -100,7 +100,7 @@ export function ProductImage({
       ref={img}
       src={reference ? undefined : src}
       alt={alt}
-      loading={defer && !reference ? "lazy" : undefined}
+      loading="lazy"
       decoding="async"
       className={className}
       onError={() => setFailedSrc(imageKey)}

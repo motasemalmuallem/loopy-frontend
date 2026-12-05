@@ -70,6 +70,7 @@ function ProductImage({ product }) {
               className="group absolute inset-0 grid cursor-zoom-in place-items-center rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
             >
               <img
+                loading="lazy"
                 src={product.image}
                 alt={product.name}
                 className="absolute inset-0 size-full object-contain p-3 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105 sm:p-5"
@@ -88,6 +89,7 @@ function ProductImage({ product }) {
               عرض صورة القطعة بحجم أكبر
             </DialogDescription>
             <img
+              loading="lazy"
               src={product.image}
               alt={product.name}
               className="mx-auto max-h-[72svh] w-full rounded-2xl object-contain"
@@ -389,6 +391,7 @@ export function ProductDetails({ product, garmentModelId }) {
               </TabsContent>
             ))}
             <img
+              loading="lazy"
               src={cleanMascot}
               alt=""
               className="col-start-2 row-start-1 h-auto w-full object-contain"

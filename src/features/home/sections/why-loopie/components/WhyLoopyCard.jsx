@@ -14,6 +14,7 @@ export function WhyLoopyCard({ title, description, image }) {
       <div className="mb-2 grid size-24 place-items-center">
         {image && !imageFailed && (
           <img
+            loading="lazy"
             src={image}
             alt=""
             className="size-full object-contain"
