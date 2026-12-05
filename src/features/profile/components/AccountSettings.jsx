@@ -1,7 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Ellipsis, LockKeyhole, Mail, Pencil, Phone } from "lucide-react";
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import {
+  Ellipsis,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  Pencil,
+  Phone,
+} from "lucide-react";
+import { useId, useRef, useState } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
@@ -20,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Input } from "@/shared/components/ui/input";
+import { OtpFields } from "@/features/auth/components/OtpFields.jsx";
 import {
   getAuthError,
   normalizeIdentifier,
@@ -55,23 +64,28 @@ const actions = {
   },
 };
 
-function Field({ label, error, ...props }) {
+function Field({ label, error, trailing, ...props }) {
+  const id = useId();
   return (
-    <label className="grid gap-1">
-      {label}
-      <Input {...props} aria-invalid={Boolean(error)} />
+    <div className="grid gap-1">
+      <label htmlFor={id}>{label}</label>
+      <div className="relative">
+        <Input {...props} id={id} aria-invalid={Boolean(error)} />
+        {trailing}
+      </div>
       {error && (
         <span role="alert" className="text-sm text-error">
           {error.message}
         </span>
       )}
-    </label>
+    </div>
   );
 }
 
 function ChangeContact({ field, contact, onClose }) {
   const navigate = useNavigate();
   const [challenge, setChallenge] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const isEmail = field === "email";
   const schema = challenge
@@ -79,6 +93,7 @@ function ChangeContact({ field, contact, onClose }) {
     : contactRequestSchema.pick({ currentPassword: true, [field]: true });
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -112,6 +127,7 @@ function ChangeContact({ field, contact, onClose }) {
           },
         });
         reset();
+        setShowPassword(false);
         setChallenge(result);
       }
     } catch (failure) {
@@ -128,15 +144,30 @@ function ChangeContact({ field, contact, onClose }) {
               رمز المحاكاة <bdi>{challenge.demoCode}</bdi>
             </p>
           )}
-          <Field
-            label="رمز التحقق"
-            dir="ltr"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={6}
-            error={errors.code}
-            {...register("code")}
-          />
+          {isEmail ? (
+            <Controller
+              name="code"
+              control={control}
+              render={({ field: otp, fieldState }) => (
+                <OtpFields
+                  code={otp.value}
+                  onChange={otp.onChange}
+                  disabled={isSubmitting || contact.isPending}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+          ) : (
+            <Field
+              label="رمز التحقق"
+              dir="ltr"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              error={errors.code}
+              {...register("code")}
+            />
+          )}
         </>
       ) : (
         <>
@@ -148,9 +179,28 @@ function ChangeContact({ field, contact, onClose }) {
           />
           <Field
             label="كلمة المرور الحالية"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="current-password"
             error={errors.currentPassword}
+            className={isEmail ? "pe-12" : undefined}
+            trailing={
+              isEmail && (
+                <button
+                  type="button"
+                  className="absolute inset-y-0 end-1 my-auto grid size-9 cursor-pointer place-items-center rounded-lg text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                  aria-label={
+                    showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"
+                  }
+                  onClick={() => setShowPassword((visible) => !visible)}
+                >
+                  {showPassword ? (
+                    <EyeOff aria-hidden="true" className="size-4.5" />
+                  ) : (
+                    <Eye aria-hidden="true" className="size-4.5" />
+                  )}
+                </button>
+              )
+            }
             {...register("currentPassword")}
           />
         </>
