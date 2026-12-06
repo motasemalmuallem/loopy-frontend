@@ -1,12 +1,11 @@
 import { listOrders, listRentals } from "@/features/cart/api/commerce.js";
 import { isMockMode } from "@/lib/api/apiConfig.js";
-import {
-  listLegacyMockOrders,
-  listLegacyMockRentals,
-} from "../mocks/profile.mock.js";
 
 export async function listMyOrders(signal) {
-  const legacyOrders = isMockMode ? listLegacyMockOrders() : [];
+  const legacyOrders =
+    import.meta.env.LOOPIE_INCLUDE_MOCKS && isMockMode
+      ? (await import("../mocks/profile.mock.js")).listLegacyMockOrders()
+      : [];
   const first = await listOrders({ page: 1 }, signal);
   const orders = [...first.data];
   for (let page = 2; page <= first.meta?.totalPages; page++) {
@@ -27,7 +26,10 @@ export async function listMyOrders(signal) {
 }
 
 export async function listMyRentals(signal) {
-  const legacyRentals = isMockMode ? listLegacyMockRentals() : [];
+  const legacyRentals =
+    import.meta.env.LOOPIE_INCLUDE_MOCKS && isMockMode
+      ? (await import("../mocks/profile.mock.js")).listLegacyMockRentals()
+      : [];
   const rentals = await listRentals(signal);
   const rentalIds = new Set(rentals.map(({ id }) => id));
   return [

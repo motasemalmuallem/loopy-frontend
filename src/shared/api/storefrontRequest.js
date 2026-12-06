@@ -26,7 +26,8 @@ export async function storefrontRequest(
       message: "عمليات المتجر متاحة لحسابات المستخدمين.",
     });
   }
-  if (isMockMode && mock) return mockRequest(mock);
+  if (import.meta.env.LOOPIE_INCLUDE_MOCKS && isMockMode && mock)
+    return mockRequest(mock);
 
   const response = await apiClient.request({
     url,

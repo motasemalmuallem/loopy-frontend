@@ -1,4 +1,3 @@
-import { saveRentals } from "../mocks/rentalState.js";
 import {
   mockEnabled,
   demoAccounts,
@@ -6,13 +5,7 @@ import {
   requireAdmin,
 } from "@/features/auth/store/demoSession";
 import { listCatalog } from "@/features/products/api/catalog";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
-import {
-  readRentals,
-  rentalProductIds,
-  occupiedRentalUnits,
-} from "../mocks/rental-inventory";
 
 export { rentalQueryKey } from "./rentals.keys.js";
 export const rentalStatus = {
@@ -31,9 +24,13 @@ export async function submitRentalCheckout({
   receipt,
   quotedAmount,
 }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     throw new Error("استخدم تأكيد السلة بالنقاط لإتمام الإيجار.");
   }
+  const { saveRentals } = await import("../mocks/rentalState.js");
+  const { mockRequest } = await import("@/shared/mocks/mockRequest.js");
+  const { readRentals, rentalProductIds, occupiedRentalUnits } =
+    await import("../mocks/rental-inventory");
   const account = getMockAccount();
   if (account?.role !== "user")
     throw new Error("سجّل الدخول بحساب مستخدم تجريبي.");
@@ -124,12 +121,15 @@ export async function submitRentalCheckout({
 }
 
 export async function assignRentalWorker({ id, workerId }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     return configuredRequest("VITE_RENTALS_ASSIGN_WORKER_PATH", {
       method: "post",
       data: { id, workerId },
     });
   }
+  const { saveRentals } = await import("../mocks/rentalState.js");
+  const { mockRequest } = await import("@/shared/mocks/mockRequest.js");
+  const { readRentals } = await import("../mocks/rental-inventory");
   requireAdmin();
   await mockRequest(() => undefined);
   const worker = demoAccounts.find(
@@ -144,9 +144,11 @@ export async function assignRentalWorker({ id, workerId }) {
 }
 
 export async function listAssignedRentalDeliveries() {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     return configuredRequest("VITE_RENTALS_DELIVERIES_PATH");
   }
+  const { mockRequest } = await import("@/shared/mocks/mockRequest.js");
+  const { readRentals } = await import("../mocks/rental-inventory");
   const account = getMockAccount();
   if (account?.role !== "delivery_worker")
     throw new Error("تحتاج لصلاحية عامل توصيل.");

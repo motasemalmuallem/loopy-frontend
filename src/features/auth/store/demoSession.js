@@ -2,9 +2,11 @@ import { useAuthStore } from "@/features/auth/store/authStore";
 import { adminData } from "@/shared/mocks/admin-data";
 import { authBaseOverride, isMockMode } from "@/lib/api/apiConfig.js";
 import { create } from "zustand";
-import { demoAccounts } from "../mocks/demo-accounts.mock.js";
 
-export { demoAccounts };
+// The demo catalog also uses these accounts when enabled independently.
+export const demoAccounts = import.meta.env.LOOPIE_INCLUDE_MOCKS
+  ? (await import("../mocks/demo-accounts.mock.js")).demoAccounts
+  : [];
 
 export const mockEnabled =
   authBaseOverride || import.meta.env.VITE_USE_MOCKS === "false"

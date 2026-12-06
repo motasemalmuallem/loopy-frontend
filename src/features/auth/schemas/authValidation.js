@@ -37,7 +37,7 @@ const requiredPasswordSchema = z
   .refine((value) => value.trim().length > 0, "يرجى إدخال كلمة المرور.");
 
 export const registrationPasswordHint =
-  "8 خانات على الأقل، فيها حرف إنجليزي كبير وحرف صغير ورقم ورمز مثل ! أو @.";
+  "8 خانات على الأقل: حرف إنجليزي كبير وصغير، ورقم ورمز.";
 
 export const registrationPasswordSchema = requiredPasswordSchema
   .min(8, registrationPasswordHint)

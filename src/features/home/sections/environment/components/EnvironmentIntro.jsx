@@ -1,27 +1,28 @@
-import badgeShape from "@/features/home/sections/environment/assets/rectangle.svg";
+import { Leaf } from "lucide-react";
 
 export function EnvironmentIntro({ badge, title, description }) {
   return (
-    <header className="grid justify-items-center gap-4 lg:justify-items-start lg:text-start">
-      <p className="relative isolate rounded-full px-5 py-3 text-label lg:self-start justify-self-center">
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-loopie-pink-100/70 mask-size-[100%_100%] mask-no-repeat"
-          style={{ maskImage: `url("${badgeShape}")` }}
-        />
+    <header className="grid min-w-0 justify-items-center gap-2 text-center sm:justify-items-start sm:text-start">
+      <p className="inline-flex items-center gap-1.5 rounded-full bg-loopie-pink-100/55 px-4 py-1.5 text-label">
+        <Leaf aria-hidden="true" className="size-4 text-primary" />
         {badge}
       </p>
       <h2
         id="environment-title"
-        className="text-3xl leading-tight font-bold wrap-anywhere sm:text-4xl lg:text-5xl"
+        className="text-2xl leading-snug font-bold wrap-anywhere sm:text-3xl"
       >
         {title.map((line) => (
-          <span className="block [&+&]:text-primary" key={line}>
+          <span
+            className="block [&+&]:text-info"
+            key={line}
+          >
             {line}
           </span>
         ))}
       </h2>
-      <p className="max-w-md text-body lg:text-lg">{description}</p>
+      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+        {description}
+      </p>
     </header>
   );
 }

@@ -1,11 +1,8 @@
-import { useState } from "react";
+import { LoopieMascot } from "@/shared/components/LoopieMascot/LoopieMascot";
 
-export function EnvironmentIllustration({ src, alt, backdrop, badge, badgeAlt }) {
-  const [failedSrc, setFailedSrc] = useState(null);
-  if (!src || failedSrc === src) return null;
-
+export function EnvironmentIllustration({ alt, backdrop }) {
   return (
-    <div className="relative isolate mx-auto w-full max-w-lg lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+    <div className="relative isolate mx-auto grid h-40 w-full max-w-64 place-items-center md:h-52 md:max-w-none lg:h-60">
       {backdrop && (
         <div
           aria-hidden="true"
@@ -13,25 +10,12 @@ export function EnvironmentIllustration({ src, alt, backdrop, badge, badgeAlt })
           style={{ maskImage: `url("${backdrop}")` }}
         />
       )}
-      <img
-        src={src}
-        alt={alt}
-        width={669}
-        height={669}
-        loading="lazy"
-        className="h-auto w-full"
-        onError={() => setFailedSrc(src)}
-      />
-      {badge && (
-        <img
-          src={badge}
-          alt={badgeAlt ?? ""}
-          width={201}
-          height={117}
-          loading="lazy"
-          className="pointer-events-none absolute end-2 bottom-6 h-auto w-1/3 sm:end-4 sm:bottom-10"
+      <div role="img" aria-label={alt}>
+        <LoopieMascot
+          pose="globe"
+          className="[--loopie-mascot-width:7.5rem] md:[--loopie-mascot-width:10rem] lg:[--loopie-mascot-width:11.5rem]"
         />
-      )}
+      </div>
     </div>
   );
 }

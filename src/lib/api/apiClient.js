@@ -9,12 +9,13 @@ const apiClient = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
   withCredentials: false,
-  ...(isMockMode && {
-    adapter: createMockAdapter({
-      fallback: axios.getAdapter(axios.defaults.adapter),
-      getRoutes: async () => (await import("./mock/routes.js")).mockRoutes,
+  ...(import.meta.env.LOOPIE_INCLUDE_MOCKS &&
+    isMockMode && {
+      adapter: createMockAdapter({
+        fallback: axios.getAdapter(axios.defaults.adapter),
+        getRoutes: async () => (await import("./mock/routes.js")).mockRoutes,
+      }),
     }),
-  }),
 });
 
 apiClient.interceptors.request.use((config) => {

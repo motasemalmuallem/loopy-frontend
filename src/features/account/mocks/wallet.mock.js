@@ -1,4 +1,4 @@
-import { readMockSaleTransactions } from "@/features/dashboard/features/orders/api/orders-api.js";
+import { readMockSaleTransactions } from "@/features/dashboard/features/orders/mocks/sale-listings-state.js";
 import { mockAccount } from "@/shared/mocks/storefrontState.js";
 
 export function mockAccountWithWallet(account = mockAccount()) {
