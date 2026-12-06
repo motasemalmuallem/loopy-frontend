@@ -19,6 +19,12 @@
 }
 
 @layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    * {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     @apply bg-background font-sans text-body text-foreground;
   }

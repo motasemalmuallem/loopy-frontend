@@ -71,6 +71,12 @@ export function useSaveRentalInventory() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: async (request) => {
+      if (request.resource === "model-image") {
+        return uploadRentalModelImage(
+          request.input.modelId,
+          request.input.image,
+        );
+      }
       if (!["models", "new-rental"].includes(request.resource))
         return saveRentalInventory(request);
       const { model, option, unit, saved, image } = request.input;
@@ -104,11 +110,16 @@ export function useSaveRentalInventory() {
         input: { ...unit, garmentModelId: saved.modelId },
       });
     },
-    onSettled: () =>
+    onSettled: (_data, error, { resource }) =>
       Promise.all(
-        [inventoryKey, rentalQueryKey, [...rentalKeys.admin, "detail"]].map(
-          (queryKey) => client.invalidateQueries({ queryKey }),
-        ),
+        [
+          inventoryKey,
+          rentalQueryKey,
+          [...rentalKeys.admin, "detail"],
+          ...(resource === "model-image" && !error
+            ? [storefrontQueryKeys.products, storefrontQueryKeys.home]
+            : []),
+        ].map((queryKey) => client.invalidateQueries({ queryKey })),
       ),
   });
 }

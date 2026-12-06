@@ -2154,14 +2154,9 @@
 }
 
 .auth-register-page .auth-mode-switch a {
-  background: transparent !important;
-  color: #0d4c82 !important;
+  background: transparent;
+  color: var(--primary);
   font-weight: 700;
-}
-
-.auth-register-page .auth-mode-switch a.is-active {
-  background: #0d4c82 !important;
-  color: #ffffff !important;
 }
 
 /* 4. رابط "تسجيل الدخول" في الأسفل ("لديك حساب بالفعل؟ تسجيل الدخول") باللون الأزرق الحيوي */
@@ -3516,4 +3511,90 @@
   transform: scaleX(-1);
   flex-shrink: 0;
   pointer-events: none;
+}
+
+.auth-page.auth-scene {
+  position: relative;
+  isolation: isolate;
+  min-height: 100svh;
+  padding: clamp(1rem, 4vh, 3rem);
+  background: var(--background);
+}
+
+.auth-page.auth-scene .auth-panel {
+  direction: rtl;
+  width: min(100%, 30rem);
+  height: auto;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.auth-page.auth-scene .auth-pop-card {
+  grid-area: 1 / 1;
+  min-height: 0;
+  border: 1px solid color-mix(in srgb, var(--primary-foreground) 70%, transparent);
+  border-radius: clamp(1.5rem, 4vw, 3.5rem);
+  background: color-mix(in srgb, var(--primary-foreground) 65%, transparent);
+  box-shadow: var(--shadow-surface);
+  backdrop-filter: blur(0.65rem);
+  transform: none;
+}
+
+.auth-page.auth-scene .auth-pop-card > .auth-form-side {
+  min-height: 0;
+  padding-block: clamp(1.75rem, 4vh, 3rem);
+  background: transparent;
+}
+
+.auth-page.auth-scene .auth-wordmark .auth-wordmark-label,
+.auth-terms-page .auth-wordmark .auth-wordmark-label {
+  color: var(--primary);
+}
+
+.auth-page.auth-scene .auth-submit,
+.auth-page.auth-scene .auth-mode-switch a.is-active {
+  border-color: var(--primary);
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.auth-page.auth-scene .auth-submit:hover:not(:disabled),
+.auth-page.auth-scene .auth-mode-switch a.is-active:hover {
+  border-color: var(--color-loopie-blue-600);
+  background-color: var(--color-loopie-blue-600);
+}
+
+.auth-page.auth-scene .auth-mode-switch a:not(.is-active) {
+  color: var(--primary);
+}
+
+@media (width > 760px) {
+  .auth-page.auth-scene::before {
+    position: fixed;
+    z-index: -1;
+    inset: 0;
+    background: url("../assets/loopie-auth-background.webp") center / cover no-repeat;
+    content: "";
+  }
+}
+
+@media (height <= 760px) {
+  .auth-page.auth-scene {
+    padding-block: 0.75rem;
+  }
+
+  .auth-page.auth-scene .auth-pop-card > .auth-form-side {
+    padding-block: 1.25rem;
+  }
+}
+
+@media (width <= 760px) {
+  .auth-page.auth-scene .auth-pop-card {
+    background: var(--primary-foreground);
+    backdrop-filter: none;
+  }
 }

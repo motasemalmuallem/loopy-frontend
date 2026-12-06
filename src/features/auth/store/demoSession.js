@@ -10,11 +10,13 @@ export const mockEnabled =
 const mockSetting =
   import.meta.env.VITE_USE_MOCKS ?? import.meta.env.VITE_USE_MOCK;
 const shouldLoadMockData =
-  !import.meta.env.VITE_AUTH_API_BASE_URL?.trim() &&
-  import.meta.env.VITE_USE_MOCKS !== "false" &&
-  (mockSetting === "true" ||
-    (mockSetting !== "false" && import.meta.env.DEV) ||
-    import.meta.env.VITE_ADMIN_MOCK === "true");
+  import.meta.env.LOOPIE_INCLUDE_MOCKS &&
+  ((!authBaseOverride &&
+    import.meta.env.VITE_USE_MOCKS !== "false" &&
+    (mockSetting === "true" ||
+      (mockSetting !== "false" && import.meta.env.DEV) ||
+      import.meta.env.VITE_ADMIN_MOCK === "true")) ||
+    import.meta.env.VITE_CATALOG_MOCK === "true");
 const [accountFixtures, adminFixtures] = shouldLoadMockData
   ? await Promise.all([
       import("../mocks/demo-accounts.mock.js"),

@@ -1,32 +1,25 @@
-import { useState } from "react";
-import cardShape from "@/features/home/sections/environment/assets/card.svg";
+import { cn } from "@/lib/cn.js";
 
-export function EnvironmentBenefitCard({ label, icon, width, height }) {
-  const [failed, setFailed] = useState(false);
-
+export function EnvironmentBenefitCard({
+  label,
+  description,
+  icon: Icon,
+  tone,
+}) {
   return (
-    <li className="group relative isolate grid aspect-200/227 min-w-0 grid-rows-[1fr_auto] place-items-center gap-1 px-2 py-3 text-center sm:gap-2 sm:p-4">
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-loopie-gold-100/40 mask-size-[100%_100%] mask-no-repeat group-first:bg-loopie-blue-100/50 group-last:bg-loopie-pink-100/45"
-        style={{ maskImage: `url("${cardShape}")` }}
-      />
-      <div className="grid min-h-0 w-full place-items-center">
-        {icon && !failed && (
-          <img
-            loading="lazy"
-            src={icon}
-            alt=""
-            width={width}
-            height={height}
-            className="w-full max-w-24 object-contain"
-            onError={() => setFailed(true)}
-          />
-        )}
-      </div>
-      <span className="text-xs leading-tight font-bold wrap-anywhere sm:text-base">
-        {label}
-      </span>
+    <li className="relative flex min-w-0 flex-col items-center justify-center gap-1 px-2 text-center not-last:after:absolute not-last:after:inset-e-0 not-last:after:inset-y-1 not-last:after:w-px not-last:after:bg-border-subtle lg:flex-row lg:gap-2">
+      {Icon && (
+        <Icon
+          aria-hidden="true"
+          strokeWidth={1.5}
+          className={cn(
+            "size-7 shrink-0 sm:size-8",
+            tone === "green" ? "text-success" : "text-info",
+          )}
+        />
+      )}
+      <h3 className="text-sm leading-snug font-bold">{label}</h3>
+      <p className="sr-only">{description}</p>
     </li>
   );
 }

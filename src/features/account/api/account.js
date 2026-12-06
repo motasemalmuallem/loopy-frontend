@@ -8,24 +8,29 @@ import {
   owned,
   paginate,
 } from "@/shared/mocks/storefrontState.js";
-import { mockAccountWithWallet } from "../mocks/wallet.mock.js";
+const loadWalletMock = import.meta.env.LOOPIE_INCLUDE_MOCKS
+  ? () => import("../mocks/wallet.mock.js")
+  : null;
 
 export const getWallet = (signal) =>
-  storefrontRequest("/wallet", { signal }, () => ({
-    balance: mockAccountWithWallet().balance,
-  }));
+  storefrontRequest("/wallet", { signal }, async () => {
+    const { mockAccountWithWallet } = await loadWalletMock();
+    return { balance: mockAccountWithWallet().balance };
+  });
 
 export const listWalletTransactions = (params, signal) =>
   storefrontRequest(
     "/wallet/transactions",
     { params, signal, paginated: true },
-    () =>
-      paginate(
+    async () => {
+      const { mockAccountWithWallet } = await loadWalletMock();
+      return paginate(
         mockAccountWithWallet().transactions.filter(
           ({ type }) => !params?.type || type === params.type,
         ),
         params,
-      ),
+      );
+    },
   );
 
 export const getProfile = (signal) =>

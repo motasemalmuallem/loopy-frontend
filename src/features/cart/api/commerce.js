@@ -8,15 +8,12 @@ import {
   owned,
   paginate,
 } from "@/shared/mocks/storefrontState.js";
-import {
-  addMockCartItem,
-  mockCheckout,
-  mockConvertRental,
-  previewMockCheckout,
-  readMockCart,
-} from "../mocks/commerce.mock.js";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { ApiError } from "@/lib/api/ApiError.js";
+
+const loadCommerceMock = import.meta.env.LOOPIE_INCLUDE_MOCKS
+  ? () => import("../mocks/commerce.mock.js")
+  : null;
 
 const itemTypes = { sale: "buy", bundle: "box", rental: "rent" };
 
@@ -37,7 +34,11 @@ function cartView(cart) {
 }
 
 export const getCart = async (signal) =>
-  cartView(await storefrontRequest("/cart", { signal }, () => readMockCart()));
+  cartView(
+    await storefrontRequest("/cart", { signal }, async () =>
+      (await loadCommerceMock()).readMockCart(),
+    ),
+  );
 
 export function toCartLine({
   itemType,
@@ -76,7 +77,7 @@ export const addCartItem = async (data) =>
     await storefrontRequest(
       "/cart/lines",
       { method: "put", data: isMockMode ? data : toCartLine(data) },
-      () => addMockCartItem(data),
+      async () => (await loadCommerceMock()).addMockCartItem(data),
     ),
   );
 
@@ -132,8 +133,8 @@ export const clearCart = () =>
   });
 
 export const previewCheckout = () =>
-  storefrontRequest("/checkout/preview", { method: "post" }, () =>
-    previewMockCheckout(),
+  storefrontRequest("/checkout/preview", { method: "post" }, async () =>
+    (await loadCommerceMock()).previewMockCheckout(),
   );
 
 export function checkout(key) {
@@ -141,7 +142,7 @@ export function checkout(key) {
   return storefrontRequest(
     "/checkout",
     { method: "post", idempotencyKey },
-    () => mockCheckout(idempotencyKey),
+    async () => (await loadCommerceMock()).mockCheckout(idempotencyKey),
   );
 }
 
@@ -177,7 +178,8 @@ export function convertRentalToPurchase(id, key) {
   return storefrontRequest(
     `/rentals/${resourceId(id)}/purchase`,
     { method: "post" },
-    () => mockConvertRental(id, idempotencyKey),
+    async () =>
+      (await loadCommerceMock()).mockConvertRental(id, idempotencyKey),
   );
 }
 
@@ -194,7 +196,8 @@ export function purchaseRental(id) {
   return storefrontRequest(
     `/rentals/${resourceId(id)}/purchase`,
     { method: "post" },
-    () => {
+    async () => {
+      const { mockConvertRental } = await loadCommerceMock();
       const rental = owned(mockAccount().rentals, id);
       mockConvertRental(id, id);
       return { ...rental, status: "PURCHASED" };

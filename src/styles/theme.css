@@ -84,6 +84,8 @@
 
 @theme {
   --font-sans: "Playpen Sans Arabic", system-ui, sans-serif;
+  --color-loopie-sale-banner: #FBE7E0;
+  --radius-sale-banner: 1.75rem;
 
   --color-loopie-blue-100: #aadeee;
   --color-loopie-blue-200: #99d7ea;

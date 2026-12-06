@@ -8,7 +8,10 @@ import { listCatalog } from "@/features/products/api/catalog";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 
 export { rentalQueryKey } from "./rentals.keys.js";
-const rentalMocks = mockEnabled ? await import("../rental-api-mocks.js") : null;
+const rentalMocks =
+  import.meta.env.LOOPIE_INCLUDE_MOCKS && mockEnabled
+    ? await import("../rental-api-mocks.js")
+    : null;
 
 export const rentalStatus = {
   pending: "بانتظار مراجعة الحوالة",
@@ -26,7 +29,7 @@ export async function submitRentalCheckout({
   receipt,
   quotedAmount,
 }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     throw new Error("استخدم تأكيد السلة بالنقاط لإتمام الإيجار.");
   }
   const account = getMockAccount();
@@ -121,7 +124,7 @@ export async function submitRentalCheckout({
 }
 
 export async function assignRentalWorker({ id, workerId }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     return configuredRequest("VITE_RENTALS_ASSIGN_WORKER_PATH", {
       method: "post",
       data: { id, workerId },
@@ -141,7 +144,7 @@ export async function assignRentalWorker({ id, workerId }) {
 }
 
 export async function listAssignedRentalDeliveries() {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     return configuredRequest("VITE_RENTALS_DELIVERIES_PATH");
   }
   const account = getMockAccount();

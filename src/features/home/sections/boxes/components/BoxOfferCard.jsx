@@ -10,7 +10,7 @@ import { CountdownTimer } from "./CountdownTimer";
 
 export function BoxOfferCard({ offer }) {
   return (
-    <article className="relative isolate grid min-w-0 content-center gap-6 px-8 pt-10 pb-16 md:px-10 md:only:col-span-full md:only:mx-auto md:only:w-full md:only:max-w-lg lg:gap-4 lg:pt-7 lg:pb-12">
+    <article className="relative isolate grid min-w-0 content-center gap-6 px-8 pt-10 pb-24 md:px-10 md:only:col-span-full md:only:mx-auto md:only:w-full md:only:max-w-lg lg:gap-4 lg:pt-7 lg:pb-20">
       <div
         aria-hidden="true"
         style={{ maskImage: `url("${backdrop}")` }}
@@ -42,7 +42,7 @@ export function BoxOfferCard({ offer }) {
           <CountdownTimer endsAt={offer.endsAt} />
         </div>
         <BoxPrice price={offer.price} oldPrice={offer.oldPrice} />
-        <div className="mx-auto grid w-full max-w-60 gap-2 @2xs:max-w-none @2xs:grid-cols-2 @2xs:gap-3">
+        <div className="mx-auto grid w-full max-w-60 gap-2 px-2 @2xs:max-w-none @2xs:grid-cols-2 @2xs:gap-3">
           <Button
             asChild
             variant="storefront"

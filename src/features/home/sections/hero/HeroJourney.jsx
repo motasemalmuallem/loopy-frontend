@@ -4,9 +4,9 @@ import {
   ArrowUpLeft,
   ArrowUpRight,
   PackageCheck,
-  RefreshCw,
   ShieldCheck,
   Shirt,
+  Truck,
 } from "lucide-react";
 import {
   animate,
@@ -50,7 +50,7 @@ const steps = [
     title: "نوصّلها ونبدّلها",
     description: "مقاس بيكبر مع طفلك",
     image: jump,
-    Icon: RefreshCw,
+    Icon: Truck,
   },
 ];
 
@@ -58,17 +58,17 @@ const start = [875, 30];
 const segments = [
   [
     [780, 30],
-    [750, 0],
+    [750, 15],
     [625, 50],
   ],
   [
-    [500, 100],
-    [480, 130],
+    [500, 88],
+    [480, 113],
     [375, 90],
   ],
   [
-    [270, 50],
-    [220, 15],
+    [270, 57],
+    [220, 30],
     [125, 45],
   ],
 ];
@@ -156,13 +156,20 @@ export function HeroJourney({ children }) {
       <div
         id="piece-journey"
         ref={journey}
-        className="relative isolate flex flex-1 items-center scroll-mt-20 lg:scroll-mt-28"
+        className="relative isolate -mt-2 flex flex-1 items-center scroll-mt-20 lg:-mt-5 lg:scroll-mt-28"
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-6 bottom-0 -z-10 overflow-hidden rounded-b-[50%_0.3125rem] lg:-top-12"
+          className="pointer-events-none absolute inset-x-0 top-2 bottom-0 -z-10 flex flex-col text-loopie-blue-100/45 lg:top-5"
         >
-          <div className="absolute -inset-x-4 top-3 -bottom-24 -rotate-2 rounded-t-[48%_22%] bg-linear-to-l from-loopie-pink-100/40 via-loopie-gold-100/25 to-loopie-blue-100/50 lg:top-8" />
+          <svg
+            viewBox="0 0 1200 48"
+            preserveAspectRatio="none"
+            className="block h-6 w-full shrink-0 fill-current lg:h-10"
+          >
+            <path d="M0 0H540C642 0 679 34 803 25S1065 0 1200 19V48H0Z" />
+          </svg>
+          <div className="flex-1 bg-current" />
         </div>
         <SectionContainer as="div" className="relative py-5">
           <div
@@ -293,7 +300,7 @@ export function HeroJourney({ children }) {
                   <h2 className="mt-2 text-base font-extrabold lg:text-xl">
                     {title}
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground lg:sr-only">
                     {description}
                   </p>
                   <button

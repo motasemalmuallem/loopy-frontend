@@ -114,7 +114,7 @@ export function CatalogCard({
       <div
         className={cn(
           "relative grid aspect-4/3 place-items-center overflow-hidden rounded-2xl bg-muted",
-          marketplace && "aspect-square bg-loopie-pink-100/20",
+          marketplace && "aspect-square bg-transparent",
           list && "sm:aspect-auto sm:self-stretch",
         )}
       >
@@ -124,8 +124,7 @@ export function CatalogCard({
             alt={product.name}
             className={cn(
               "size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105",
-              marketplace && "min-h-0 min-w-0 object-contain",
-              list && "sm:absolute sm:inset-0 sm:object-cover",
+              marketplace && "absolute inset-0 object-contain",
             )}
             loading="lazy"
           />
@@ -188,17 +187,18 @@ export function CatalogCard({
           </div>
         )}
         <h2
-          className={cn(
-            "text-heading-sm",
-            marketplace && "text-base leading-snug font-extrabold sm:text-lg",
-          )}
+          className={
+            marketplace
+              ? "min-w-0 font-sans text-sm leading-relaxed font-semibold sm:text-base"
+              : "text-heading-sm"
+          }
         >
           {marketplace && detailsPath ? (
             <Link
               to={detailsPath}
               className="focus-visible:outline-none after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:after:ring-2 focus-visible:after:ring-primary"
             >
-              {product.name}
+              <span className="line-clamp-2 wrap-anywhere">{product.name}</span>
             </Link>
           ) : (
             product.name

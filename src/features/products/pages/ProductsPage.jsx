@@ -99,7 +99,7 @@ export default function ProductsPage() {
   const pageCount = data?.meta.totalPages ?? 0;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, []);
 
   const searchTerm = search.trim();
@@ -121,7 +121,7 @@ export default function ProductsPage() {
     <>
       <Navbar />
       <main dir="rtl" className="min-h-screen bg-background text-foreground">
-        <CatalogHero mascot={clothesMascot} />
+        <CatalogHero mascot={clothesMascot} icon={null} />
         <SectionContainer
           as="div"
           className="grid gap-5 py-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6 lg:py-8 xl:grid-cols-[16rem_minmax(0,1fr)]"

@@ -29,7 +29,7 @@ export default function ProductDetailPage() {
   const product = query.data;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [productId, garmentModelId]);
 
   return (

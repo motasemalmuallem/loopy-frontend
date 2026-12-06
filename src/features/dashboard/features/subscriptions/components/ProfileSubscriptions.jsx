@@ -1,12 +1,10 @@
-import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Clock3, Package, RefreshCw, Shirt } from "lucide-react";
 import { motion } from "motion/react";
+import { useQuery } from "@tanstack/react-query";
+import { CalendarDays, Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { ConfirmationDialog } from "@/shared/components/ui/confirmation-dialog";
 import {
   getSubscription,
@@ -16,370 +14,19 @@ import {
   listPlans,
   listSizes,
 } from "../api/subscriptions.api.js";
-import { subscriptionInputSchemas } from "../api/subscriptions.api.js";
 import { useMySubscriptionMutations } from "../hooks/useSubscriptionMutations.js";
 import { subscriptionQueryKeys } from "../hooks/subscription-query-keys.js";
-import { formatNumber } from "@/shared/utils/formatNumber.js";
+import {
+  statusLabel,
+  formatDate,
+} from "../utils/subscription-display.js";
+import { LoadingState, QueryError } from "./SubscriptionQueryState.jsx";
+import { SubscriptionDetails } from "./SubscriptionDetails.jsx";
+import { AvailableSubscriptionPlans } from "./AvailableSubscriptionPlans.jsx";
 
 const pageSize = 20;
-const statusLabels = {
-  active: "فعّال",
-  paused: "متوقف مؤقتاً",
-  pending: "قيد المراجعة",
-  closed: "مغلق",
-  cancelled: "ملغى",
-  completed: "مكتمل",
-  ready_for_pickup: "جاهز للاستلام",
-  picked_up: "تم الاستلام",
-  returned: "تم الإرجاع",
-  borrowed: "مستعارة",
-  kept: "تم الاحتفاظ بها",
-};
-
-function getIdempotencyAttempt(attempt, values) {
-  const signature = JSON.stringify(values);
-  return attempt?.signature === signature
-    ? attempt
-    : { signature, key: crypto.randomUUID() };
-}
-
-function statusLabel(status) {
-  const key = String(status ?? "").toLowerCase();
-  return statusLabels[key] ?? status ?? "غير محدد";
-}
-
-function formatDate(value) {
-  if (!value) return "غير محدد";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "غير محدد"
-    : new Intl.DateTimeFormat("ar-SY", {
-        dateStyle: "medium",
-        timeZone: "Asia/Damascus",
-      }).format(date);
-}
-
-function LoadingState() {
-  return <LoadingIndicator label="جارٍ تحميل الاشتراكات..." />;
-}
-
-function QueryError({ query, message }) {
-  if (!query.isError) return null;
-  const errorMessage =
-    query.error instanceof Error && query.error.message
-      ? query.error.message
-      : message;
-  return (
-    <div
-      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-error/30 bg-error/5 p-4 text-sm text-error"
-      role="alert"
-    >
-      <span>{errorMessage}</span>
-      <motion.button
-        type="button"
-        whileHover={{ y: -1 }}
-        whileTap={{ scale: 0.96 }}
-        disabled={query.isFetching}
-        onClick={() => query.refetch()}
-        className="inline-flex items-center gap-2 font-bold underline disabled:opacity-60"
-      >
-        <RefreshCw aria-hidden="true" className="size-4" />
-        {query.isFetching ? "جارٍ إعادة المحاولة..." : "إعادة المحاولة"}
-      </motion.button>
-    </div>
-  );
-}
-
-function FormField({ id, label, error, children }) {
-  return (
-    <label htmlFor={id} className="grid gap-1.5 text-sm font-semibold">
-      {label}
-      {children}
-      {error && (
-        <span className="text-xs font-normal text-error" role="alert">
-          {error}
-        </span>
-      )}
-    </label>
-  );
-}
-
-function SelectField({
-  id,
-  label,
-  error,
-  register,
-  options,
-  placeholder,
-  disabled,
-}) {
-  return (
-    <FormField id={id} label={label} error={error}>
-      <select
-        id={id}
-        {...register}
-        disabled={disabled}
-        aria-invalid={Boolean(error)}
-        className="min-h-11 w-full rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground outline-none transition-colors focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <option value="">{placeholder}</option>
-        {options.map(({ id: optionId, label: optionLabel }) => (
-          <option value={optionId} key={optionId}>
-            {optionLabel}
-          </option>
-        ))}
-      </select>
-    </FormField>
-  );
-}
-
-function RenewForm({ subscriptionId, sizes, pickupLocations, mutations }) {
-  const [attempt, setAttempt] = useState(null);
-  const form = useForm({
-    resolver: zodResolver(subscriptionInputSchemas.renew),
-    defaultValues: { sizeId: "", pickupLocationId: "" },
-  });
-  const onSubmit = (input) => {
-    const currentAttempt = getIdempotencyAttempt(attempt, input);
-    setAttempt(currentAttempt);
-    mutations.renew.mutate(
-      { subscriptionId, input, idempotencyKey: currentAttempt.key },
-      { onSuccess: () => setAttempt(null) },
-    );
-  };
-
-  return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="mt-3 grid gap-3 rounded-2xl bg-muted/40 p-3 sm:grid-cols-2"
-      noValidate
-    >
-      <SelectField
-        id={`renew-size-${subscriptionId}`}
-        label="المقاس الجديد"
-        register={form.register("sizeId")}
-        options={sizes.map((size) => ({ id: size.id, label: size.label }))}
-        placeholder="اختاري المقاس"
-        error={form.formState.errors.sizeId && "اختاري مقاساً صحيحاً."}
-        disabled={!sizes.length}
-      />
-      <SelectField
-        id={`renew-pickup-${subscriptionId}`}
-        label="نقطة الاستلام"
-        register={form.register("pickupLocationId")}
-        options={pickupLocations.map((location) => ({
-          id: location.id,
-          label: `${location.name} · ${location.address}`,
-        }))}
-        placeholder="اختاري نقطة الاستلام"
-        error={
-          form.formState.errors.pickupLocationId && "اختاري نقطة استلام متاحة."
-        }
-        disabled={!pickupLocations.length}
-      />
-      {!sizes.length && (
-        <p className="text-sm text-muted-foreground sm:col-span-2" role="alert">
-          لا توجد مقاسات متاحة للتجديد.
-        </p>
-      )}
-      {!pickupLocations.length && (
-        <p className="text-sm text-muted-foreground sm:col-span-2" role="alert">
-          لا توجد نقاط استلام متاحة للتجديد.
-        </p>
-      )}
-      <Button
-        type="submit"
-        loading={mutations.renew.isPending}
-        disabled={!sizes.length || !pickupLocations.length}
-        className="sm:col-span-2 sm:justify-self-start"
-      >
-        تأكيد التجديد
-      </Button>
-    </form>
-  );
-}
-
-function ExchangeForm({ subscriptionId, box, sizes, mutations }) {
-  const form = useForm({
-    resolver: zodResolver(subscriptionInputSchemas.exchange),
-    defaultValues: { sizeId: "" },
-  });
-  const onSubmit = ({ sizeId }) =>
-    mutations.exchange.mutate({ subscriptionId, boxId: box.id, sizeId });
-
-  return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="mt-3 flex flex-wrap items-end gap-2"
-      noValidate
-    >
-      <div className="min-w-52 flex-1">
-        <SelectField
-          id={`exchange-size-${box.id}`}
-          label="مقاس الاستبدال"
-          register={form.register("sizeId")}
-          options={sizes.map((size) => ({ id: size.id, label: size.label }))}
-          placeholder="اختاري المقاس"
-          error={form.formState.errors.sizeId && "اختاري مقاساً صحيحاً."}
-          disabled={!sizes.length}
-        />
-      </div>
-      {!sizes.length && (
-        <p className="text-sm text-muted-foreground" role="alert">
-          لا توجد مقاسات متاحة لطلب الاستبدال.
-        </p>
-      )}
-      <Button
-        type="submit"
-        variant="outline"
-        loading={mutations.exchange.isPending}
-        disabled={!sizes.length}
-      >
-        طلب استبدال مقاس
-      </Button>
-    </form>
-  );
-}
-
-function SubscriptionDetails({
-  subscription,
-  detail,
-  sizes,
-  mutations,
-  renewing,
-  onToggleRenewal,
-}) {
-  if (!detail) return null;
-
-  return (
-    <div className="mt-4 space-y-3 border-t border-primary/10 pt-4">
-      {detail.cycles.length ? (
-        detail.cycles.map((cycle) => (
-          <section
-            key={cycle.id}
-            className="rounded-2xl border border-primary/10 bg-background/70 p-4"
-          >
-            <header className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-bold">
-                دورة <bdi>{cycle.id}</bdi>
-              </h4>
-              <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-                {statusLabel(cycle.status)}
-              </span>
-            </header>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {formatDate(cycle.periodStart)} – {formatDate(cycle.periodEnd)}
-              {" · "}
-              <bdi>{cycle.chargedPoints}</bdi> نقطة
-            </p>
-            {cycle.boxes.length ? (
-              <div className="mt-3 space-y-3">
-                {cycle.boxes.map((box) => (
-                  <article
-                    key={box.id}
-                    className="rounded-xl border border-primary/10 p-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <strong>
-                        <Package
-                          aria-hidden="true"
-                          className="me-1 inline size-4 text-primary"
-                        />
-                        صندوق <bdi>{box.id}</bdi>
-                      </strong>
-                      <span className="text-sm text-muted-foreground">
-                        {sizes.find(({ id }) => id === box.sizeId)?.label ??
-                          box.sizeId}{" "}
-                        · {statusLabel(box.status)}
-                      </span>
-                    </div>
-                    {box.items.length ? (
-                      <ul className="mt-3 divide-y divide-border/40">
-                        {box.items.map((item) => (
-                          <li
-                            key={item.id}
-                            className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                          >
-                            <span className="min-w-0">
-                              <Shirt
-                                aria-hidden="true"
-                                className="me-1 inline size-4 text-primary"
-                              />
-                              <bdi>{item.name}</bdi>
-                              <span className="ms-2 text-xs text-muted-foreground">
-                                {statusLabel(item.status)}
-                              </span>
-                              <span className="ms-2 text-xs text-muted-foreground">
-                                {item.keepPricePoints == null
-                                  ? "سعر الاحتفاظ غير متاح"
-                                  : `${item.keepPricePoints} نقطة`}
-                              </span>
-                            </span>
-                            {item.keepPricePoints != null && (
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                loading={mutations.keepItem.isPending}
-                                onClick={() =>
-                                  mutations.keepItem.mutate({
-                                    subscriptionId: subscription.id,
-                                    boxId: box.id,
-                                    itemId: item.id,
-                                  })
-                                }
-                              >
-                                الاحتفاظ بالقطعة
-                              </Button>
-                            )}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-3 text-sm text-muted-foreground">
-                        لا توجد قطع مسجلة في هذا الصندوق.
-                      </p>
-                    )}
-                    <ExchangeForm
-                      subscriptionId={subscription.id}
-                      box={box}
-                      sizes={sizes}
-                      mutations={mutations}
-                    />
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="mt-3 text-sm text-muted-foreground">
-                لا توجد صناديق في هذه الدورة.
-              </p>
-            )}
-          </section>
-        ))
-      ) : (
-        <p className="rounded-2xl bg-muted/50 p-4 text-sm text-muted-foreground">
-          لا توجد دورات مسجلة لهذا الاشتراك بعد.
-        </p>
-      )}
-      {renewing ? (
-        <RenewForm
-          subscriptionId={subscription.id}
-          sizes={sizes}
-          pickupLocations={mutations.pickupLocations}
-          mutations={mutations}
-        />
-      ) : null}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onToggleRenewal}
-        disabled={mutations.renew.isPending}
-      >
-        {renewing ? "إخفاء نموذج التجديد" : "تجديد الاشتراك"}
-      </Button>
-    </div>
-  );
-}
+// Plan enrollment remains disabled while existing subscriptions are managed here.
+const showAvailablePlans = false;
 
 export default function ProfileSubscriptions({ userId }) {
   const [page, setPage] = useState(1);
@@ -428,7 +75,6 @@ export default function ProfileSubscriptions({ userId }) {
   const plans = (plansQuery.data ?? []).filter(
     ({ status }) => status.toUpperCase() === "ACTIVE",
   );
-
   useEffect(() => {
     const errors = [
       [hasPlansError, "تعذّر تحميل خطط الاشتراك."],
@@ -449,7 +95,6 @@ export default function ProfileSubscriptions({ userId }) {
     hasSizesError,
     hasSubscriptionsError,
   ]);
-
   if (!userId) {
     return (
       <div className="rounded-2xl border border-error/30 bg-error/5 p-4 text-sm text-error">
@@ -460,6 +105,19 @@ export default function ProfileSubscriptions({ userId }) {
 
   return (
     <div className="space-y-6">
+      {showAvailablePlans && (
+        <AvailableSubscriptionPlans
+          plansQuery={plansQuery}
+          childrenQuery={childrenQuery}
+          sizesQuery={sizesQuery}
+          pickupQuery={pickupQuery}
+          plans={plans}
+          children={children}
+          sizes={sizes}
+          pickupLocations={pickupLocations}
+          mutations={mutations}
+        />
+      )}
       <section aria-labelledby="my-subscriptions-list" className="space-y-3">
         <h3
           id="my-subscriptions-list"
