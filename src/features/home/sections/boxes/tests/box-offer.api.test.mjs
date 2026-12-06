@@ -54,7 +54,7 @@ const bundle = {
 test("featured offer uses the public bundle list and preserves decimal points", async () => {
   client.request = async ({ url, params, skipAuthToken }) => {
     assert.equal(url, "/bundles");
-    assert.deepEqual(params, { page: 1, size: 20 });
+    assert.deepEqual(params, { page: 1, size: 100 });
     assert.equal(skipAuthToken, true);
     return {
       data: {

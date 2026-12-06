@@ -5,7 +5,7 @@ import { createServer } from "vite";
 let server;
 let session;
 let api;
-let profileApi;
+let accountApi;
 let authStore;
 let storage;
 
@@ -42,8 +42,8 @@ before(async () => {
       "/src/features/dashboard/features/orders/api/purchaseOrders.js",
     )),
   };
-  profileApi = await server.ssrLoadModule(
-    "/src/features/profile/api/profile.api.js",
+  accountApi = await server.ssrLoadModule(
+    "/src/features/account/api/account.js",
   );
   authStore = await server.ssrLoadModule(
     "/src/features/auth/store/authStore.js",
@@ -361,14 +361,17 @@ test("authenticated mock users can read their wallet without demo-session auth",
     },
   });
 
-  const wallet = await profileApi.getMyWallet();
-  assert(wallet.balance >= 1630);
-  assert(wallet.transactions.some(({ type }) => type === "purchase"));
-  assert(wallet.transactions.some(({ type }) => type === "sell_reward"));
-  assert(wallet.transactions.every(({ type }) => type !== "refund"));
-
-  authStore.useAuthStore.getState().clearSession();
-  session.enterDemo("admin-demo");
+  try {
+    const wallet = await accountApi.getWallet();
+    const { data: transactions } = await accountApi.listWalletTransactions();
+    assert.equal(wallet.balance, 1630);
+    assert(transactions.some(({ type }) => type === "market_order"));
+    assert(transactions.some(({ type }) => type === "trade_in"));
+    assert(transactions.every(({ type }) => type !== "refund"));
+  } finally {
+    authStore.useAuthStore.getState().clearSession();
+    session.enterDemo("admin-demo");
+  }
 });
 
 test("zod order schema reports invalid customer and item fields in Arabic", async () => {
