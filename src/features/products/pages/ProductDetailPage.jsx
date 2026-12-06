@@ -8,6 +8,7 @@ import { Footer } from "@/layouts/footer/Footer";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { SectionContainer } from "@/shared/components/SectionContainer.jsx";
 import { Button } from "@/shared/components/ui/button.jsx";
+import { getErrorMessage } from "@/shared/utils/getErrorMessage.js";
 import { getProduct } from "../api/catalog.js";
 import { catalogQueryKeys, useRentalProduct } from "../hooks/useCatalog.js";
 import { ProductDetails } from "../components/ProductDetails.jsx";
@@ -72,7 +73,7 @@ export default function ProductDetailPage() {
             <section className="grid justify-items-center gap-3 rounded-3xl border border-dashed border-border/50 bg-loopie-soft-blue p-8 text-center">
               <h1 className="text-heading-md">تفاصيل القطعة</h1>
               <p className="text-muted-foreground" role="alert">
-                {query.error?.message ?? "القطعة غير متاحة حالياً."}
+                {getErrorMessage(query.error, "القطعة غير متاحة حالياً.")}
               </p>
               {query.isError && (
                 <Button
