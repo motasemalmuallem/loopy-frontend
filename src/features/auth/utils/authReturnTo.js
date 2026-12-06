@@ -13,7 +13,7 @@ const adminPaths = [
   paths.admin,
   paths.dashboard,
   paths.accountAdmin,
-  paths.dashboardUi,
+  ...(paths.dashboardUi ? [paths.dashboardUi] : []),
 ];
 
 export function getAuthReturnTo(from, role) {

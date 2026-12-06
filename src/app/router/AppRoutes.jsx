@@ -231,7 +231,7 @@ export default function AppRoutes() {
             <Route path="inventory" element={<Inventory />} />
             <Route path="subscriptions" element={<Subscriptions />} />
           </Route>
-          {DashboardUIShowcase && (
+          {import.meta.env.DEV && DashboardUIShowcase && (
             <Route path={paths.dashboardUi} element={<DashboardUIShowcase />} />
           )}
         </Route>
