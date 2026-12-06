@@ -165,3 +165,11 @@ Treat these rules as mandatory for every task. If the existing codebase differs 
 حافظ على كل الـ media queries.
 لا تغيّر أي شي بصري ولا تضيف ستايل جديد إلا للضرورة.
 بعد التحويل، قارن النتيجة بالأصل بصرياً على الموبايل والتابلت والديسكتوب وأخبرني بأي فرق
+
+
+## 11.Rules
+قيد ثابت: المشروع يبقى JavaScript بالكامل.
+- ممنوع تحوّل أي ملف إلى TypeScript، وممنوع تضيف tsconfig.json أو ملفات .ts / .tsx أو مكتبات types (@types/*).
+- ممنوع تقترح الانتقال إلى TypeScript. تجاهل بند TypeScript من ملاحظات المراجعة.
+- إذا بدك تضمن شكل بيانات الـ API، استخدم zod schemas (الموجودة أصلاً بالمشروع) أو JSDoc.
+- كل الملفات الجديدة تكون .js / .jsx بنفس أسلوب الملفات الحالية.
