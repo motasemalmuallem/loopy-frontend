@@ -18,7 +18,7 @@ const receiptKey = (userId, id) => [
   id,
 ];
 
-export function useCheckout(open, needsChild, needsPickup) {
+export function useCheckout(open, needsChild, needsPickup, onConfirmed) {
   const userId = useAuthStore((state) => state.user?.id);
   const client = useQueryClient();
   const pickup = useQuery({
@@ -37,6 +37,7 @@ export function useCheckout(open, needsChild, needsPickup) {
     async (request) => {
       const receipt = await confirmCheckout(request);
       client.setQueryData(receiptKey(userId, receipt.id), receipt);
+      onConfirmed(receipt.id);
       await client.invalidateQueries({
         queryKey: subscriptionQueryKeys.mine(userId),
       });

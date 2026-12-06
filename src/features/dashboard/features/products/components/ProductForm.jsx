@@ -1,3 +1,9 @@
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import { DetailsSection } from "@/features/dashboard/ui/details-section";
+import {
+  DashboardDialogContent,
+  DashboardLoopieIllustration,
+} from "@/features/dashboard/ui/dashboard-overlay";
 import {
   createAdminProductSchema,
   productSchema,
@@ -12,11 +18,10 @@ import { listSizes } from "../../subscriptions/api/subscriptions.api.js";
 import { subscriptionQueryKeys } from "../../subscriptions/hooks/subscription-query-keys.js";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImagePlus, Ruler, Send, Shirt } from "lucide-react";
+import { Check, ImagePlus, Ruler, Send, Shirt } from "lucide-react";
 import { Button } from "../../../../../shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogTitle,
@@ -91,6 +96,11 @@ export default function ProductForm({
   submitUnavailable = false,
   standalone = false,
 }) {
+  const saleEdit = Boolean(
+    product && requireApproval && !storefront && !standalone,
+  );
+  const dashboardModal = !storefront && !standalone;
+  const formId = useId();
   const needsSize = !product && !storefront && !requireApproval && !isMockMode;
   const editingLiveSale = Boolean(
     product && requireApproval && !storefront && !isMockMode,
@@ -155,7 +165,8 @@ export default function ProductForm({
     if (!files.length) return;
     if (
       !files.every(validImage) ||
-      files.length + uploads.length + retained.length > 5
+      files.length + uploads.length + (editingLiveSale ? 0 : retained.length) >
+        5
     ) {
       setImageError(true);
       return;
@@ -220,8 +231,50 @@ export default function ProductForm({
       )}
     </ProductField>
   );
+  function formSection(title, icon, content) {
+    return dashboardModal ? (
+      <DetailsSection title={title} icon={icon}>
+        {content}
+      </DetailsSection>
+    ) : (
+      content
+    );
+  }
+  const formActions = (
+    <>
+      {submitUnavailable && (
+        <p className="self-center text-sm text-muted-foreground sm:me-auto">
+          إرسال العروض من الحسابات العادية بانتظار ربط خدمة البيع.
+        </p>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={onClose}
+        disabled={isSubmitting}
+      >
+        {t("cancel")}
+      </Button>
+      <Button
+        type="submit"
+        form={dashboardModal ? formId : undefined}
+        variant={saleEdit ? "storefront" : undefined}
+        icon={dashboardModal ? Check : undefined}
+        disabled={
+          isSubmitting ||
+          submitUnavailable ||
+          (needsSize && !sizes.data?.length)
+        }
+        loading={isSubmitting}
+      >
+        {storefront && !isSubmitting && <Send aria-hidden="true" />}
+        {storefront && isSubmitting ? "جارٍ الإرسال للمراجعة..." : t("save")}
+      </Button>
+    </>
+  );
   const formContent = (
     <form
+      id={dashboardModal ? formId : undefined}
       noValidate
       onSubmit={submit}
       className={
@@ -242,68 +295,83 @@ export default function ProductForm({
         }
       >
         <fieldset disabled={isSubmitting} className="grid min-w-0 gap-4">
-          {field("name", Input, storefront ? { icon: Shirt } : {})}
-          {field("description", Textarea, {}, "descriptionField")}
+          {formSection(
+            saleEdit ? "بيانات العرض" : "معلومات المنتج",
+            Shirt,
+            <>
+              {field("name", Input, storefront ? { icon: Shirt } : {})}
+              {field("description", Textarea, {}, "descriptionField")}
+            </>,
+          )}
           {storefront && (
             <p className="flex items-center gap-2 rounded-xl bg-loopie-soft-blue px-3 py-2 text-sm font-bold text-primary">
               <Ruler aria-hidden="true" className="size-4" /> الحالة والمقاسات
             </p>
           )}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {needsSize && (
-              <ProductField
-                label="المقاس"
-                error={errors.sizeId && "اختاري مقاساً للمنتج."}
-              >
-                {(props) => (
-                  <ProductSelect
-                    {...props}
-                    {...register("sizeId")}
-                    disabled={!sizes.data?.length}
-                    options={[
-                      [
-                        "",
-                        sizes.isPending
-                          ? "جارٍ تحميل المقاسات…"
-                          : "اختاري المقاس",
-                        true,
-                      ],
-                      ...(sizes.data ?? []).map(({ id, label }) => [id, label]),
-                    ]}
-                  />
-                )}
-              </ProductField>
-            )}
-            {field("condition", ProductSelect, {
-              options: ["new", "used"].map((key) => [key, t(key)]),
-            })}
-            {!requireApproval &&
-              field(
-                "publicationStatus",
-                ProductSelect,
-                {
-                  disabled:
-                    product &&
-                    ["sold", "rented", "archived"].includes(product.status),
-                  options: [
-                    [
-                      "published",
-                      t("published"),
-                      requireApproval ||
-                        (product
-                          ? product.status !== "published" &&
-                            !transitions.publish[product.status]
-                          : approvalRequired),
-                    ],
-                    ["unpublished", t("unpublished")],
-                  ],
-                },
-                "status",
+          {formSection(
+            saleEdit ? "حالة القطعة والمقاسات" : "المواصفات والتوفّر",
+            Ruler,
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {needsSize && (
+                <ProductField
+                  label="المقاس"
+                  error={errors.sizeId && "اختاري مقاساً للمنتج."}
+                >
+                  {(props) => (
+                    <ProductSelect
+                      {...props}
+                      {...register("sizeId")}
+                      disabled={!sizes.data?.length}
+                      options={[
+                        [
+                          "",
+                          sizes.isPending
+                            ? "جارٍ تحميل المقاسات…"
+                            : "اختاري المقاس",
+                          true,
+                        ],
+                        ...(sizes.data ?? []).map(({ id, label }) => [
+                          id,
+                          label,
+                        ]),
+                      ]}
+                    />
+                  )}
+                </ProductField>
               )}
-            {numeric
-              .filter((key) => !requireApproval || key !== "price")
-              .map((key) => field(key, Input, { type: "number", step: "any" }))}
-          </div>
+              {field("condition", ProductSelect, {
+                options: ["new", "used"].map((key) => [key, t(key)]),
+              })}
+              {!requireApproval &&
+                field(
+                  "publicationStatus",
+                  ProductSelect,
+                  {
+                    disabled:
+                      product &&
+                      ["sold", "rented", "archived"].includes(product.status),
+                    options: [
+                      [
+                        "published",
+                        t("published"),
+                        requireApproval ||
+                          (product
+                            ? product.status !== "published" &&
+                              !transitions.publish[product.status]
+                            : approvalRequired),
+                      ],
+                      ["unpublished", t("unpublished")],
+                    ],
+                  },
+                  "status",
+                )}
+              {numeric
+                .filter((key) => !requireApproval || key !== "price")
+                .map((key) =>
+                  field(key, Input, { type: "number", step: "any" }),
+                )}
+            </div>,
+          )}
           {needsSize && sizes.isError && (
             <div
               role="alert"
@@ -324,104 +392,100 @@ export default function ProductForm({
               أضيفي مقاساً من الإعدادات قبل إضافة المنتج.
             </p>
           )}
-          <ProductField
-            label={t("images")}
-            error={imageError && t("imageHint")}
-          >
-            {(props) =>
-              storefront ? (
-                <div className="relative flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-loopie-soft-blue px-3 text-sm text-primary focus-within:ring-2 focus-within:ring-primary">
-                  <ImagePlus aria-hidden="true" className="size-5 shrink-0" />
-                  اختار صور القطعة من جهازك
-                  <input
-                    {...props}
-                    type="file"
-                    multiple
-                    accept={imageTypes.join(",")}
-                    onChange={addFiles}
-                    className="absolute inset-0 size-full cursor-pointer opacity-0"
-                  />
-                </div>
-              ) : (
-                <Input
-                  {...props}
-                  type="file"
-                  multiple
-                  accept={imageTypes.join(",")}
-                  onChange={addFiles}
-                />
-              )
-            }
-          </ProductField>
-          {!imageError && (
-            <p className="text-sm text-muted-foreground">{t("imageHint")}</p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {[...retained, ...uploads.map((u) => u.url)].map((url, index) => (
-              <div key={url} className="grid gap-1">
-                {index < retained.length && product && !storefront ? (
-                  <ProductImage
-                    product={product}
-                    index={retained[index]}
-                    admin
-                    alt={t("images") + " " + (index + 1)}
-                    className="size-20 rounded-md object-cover"
-                  />
-                ) : (
-                  <img
-                    src={index < retained.length ? originalImages[url] : url}
-                    alt={t("images") + " " + (index + 1)}
-                    className="size-20 rounded-md object-cover"
-                  />
+          {formSection(
+            t("images"),
+            ImagePlus,
+            <>
+              <ProductField
+                label={t("images")}
+                error={imageError && t("imageHint")}
+              >
+                {(props) =>
+                  storefront || dashboardModal ? (
+                    <div className="relative flex min-h-11 items-center gap-2 rounded-xl border border-dashed border-primary/40 bg-loopie-soft-blue px-3 text-sm text-primary focus-within:ring-2 focus-within:ring-primary">
+                      <ImagePlus
+                        aria-hidden="true"
+                        className="size-5 shrink-0"
+                      />
+                      اختار صور القطعة من جهازك
+                      <input
+                        {...props}
+                        type="file"
+                        multiple
+                        accept={imageTypes.join(",")}
+                        onChange={addFiles}
+                        className="absolute inset-0 size-full cursor-pointer opacity-0"
+                      />
+                    </div>
+                  ) : (
+                    <Input
+                      {...props}
+                      type="file"
+                      multiple
+                      accept={imageTypes.join(",")}
+                      onChange={addFiles}
+                    />
+                  )
+                }
+              </ProductField>
+              {!imageError && (
+                <p className="text-sm text-muted-foreground">
+                  {t("imageHint")}
+                </p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {[...retained, ...uploads.map((u) => u.url)].map(
+                  (url, index) => (
+                    <div key={url} className="grid gap-1">
+                      {index < retained.length && product && !storefront ? (
+                        <ProductImage
+                          product={product}
+                          index={retained[index]}
+                          admin={!editingLiveSale}
+                          alt={t("images") + " " + (index + 1)}
+                          className="size-20 rounded-md object-cover"
+                        />
+                      ) : (
+                        <img
+                          loading="lazy"
+                          src={
+                            index < retained.length ? originalImages[url] : url
+                          }
+                          alt={t("images") + " " + (index + 1)}
+                          className="size-20 rounded-md object-cover"
+                        />
+                      )}
+                      {(!editingLiveSale || index >= retained.length) && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => removeImage(index)}
+                        >
+                          {t("remove")}
+                        </Button>
+                      )}
+                    </div>
+                  ),
                 )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => removeImage(index)}
-                >
-                  {t("remove")}
-                </Button>
               </div>
-            ))}
-          </div>
+            </>,
+          )}
         </fieldset>
       </div>
-      <DialogFooter
-        className={
-          storefront
-            ? standalone
-              ? "mt-0 flex-wrap border-t border-primary/15 pt-4"
-              : "mt-2 shrink-0 border-t border-primary/15 bg-background pt-3"
-            : undefined
-        }
-      >
-        {submitUnavailable && (
-          <p className="self-center text-sm text-muted-foreground sm:me-auto">
-            إرسال العروض من الحسابات العادية بانتظار ربط خدمة البيع.
-          </p>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onClose}
-          disabled={isSubmitting}
-        >
-          {t("cancel")}
-        </Button>
-        <Button
-          type="submit"
-          disabled={
-            isSubmitting ||
-            submitUnavailable ||
-            (needsSize && !sizes.data?.length)
+      {!dashboardModal && (
+        <DialogFooter
+          className={
+            storefront
+              ? standalone
+                ? "mt-0 flex-wrap border-t border-primary/15 pt-4"
+                : "mt-2 shrink-0 border-t border-primary/15 bg-background pt-3"
+              : undefined
           }
-          loading={isSubmitting}
         >
-          {storefront && !isSubmitting && <Send aria-hidden="true" />}
-          {storefront && isSubmitting ? "جارٍ الإرسال للمراجعة..." : t("save")}
-        </Button>
-      </DialogFooter>
+          {formActions}
+        </DialogFooter>
+      )}
     </form>
   );
 
@@ -450,33 +514,50 @@ export default function ProductForm({
         if (!open && !isSubmitting) onClose();
       }}
     >
-      <DialogContent
-        dir="rtl"
-        closeLabel={t("close")}
-        className={cn(
-          "max-h-[90dvh] sm:max-w-2xl",
-          storefront
-            ? "flex flex-col overflow-hidden rounded-3xl border-primary/20 bg-background text-foreground"
-            : "overflow-y-auto",
-        )}
-      >
-        <DialogTitle
-          className={
-            storefront
-              ? "flex shrink-0 items-center gap-2 pe-10 text-primary"
-              : undefined
+      {dashboardModal ? (
+        <DashboardActionDialog
+          dir="rtl"
+          className="max-h-[calc(100dvh-2rem)] sm:max-w-2xl"
+          title={t(product ? "edit" : "add")}
+          description={
+            product?.name || "أدخل بيانات القطعة وحدّد سعرها ومخزونها."
           }
+          icon={Shirt}
+          illustration={<DashboardLoopieIllustration />}
+          footer={formActions}
+          closeDisabled={isSubmitting}
         >
-          {storefront && <Shirt aria-hidden="true" className="size-5" />}
-          {t(product ? "edit" : "add")}
-        </DialogTitle>
-        <DialogDescription
-          className={storefront ? "mb-4 mt-2 shrink-0" : "sr-only"}
+          {formContent}
+        </DashboardActionDialog>
+      ) : (
+        <DashboardDialogContent
+          dir="rtl"
+          closeLabel={t("close")}
+          className={cn(
+            "max-h-[90dvh] sm:max-w-2xl",
+            storefront
+              ? "flex flex-col overflow-hidden rounded-3xl border-primary/20 bg-background text-foreground"
+              : "overflow-y-auto",
+          )}
         >
-          {t("description")}
-        </DialogDescription>
-        {formContent}
-      </DialogContent>
+          <DialogTitle
+            className={
+              storefront
+                ? "flex shrink-0 items-center gap-2 pe-10 text-primary"
+                : undefined
+            }
+          >
+            {storefront && <Shirt aria-hidden="true" className="size-5" />}
+            {t(product ? "edit" : "add")}
+          </DialogTitle>
+          <DialogDescription
+            className={storefront ? "mb-4 mt-2 shrink-0" : "sr-only"}
+          >
+            {t("description")}
+          </DialogDescription>
+          {formContent}
+        </DashboardDialogContent>
+      )}
     </Dialog>
   );
 }

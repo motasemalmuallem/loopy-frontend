@@ -16,8 +16,13 @@ import {
   getAuthError,
   getIdentifierType,
   normalizeIdentifier,
+  registrationPasswordHint,
+  registrationPasswordSchema,
   registerSchema,
 } from "@/features/auth/schemas/authValidation.js";
+
+const passwordCharacters =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@";
 
 export default function RegisterPage() {
   const { mutateAsync: registerAccount } = useRegisterAccount();
@@ -30,6 +35,8 @@ export default function RegisterPage() {
     handleSubmit,
     control,
     clearErrors,
+    setValue,
+    trigger,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(registerSchema),
@@ -72,6 +79,20 @@ export default function RegisterPage() {
   function clearFormError(field) {
     setFormError("");
     clearErrors(field);
+  }
+
+  function suggestPassword() {
+    let password;
+    do {
+      password = Array.from(
+        crypto.getRandomValues(new Uint8Array(8)),
+        (byte) => passwordCharacters[byte % passwordCharacters.length],
+      ).join("");
+    } while (!registrationPasswordSchema.safeParse(password).success);
+    setFormError("");
+    setValue("password", password, { shouldDirty: true });
+    setValue("confirmPassword", password, { shouldDirty: true });
+    void trigger(["password", "confirmPassword"]);
   }
 
   return (
@@ -143,6 +164,18 @@ export default function RegisterPage() {
           onChange={() => clearFormError("password")}
           register={register}
         />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-muted-foreground">
+            {registrationPasswordHint}
+          </p>
+          <button
+            type="button"
+            className="text-sm font-semibold text-primary underline"
+            onClick={suggestPassword}
+          >
+            اقترح كلمة مرور
+          </button>
+        </div>
         <PasswordField
           name="confirmPassword"
           label="تأكيد كلمة المرور"

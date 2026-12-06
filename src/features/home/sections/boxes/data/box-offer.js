@@ -1,4 +1,5 @@
 export const boxOfferText = {
+  sectionTitle: "الباقات",
   description: (count) => `${count} قطع مختارة للصغار`,
   photoAlt: "ملابس أطفال مع بطاقات لوبي",
   discount: "وفّر",

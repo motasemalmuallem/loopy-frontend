@@ -1,6 +1,12 @@
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { useEffect, useState } from "react";
-import { Settings, Save } from "lucide-react";
+import { Coins, Link2, MapPin, Ruler, Settings, Save } from "lucide-react";
+import {
+  sectionTabsLabelClass,
+  sectionTabsListClass,
+  sectionTabsTriggerClass,
+} from "@/features/dashboard/ui/section-tab-styles.js";
+import { cn } from "@/lib/cn.js";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { PageFrame } from "../../../../../shared/components/ui/page-frame";
@@ -39,14 +45,36 @@ const sections = {
   points: "النقاط",
   contacts: "روابط التواصل",
 };
+const sectionIcons = {
+  general: Settings,
+  sizes: Ruler,
+  delivery: MapPin,
+  points: Coins,
+  contacts: Link2,
+};
 
-function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
+function SectionForm({
+  section,
+  value,
+  sizes,
+  onChange,
+  dir,
+  disabled,
+  dirty,
+  onToggleEnabled,
+  toggleEnabledDisabled,
+}) {
   if (section === "contacts") {
     return <ContactLinksSettings dir={dir} />;
   }
   if (section === "points") {
     return (
-      <PointsSettings value={value} onChange={onChange} disabled={disabled} />
+      <PointsSettings
+        value={value}
+        onChange={onChange}
+        disabled={disabled}
+        dirty={dirty}
+      />
     );
   }
   if (section === "general") {
@@ -110,6 +138,8 @@ function SectionForm({ section, value, sizes, onChange, dir, disabled }) {
       dir={dir}
       validate={(rows) => validSection(section, rows)}
       onChange={onChange}
+      onToggleEnabled={onToggleEnabled}
+      toggleEnabledDisabled={toggleEnabledDisabled}
     />
   );
 }
@@ -144,6 +174,28 @@ export default function SettingsPage() {
     setParams({ tab });
   }
 
+  function toggleEnabled(id, enabled) {
+    if (
+      !["sizes", "delivery"].includes(section) ||
+      dirty ||
+      mutation.isPending ||
+      !saved
+    )
+      return;
+    const label = section === "sizes" ? "المقاس" : "نقطة الاستلام";
+    mutation.mutate(
+      {
+        section,
+        previous: saved,
+        value: saved.map((row) => (row.id === id ? { ...row, enabled } : row)),
+      },
+      {
+        onSuccess: () =>
+          toast.success(enabled ? `تم تفعيل ${label}` : `تم تعطيل ${label}`),
+      },
+    );
+  }
+
   return (
     <PageFrame dir={dir}>
       <PageHeader
@@ -163,17 +215,25 @@ export default function SettingsPage() {
           >
             <TabsList
               aria-label="أقسام الإعدادات"
-              className="h-auto! max-w-full flex-wrap"
+              className={cn(
+                sectionTabsListClass,
+                "grid-cols-2 sm:grid-cols-3 xl:max-w-3xl xl:grid-cols-5",
+              )}
             >
-              {Object.entries(sections).map(([key, label]) => (
-                <TabsTrigger
-                  disabled={mutation.isPending}
-                  key={key}
-                  value={key}
-                >
-                  {label}
-                </TabsTrigger>
-              ))}
+              {Object.entries(sections).map(([key, label]) => {
+                const Icon = sectionIcons[key];
+                return (
+                  <TabsTrigger
+                    disabled={mutation.isPending}
+                    key={key}
+                    value={key}
+                    className={sectionTabsTriggerClass}
+                  >
+                    <Icon aria-hidden="true" />
+                    <span className={sectionTabsLabelClass}>{label}</span>
+                  </TabsTrigger>
+                );
+              })}
             </TabsList>
             <TabsContent
               key={section}
@@ -195,6 +255,9 @@ export default function SettingsPage() {
                   onChange={(value) => setDraft({ section, value })}
                   dir={dir}
                   disabled={mutation.isPending}
+                  dirty={dirty}
+                  onToggleEnabled={toggleEnabled}
+                  toggleEnabledDisabled={dirty || mutation.isPending}
                 />
               </fieldset>
               {section !== "contacts" && (
@@ -205,7 +268,7 @@ export default function SettingsPage() {
                     disabled={!dirty || !valid}
                     onClick={() =>
                       mutation.mutate(
-                        { section, value },
+                        { section, value, previous: saved },
                         {
                           onSuccess: () => {
                             setDraft(null);
@@ -226,9 +289,7 @@ export default function SettingsPage() {
                   )}
                 </div>
               )}
-              {section === "points" && !isMockMode && (
-                <TopupReview dir={dir} />
-              )}
+              {section === "points" && !isMockMode && <TopupReview dir={dir} />}
             </TabsContent>
           </Tabs>
         )}

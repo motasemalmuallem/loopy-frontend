@@ -40,7 +40,8 @@ export function CatalogCard({
     rentalFavorites.query.data?.some(
       ({ garmentModelId }) => garmentModelId === rentalModelId,
     ) ?? false;
-  const condition = { new: "جديد", used: "مستعمل" }[product.condition];
+  const conditionValue = product.condition?.toLowerCase();
+  const condition = { new: "جديد", used: "مستعمل" }[conditionValue];
   const rentalDetails =
     rentalModelId &&
     (offer === "rent" || product.offerType === "rental" || !productId);
@@ -115,7 +116,7 @@ export function CatalogCard({
         className={cn(
           "relative grid aspect-4/3 place-items-center overflow-hidden rounded-2xl bg-muted",
           marketplace && "aspect-square bg-loopie-pink-100/20",
-          list && "sm:aspect-4/3",
+          list && "sm:aspect-auto sm:self-stretch",
         )}
       >
         {product.image ? (
@@ -125,6 +126,7 @@ export function CatalogCard({
             className={cn(
               "size-full object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105",
               marketplace && "min-h-0 min-w-0 object-contain",
+              list && "sm:absolute sm:inset-0 sm:object-cover",
             )}
             loading="lazy"
           />
@@ -136,6 +138,11 @@ export function CatalogCard({
             {condition}
           </span>
         )}
+        {marketplace && !list && conditionValue === "new" && (
+          <span className="absolute start-2 top-2 rounded-full bg-loopie-gold-100 px-2.5 py-1 text-xs font-bold text-foreground sm:text-sm">
+            كن المستهلك الأول
+          </span>
+        )}
         {canUseStorefront &&
           (rentalDetails ? rentalFavorites.active : productId) && (
             <button
@@ -143,7 +150,7 @@ export function CatalogCard({
               className={cn(
                 "absolute end-3 top-3 grid size-10 place-items-center rounded-full bg-background text-muted-foreground motion-safe:transition-transform motion-safe:active:scale-90 aria-pressed:text-loopie-pink-400 aria-pressed:[&>svg]:fill-secondary",
                 marketplace &&
-                  "start-2 end-auto top-2 z-20 bg-primary-foreground text-primary shadow-sm hover:bg-loopie-soft-blue",
+                  "end-2 top-2 z-20 bg-primary-foreground text-primary shadow-sm hover:bg-loopie-soft-blue",
               )}
               aria-pressed={saved}
               disabled={Boolean(rentalDetails) && rentalFavoriteBusy}
@@ -301,19 +308,6 @@ export function CatalogCard({
                   marketplace ? "rounded-full text-sm font-bold" : undefined
                 }
               />
-            )}
-            {showRent && !rentalDetails && rentalFavorites.active && (
-              <button
-                type="button"
-                className="rounded-full border border-border px-3 text-button text-primary hover:bg-muted"
-                aria-pressed={savedRental}
-                disabled={rentalFavoriteBusy}
-                onClick={toggleRentalFavorite}
-              >
-                {savedRental
-                  ? "إزالة الإيجار من المفضلة"
-                  : "احفظ الإيجار بالمفضلة"}
-              </button>
             )}
           </div>
         )}

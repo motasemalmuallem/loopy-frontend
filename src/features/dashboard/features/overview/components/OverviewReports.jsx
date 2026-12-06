@@ -7,6 +7,7 @@ import {
   Users,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -17,6 +18,7 @@ import {
 } from "../../../../../shared/components/ui/card";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import { Button } from "../../../../../shared/components/ui/button";
+import { Pagination } from "@/shared/components/ui/pagination";
 import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import { EmptyState } from "../../../../../shared/components/ui/empty-state";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
@@ -36,8 +38,11 @@ import { groupReportDays } from "../constants/report-periods";
 import { QueryState } from "@/features/dashboard/components/Records";
 import { report, number, date } from "@/features/dashboard/api/admin-api";
 
+const tasksPerPage = 4;
+
 export function OverviewReports() {
   const [params, setParams] = useSearchParams();
+  const [taskPage, setTaskPage] = useState(1);
   const days = [7, 30, 90].includes(+params.get("days"))
     ? +params.get("days")
     : 30;
@@ -67,6 +72,10 @@ export function OverviewReports() {
     tasks,
     recent,
   } = query.data;
+  const taskPageCount = Math.ceil(tasks.length / tasksPerPage);
+  const currentTaskPage = Math.min(taskPage, Math.max(1, taskPageCount));
+  const taskStart = (currentTaskPage - 1) * tasksPerPage;
+  const visibleTasks = tasks.slice(taskStart, taskStart + tasksPerPage);
   const formattedPoints = new Intl.NumberFormat("ar-SY", {
     maximumFractionDigits: 2,
   }).format(Number(points));
@@ -93,11 +102,13 @@ export function OverviewReports() {
     <DashboardPanel animated>
       <SummaryMetrics
         label="ملخّص العمليات"
+        className="sm:grid-cols-2 xl:grid-cols-3"
         items={metrics.map(([label, value, icon]) => ({
           label,
           value,
           icon,
           tone: "primary",
+          className: "h-full [&_dt]:whitespace-normal [&_dt]:wrap-anywhere",
         }))}
       />
       <section
@@ -168,7 +179,7 @@ export function OverviewReports() {
               aria-labelledby="overview-follow-up-title"
               className="divide-y border-y"
             >
-              {tasks.map(({ id, reference, fields, link }) => (
+              {visibleTasks.map(({ id, reference, fields, link }) => (
                 <li
                   key={`${id}:${link}`}
                   className="flex flex-wrap items-center justify-between gap-2 py-3"
@@ -180,7 +191,7 @@ export function OverviewReports() {
                       </p>
                       <Badge variant="outline">{fields["الحالة"]}</Badge>
                     </div>
-                    <p className="text-caption text-muted-foreground">
+                    <p className="wrap-anywhere text-caption text-muted-foreground">
                       مرجع السجل <bdi dir="ltr">{reference ?? id}</bdi>
                     </p>
                   </div>
@@ -194,6 +205,22 @@ export function OverviewReports() {
             </ul>
           ) : (
             <EmptyState title="لا توجد مهام معلّقة" />
+          )}
+          {taskPageCount > 1 && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-caption text-muted-foreground">
+                عرض {number(taskStart + 1)}–
+                {number(taskStart + visibleTasks.length)} من{" "}
+                {number(tasks.length)} مهمة
+              </p>
+              <Pagination
+                page={currentTaskPage}
+                pageCount={taskPageCount}
+                onPageChange={setTaskPage}
+                formatPage={number}
+                label="التنقّل بين صفحات مهام المتابعة"
+              />
+            </div>
           )}
         </CardContent>
       </Card>

@@ -38,12 +38,19 @@ export function UnifiedCheckout({
   );
   const canDeliver =
     cart.items.length > 0 &&
-    cart.items.every(({ kind }) => kind === "sale" || kind === "bundle");
+    cart.items.every(
+      ({ kind }) => kind === "sale" || kind === "bundle" || kind === "rental",
+    );
   const isDelivery = canDeliver && method === "delivery";
   const { pickup, children, assign, checkout } = useCheckout(
     open,
     missingChildren.length > 0,
     !isDelivery,
+    (receiptId) => {
+      attempt.current = null;
+      setOpen(false);
+      onComplete(receiptId);
+    },
   );
   const locations = pickup.data ?? [];
   const selectedLocation = locations.find(({ id }) => id === locationId);
@@ -86,13 +93,10 @@ export function UnifiedCheckout({
     }
     inFlight.current = true;
     try {
-      const receipt = await checkout.mutateAsync({
+      await checkout.mutateAsync({
         data,
         key: attempt.current.key,
       });
-      attempt.current = null;
-      setOpen(false);
-      onComplete(receipt.id);
     } catch {
       // The dialog displays the mutation error and keeps the same key for retry.
     } finally {
@@ -157,6 +161,7 @@ export function UnifiedCheckout({
                 disabled={busy}
                 required
                 autoComplete="street-address"
+                placeholder="مثال: دمشق، المهاجرين، شارع النور، بناء ١٢"
                 onChange={(event) => setAddress(event.target.value)}
               />
             </label>

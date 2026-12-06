@@ -77,6 +77,7 @@ export default function AuthFrame({ title, intro, children }) {
             >
               <span className="auth-wordmark-label">Loopie</span>
               <img
+                loading="lazy"
                 src={yellowMarkIcon}
                 decoding="async"
                 alt=""
@@ -132,6 +133,7 @@ export default function AuthFrame({ title, intro, children }) {
                 }
               />
               <img
+                loading="lazy"
                 className="auth-combined-aside-image"
                 alt=""
                 decoding="async"

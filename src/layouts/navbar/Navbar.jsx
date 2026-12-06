@@ -114,8 +114,8 @@ export function Navbar() {
             aria-label="Loopie — الرئيسية"
             className="flex shrink-0 items-center gap-1.5 lg:gap-2"
           >
-            <img src={icon} alt="" className="h-8 w-auto lg:h-11" />
-            <img src={wordmark} alt="" className="w-[4.5rem] lg:w-26" />
+            <img loading="lazy" src={icon} alt="" className="h-8 w-auto lg:h-11" />
+            <img loading="lazy" src={wordmark} alt="" className="w-[4.5rem] lg:w-26" />
           </Link>
 
           <Collapsible.Content forceMount asChild>

@@ -63,7 +63,7 @@ export function Footer({ storyButtonShadow } = {}) {
                 className="grid size-10 place-items-center [&>svg]:size-full [&_.loopie-brand-mouth]:origin-center [&_.loopie-brand-mouth]:transform-fill [&_.loopie-brand-mouth]:motion-safe:transition-transform [&_.loopie-brand-mouth]:group-hover:scale-115 [&_.loopie-brand-mouth]:group-focus-visible:scale-115"
                 dangerouslySetInnerHTML={{ __html: icon }}
               />
-              <img src={wordmark} alt="" className="w-24" />
+              <img loading="lazy" src={wordmark} alt="" className="w-24" />
             </Link>
             <h2 className="mt-5 text-2xl font-extrabold">
               كل قطعة… إلها حكاية.

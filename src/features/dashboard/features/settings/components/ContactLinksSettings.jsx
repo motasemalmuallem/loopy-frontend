@@ -1,3 +1,6 @@
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import { DashboardLoopieIllustration } from "@/features/dashboard/ui/dashboard-overlay";
+import { DetailsSection } from "@/features/dashboard/ui/details-section";
 import { useState } from "react";
 import { Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -7,10 +10,7 @@ import { Switch } from "../../../../../shared/components/ui/switch";
 import { Badge } from "../../../../../shared/components/ui/badge";
 import {
   Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
+  DialogFooter,
 } from "../../../../../shared/components/ui/dialog";
 import {
   Select,
@@ -65,6 +65,7 @@ export function ContactLinksSettings({ dir }) {
   const updateMutation = useUpdateAdminContactLink();
   const disableMutation = useDisableAdminContactLink();
   const [editing, setEditing] = useState(null);
+  const [disablingId, setDisablingId] = useState(null);
 
   const saving =
     createMutation.isPending ||
@@ -99,9 +100,7 @@ export function ContactLinksSettings({ dir }) {
     }
   }
 
-  const rows = [...query.data].sort(
-    (a, b) => a.displayOrder - b.displayOrder,
-  );
+  const rows = [...query.data].sort((a, b) => a.displayOrder - b.displayOrder);
 
   return (
     <section className="space-y-3">
@@ -114,10 +113,9 @@ export function ContactLinksSettings({ dir }) {
               platform: "WHATSAPP",
               url: "",
               isActive: true,
-              displayOrder:
-                rows.length
-                  ? Math.max(...rows.map((row) => row.displayOrder)) + 1
-                  : 0,
+              displayOrder: rows.length
+                ? Math.max(...rows.map((row) => row.displayOrder)) + 1
+                : 0,
             })
           }
         >
@@ -162,12 +160,22 @@ export function ContactLinksSettings({ dir }) {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    <RowActionButton
-                      icon={Pencil}
-                      label={"تعديل " + (platformLabels[row.platform] ?? row.platform)}
-                      onClick={() => setEditing({ ...row })}
-                    />
+                    <div className="flex items-center justify-center gap-1">
+                      <RowActionButton
+                        label={`تعديل ${platformLabels[row.platform] ?? row.platform}`}
+                        icon={Pencil}
+                        onClick={() => setEditing({ ...row })}
+                      />
+                      <RowActionButton
+                        label={`تعطيل ${platformLabels[row.platform] ?? row.platform}`}
+                        icon={Trash2}
+                        destructive
+                        onClick={() => setDisablingId(row.id)}
+                      />
+                    </div>
                     <ConfirmationDialog
+                      open={disablingId === row.id}
+                      onOpenChange={(open) => !open && setDisablingId(null)}
                       dir={dir}
                       title="تعطيل رابط التواصل؟"
                       description="لن يظهر الرابط في واجهة الموقع بعد التعطيل."
@@ -175,15 +183,9 @@ export function ContactLinksSettings({ dir }) {
                       destructive
                       onConfirm={() =>
                         disableMutation.mutate(row.id, {
-                          onSuccess: () => toast.success("تم تعطيل رابط التواصل"),
+                          onSuccess: () =>
+                            toast.success("تم تعطيل رابط التواصل"),
                         })
-                      }
-                      trigger={
-                        <RowActionButton
-                          destructive
-                          icon={Trash2}
-                          label={"تعطيل " + (platformLabels[row.platform] ?? row.platform)}
-                        />
                       }
                     />
                   </TableCell>
@@ -200,95 +202,115 @@ export function ContactLinksSettings({ dir }) {
 
       <Dialog
         open={Boolean(editing)}
-        onOpenChange={(open) => !open && setEditing(null)}
+        onOpenChange={(open) => !open && !saving && setEditing(null)}
       >
         {editing && (
-          <DialogContent dir={dir}>
-            <DialogHeader>
-              <DialogTitle>
-                {editing.id ? "تعديل رابط التواصل" : "إضافة رابط التواصل"}
-              </DialogTitle>
-              <DialogDescription>
-                يحدد الترتيب موقع الرابط في واجهة المستخدم.
-              </DialogDescription>
-            </DialogHeader>
+          <DashboardActionDialog
+            dir={dir}
+            className="max-h-dvh"
+            title={editing.id ? "تعديل رابط التواصل" : "إضافة رابط التواصل"}
+            description="يحدد الترتيب موقع الرابط في واجهة المستخدم."
+            icon={Link2}
+            illustration={<DashboardLoopieIllustration />}
+            closeDisabled={saving}
+          >
             <form className="grid gap-3" onSubmit={save}>
-              <label className="grid gap-1">
-                المنصة
-                <Select
-                  dir={dir}
-                  value={editing.platform}
-                  onValueChange={(platform) =>
-                    setEditing((row) => ({ ...row, platform }))
-                  }
+              <DetailsSection
+                title={"بيانات الرابط"}
+                icon={Link2}
+                tone="pastel"
+              >
+                <label className="grid gap-1">
+                  المنصة
+                  <Select
+                    dir={dir}
+                    value={editing.platform}
+                    onValueChange={(platform) =>
+                      setEditing((row) => ({ ...row, platform }))
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {contactPlatforms.map((platform) => (
+                        <SelectItem key={platform} value={platform}>
+                          {platformLabels[platform]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </label>
+                <label className="grid gap-1">
+                  الرابط
+                  <Input
+                    dir="ltr"
+                    value={editing.url}
+                    placeholder={
+                      editing.platform === "EMAIL"
+                        ? "mailto:hello@example.com"
+                        : "https://example.com"
+                    }
+                    onChange={(event) =>
+                      setEditing((row) => ({
+                        ...row,
+                        url: event.target.value,
+                      }))
+                    }
+                  />
+                </label>
+                <label className="grid gap-1">
+                  ترتيب العرض
+                  <Input
+                    type="number"
+                    min="0"
+                    max="32767"
+                    value={editing.displayOrder}
+                    onChange={(event) =>
+                      setEditing((row) => ({
+                        ...row,
+                        displayOrder:
+                          event.target.value === ""
+                            ? 0
+                            : Number(event.target.value),
+                      }))
+                    }
+                  />
+                </label>
+                <label className="flex items-center gap-2">
+                  <Switch
+                    checked={editing.isActive}
+                    onCheckedChange={(isActive) =>
+                      setEditing((row) => ({ ...row, isActive }))
+                    }
+                  />
+                  مفعّل
+                </label>
+                {!valid && (
+                  <p className="text-sm text-destructive">
+                    أدخل رابطاً صالحاً للمنصة المحددة.
+                  </p>
+                )}
+              </DetailsSection>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => setEditing(null)}
                 >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {contactPlatforms.map((platform) => (
-                      <SelectItem key={platform} value={platform}>
-                        {platformLabels[platform]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-              <label className="grid gap-1">
-                الرابط
-                <Input
-                  dir="ltr"
-                  value={editing.url}
-                  placeholder={
-                    editing.platform === "EMAIL"
-                      ? "mailto:hello@example.com"
-                      : "https://example.com"
-                  }
-                  onChange={(event) =>
-                    setEditing((row) => ({
-                      ...row,
-                      url: event.target.value,
-                    }))
-                  }
-                />
-              </label>
-              <label className="grid gap-1">
-                ترتيب العرض
-                <Input
-                  type="number"
-                  min="0"
-                  max="32767"
-                  value={editing.displayOrder}
-                  onChange={(event) =>
-                    setEditing((row) => ({
-                      ...row,
-                      displayOrder:
-                        event.target.value === ""
-                          ? 0
-                          : Number(event.target.value),
-                    }))
-                  }
-                />
-              </label>
-              <label className="flex items-center gap-2">
-                <Switch
-                  checked={editing.isActive}
-                  onCheckedChange={(isActive) =>
-                    setEditing((row) => ({ ...row, isActive }))
-                  }
-                />
-                مفعّل
-              </label>
-              {!valid && (
-                <p className="text-sm text-destructive">
-                  أدخل رابطاً صالحاً للمنصة المحددة.
-                </p>
-              )}
-              <Button type="submit" loading={saving} disabled={!valid || saving}>
-                حفظ
-              </Button>
+                  إلغاء
+                </Button>
+                <Button
+                  type="submit"
+                  loading={saving}
+                  disabled={!valid || saving}
+                >
+                  حفظ
+                </Button>
+              </DialogFooter>
             </form>
-          </DialogContent>
+          </DashboardActionDialog>
         )}
       </Dialog>
     </section>

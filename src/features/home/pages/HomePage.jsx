@@ -30,7 +30,7 @@ export default function HomePage() {
           <HomeProductsSection />
         </ContentReveal>
         <HomeScrollReveal entrance="left">
-          <RentalRequestBanner />
+          <SaleRequestsSection />
         </HomeScrollReveal>
         <HomeScrollReveal entrance="rise">
           <WhyLoopySection />
@@ -42,7 +42,7 @@ export default function HomePage() {
           <BoxOfferSection />
         </HomeScrollReveal>
         <HomeScrollReveal entrance="left">
-          <SaleRequestsSection />
+          <RentalRequestBanner />
         </HomeScrollReveal>
         <HomeScrollReveal entrance="lift">
           <EnvironmentSection />

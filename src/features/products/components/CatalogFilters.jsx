@@ -161,7 +161,7 @@ export function CatalogFilters({
                     )}
                   </label>
                 )}
-                <label className="grid gap-1 text-label">
+                {/* <label className="grid gap-1 text-label">
                   التوفّر
                   <select
                     name="availability"
@@ -174,7 +174,7 @@ export function CatalogFilters({
                     <option value="low">كمية محدودة</option>
                     <option value="out">غير متوفر</option>
                   </select>
-                </label>
+                </label> */}
               </>
             )}
             <label className="grid gap-1 text-label">

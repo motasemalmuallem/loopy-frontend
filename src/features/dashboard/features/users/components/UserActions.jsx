@@ -1,35 +1,22 @@
-import { useRef, useState } from "react";
-import {
-  Eye,
-  MapPin,
-  MoreHorizontal,
-  Pencil,
-  Save,
-  UserRound,
-} from "lucide-react";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import { DashboardLoopieIllustration } from "@/features/dashboard/ui/dashboard-overlay";
+import { DetailsSection } from "@/features/dashboard/ui/details-section";
+import { useId, useRef, useState } from "react";
+import { Eye, MapPin, Pencil, Save, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { useUpdateUser } from "../hooks/useUsers.js";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Button } from "../../../../../shared/components/ui/button";
+import { Dialog } from "../../../../../shared/components/ui/dialog";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../../../../shared/components/ui/dialog";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "../../../../../shared/components/ui/dropdown-menu";
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import { Input } from "../../../../../shared/components/ui/input";
-import { RowActionButton } from "../../../ui/row-action-button";
 import { UserDetails } from "./UserDetails";
 
 export function UserActions({ row }) {
+  const formId = useId();
   const [editing, setEditing] = useState(false);
   const [viewing, setViewing] = useState(false);
   const menuTrigger = useRef(null);
@@ -54,35 +41,27 @@ export function UserActions({ row }) {
 
   return (
     <>
-      <DropdownMenu dir={getDashboardDirection()}>
-        <DropdownMenuTrigger asChild>
-          <RowActionButton
-            ref={menuTrigger}
-            label={`إجراءات ${name}`}
-            icon={MoreHorizontal}
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          align="end"
-          onCloseAutoFocus={(event) => {
-            if (editing || viewing) event.preventDefault();
+      <RowActionsMenu
+        label={`إجراءات ${name}`}
+        triggerRef={menuTrigger}
+        onCloseAutoFocus={(event) => {
+          if (editing || viewing) event.preventDefault();
+        }}
+      >
+        <RowActionItem onSelect={() => setViewing(true)}>
+          <Eye aria-hidden="true" />
+          عرض التفاصيل
+        </RowActionItem>
+        <RowActionItem
+          onSelect={() => {
+            edit.reset();
+            setEditing(true);
           }}
         >
-          <DropdownMenuItem onSelect={() => setViewing(true)}>
-            <Eye aria-hidden="true" />
-            عرض التفاصيل
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => {
-              edit.reset();
-              setEditing(true);
-            }}
-          >
-            <Pencil aria-hidden="true" />
-            تعديل
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <Pencil aria-hidden="true" />
+          تعديل
+        </RowActionItem>
+      </RowActionsMenu>
       <UserDetails
         row={row}
         open={viewing}
@@ -96,46 +75,21 @@ export function UserActions({ row }) {
           setEditing(open);
         }}
       >
-        <DialogContent
+        <DashboardActionDialog
           dir={getDashboardDirection()}
+          className="max-h-[calc(100dvh-2rem)]"
+          title="تعديل المستخدم"
+          description={
+            <>
+              {name} · <bdi dir="ltr">{row.id}</bdi>
+            </>
+          }
+          icon={Pencil}
+          illustration={<DashboardLoopieIllustration />}
+          closeDisabled={edit.isPending}
           onCloseAutoFocus={restoreMenuFocus}
-        >
-          <DialogHeader>
-            <DialogTitle>تعديل المستخدم</DialogTitle>
-            <DialogDescription>
-              {name} · <bdi>{row.id}</bdi>
-            </DialogDescription>
-          </DialogHeader>
-          <form onSubmit={submitEdit} className="grid gap-4">
-            <label className="grid gap-1.5 text-label">
-              الاسم
-              <Input
-                name="name"
-                icon={UserRound}
-                placeholder="مثال: ريم حسن"
-                defaultValue={name}
-                required
-                disabled={edit.isPending}
-              />
-            </label>
-            <label className="grid gap-1.5 text-label">
-              المدينة
-              <Input
-                name="city"
-                icon={MapPin}
-                placeholder="مثال: دمشق"
-                defaultValue={
-                  row.fields["المدينة"] === "—" ? "" : row.fields["المدينة"]
-                }
-                disabled={edit.isPending}
-              />
-            </label>
-            {edit.isError && (
-              <p role="alert" className="text-label text-error">
-                {edit.error.message}
-              </p>
-            )}
-            <DialogFooter className="mt-0">
+          footer={
+            <>
               <Button
                 type="button"
                 variant="outline"
@@ -144,12 +98,54 @@ export function UserActions({ row }) {
               >
                 إلغاء
               </Button>
-              <Button type="submit" icon={Save} loading={edit.isPending}>
+              <Button
+                type="submit"
+                form={formId}
+                icon={Save}
+                loading={edit.isPending}
+              >
                 حفظ التعديل
               </Button>
-            </DialogFooter>
+            </>
+          }
+        >
+          <form id={formId} onSubmit={submitEdit} className="grid gap-4">
+            <DetailsSection
+              title="بيانات المستخدم"
+              icon={UserRound}
+              tone="pastel"
+            >
+              <label className="grid gap-1.5 text-label">
+                الاسم
+                <Input
+                  name="name"
+                  icon={UserRound}
+                  placeholder="مثال: ريم حسن"
+                  defaultValue={name}
+                  required
+                  disabled={edit.isPending}
+                />
+              </label>
+              <label className="grid gap-1.5 text-label">
+                المدينة
+                <Input
+                  name="city"
+                  icon={MapPin}
+                  placeholder="مثال: دمشق"
+                  defaultValue={
+                    row.fields["المدينة"] === "—" ? "" : row.fields["المدينة"]
+                  }
+                  disabled={edit.isPending}
+                />
+              </label>
+              {edit.isError && (
+                <p role="alert" className="text-label text-error">
+                  {edit.error.message}
+                </p>
+              )}
+            </DetailsSection>
           </form>
-        </DialogContent>
+        </DashboardActionDialog>
       </Dialog>
     </>
   );

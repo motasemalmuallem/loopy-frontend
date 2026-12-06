@@ -50,7 +50,7 @@ export default function DashboardLayout({ worker = false }) {
         <div id="dashboard-main" tabIndex={-1}>
           <Suspense
             fallback={
-              <LoadingIndicator label="جارٍ تحميل القسم…" className="p-4" />
+              <LoadingIndicator layout="page" label="جارٍ تحميل القسم…" />
             }
           >
             <motion.div

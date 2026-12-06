@@ -1,3 +1,9 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
+import { ReceiptText, Truck, UserRound } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -18,7 +24,6 @@ import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -34,13 +39,7 @@ import { saleDeliveryLabels } from "../api/orders-api";
 
 export function SaleWorkflowDetails({ listing, showProduct = false }) {
   const product = productValues(listing);
-  const entries = [
-    ...(showProduct
-      ? ["id", "condition", "age", "height", "price", "stock"].map((key) => [
-          productText(key),
-          product[key],
-        ])
-      : []),
+  const sellerEntries = [
     ["العميل", listing.sellerName],
     ["البريد الإلكتروني", listing.customerEmail],
     ["عدد الصور", listing.imageCount],
@@ -50,12 +49,16 @@ export function SaleWorkflowDetails({ listing, showProduct = false }) {
       listing.estimate &&
         `${listing.estimate.minPoints}–${listing.estimate.maxPoints}`,
     ],
+  ];
+  const deliveryEntries = [
     [
       "طريقة التسليم",
       listing.delivery && saleDeliveryLabels[listing.delivery.method],
     ],
     ["معلومات التسليم", listing.delivery?.information],
     ["عامل التوصيل", listing.task?.workerName ?? listing.task?.workerId],
+  ];
+  const receiptEntries = [
     ["ملاحظات الفحص", listing.receipt?.notes || null],
     ["استلم بواسطة", listing.receipt?.confirmedBy],
     [
@@ -69,6 +72,22 @@ export function SaleWorkflowDetails({ listing, showProduct = false }) {
         ),
     ],
   ];
+  const groups = [
+    ...(showProduct
+      ? [
+          [
+            "بيانات القطعة",
+            ReceiptText,
+            ["id", "condition", "age", "height", "price", "stock"].map(
+              (key) => [productText(key), product[key]],
+            ),
+          ],
+        ]
+      : []),
+    ["بيانات البائع والتقييم", UserRound, sellerEntries],
+    ["معلومات التسليم", Truck, deliveryEntries],
+    ["الاستلام والفحص", ReceiptText, receiptEntries],
+  ];
   return (
     <>
       {listing.rejectionReason && (
@@ -79,16 +98,31 @@ export function SaleWorkflowDetails({ listing, showProduct = false }) {
           </AlertDescription>
         </Alert>
       )}
-      <dl className="grid gap-3 sm:grid-cols-2">
-        {entries
-          .filter(([, value]) => value != null)
-          .map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-sm text-muted-foreground">{label}</dt>
-              <dd className="wrap-anywhere">{value}</dd>
-            </div>
-          ))}
-      </dl>
+      {groups.map(([title, Icon, entries]) => {
+        const visibleEntries = entries.filter(([, value]) => value != null);
+        return (
+          visibleEntries.length > 0 && (
+            <DetailsSection
+              key={title}
+              title={title}
+              icon={Icon}
+              tone={Icon === Truck ? "pastel" : undefined}
+            >
+              <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+                {visibleEntries.map(([label, value]) => (
+                  <DetailsField
+                    key={label}
+                    inline
+                    label={label}
+                    value={value}
+                    className="py-2"
+                  />
+                ))}
+              </dl>
+            </DetailsSection>
+          )
+        );
+      })}
     </>
   );
 }
@@ -230,7 +264,7 @@ export function SaleReviewDialog({
         if (!open && !pending) onClose();
       }}
     >
-      <DialogContent
+      <DashboardDialogContent
         dir={getDashboardDirection()}
         className="max-h-[90dvh] overflow-y-auto"
       >
@@ -248,6 +282,7 @@ export function SaleReviewDialog({
           <>
             {listing.images?.[0] && (
               <img
+                loading="lazy"
                 src={listing.images[0]}
                 alt={listing.name}
                 className="size-24 rounded-surface object-contain"
@@ -367,7 +402,7 @@ export function SaleReviewDialog({
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
+      </DashboardDialogContent>
     </Dialog>
   );
 }

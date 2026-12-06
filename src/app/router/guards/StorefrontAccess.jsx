@@ -8,7 +8,8 @@ export default function StorefrontAccess() {
   const restoring = useAuthStore((state) => state.isRestoring);
   const isAdmin = useIsAdmin();
 
-  if (restoring) return <LoadingIndicator label="جارٍ التحقق من جلستك…" />;
+  if (restoring)
+    return <LoadingIndicator layout="viewport" label="جارٍ التحقق من جلستك…" />;
   if (isAdmin) {
     return <Navigate replace to={paths.admin} />;
   }

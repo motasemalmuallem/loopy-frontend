@@ -23,14 +23,14 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
-import {
-  clearCart,
-  removeCartItem,
-  updateCartQuantity,
-} from "../api/commerce.js";
+import { clearCart, updateCartQuantity } from "../api/commerce.js";
 import { CartItems } from "../components/CartItems.jsx";
 import { CartSummary } from "../components/CartSummary.jsx";
-import { useCartMutation, useCartQuery } from "../hooks/useCart.js";
+import {
+  useCartMutation,
+  useCartQuery,
+  useRemoveCartItem,
+} from "../hooks/useCart.js";
 
 const tabClass =
   "group/cart-tab min-h-11 min-w-0 gap-2 rounded-xl px-2.5 font-bold text-foreground hover:bg-loopie-soft-blue hover:text-primary data-[state=active]:border-transparent! data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! data-[state=active]:shadow-sm! after:hidden sm:min-w-36 sm:px-4";
@@ -41,9 +41,7 @@ export default function CartPage() {
   const [search, setSearch] = useSearchParams();
   const receiptId = isMockMode ? null : search.get("checkout");
   const query = useCartQuery();
-  const remove = useCartMutation((line) =>
-    removeCartItem(line.itemId, line.id),
-  );
+  const remove = useRemoveCartItem();
   const clear = useCartMutation(clearCart);
   const updateQuantity = useCartMutation(updateCartQuantity);
   const cart = query.data;
@@ -140,10 +138,7 @@ export default function CartPage() {
               />
             )}
             {query.isPending && (
-              <LoadingIndicator
-                label="جارٍ تحميل السلة…"
-                className="rounded-3xl border border-primary/15 bg-primary-foreground/50 p-8 text-center text-muted-foreground"
-              />
+              <LoadingIndicator layout="page" label="جارٍ تحميل السلة…" />
             )}
             {query.isError && (
               <div
@@ -196,7 +191,25 @@ export default function CartPage() {
                       onQuantityChange={(line, quantity) =>
                         updateQuantity.mutate(
                           { line, quantity },
-                          { onError: errorToast },
+                          {
+                            onError: (error) => {
+                              const message = error.message
+                                ?.trim()
+                                .toLowerCase()
+                                .replace(/\.$/, "");
+                              if (
+                                quantity > line.quantity &&
+                                message ===
+                                  "selection is not currently available"
+                              ) {
+                                toast.error("ما في كمية إضافية من هالقطعة", {
+                                  description: "الكمية بسلتك بقيت متل ما هي.",
+                                });
+                                return;
+                              }
+                              errorToast(error);
+                            },
+                          },
                         )
                       }
                     />

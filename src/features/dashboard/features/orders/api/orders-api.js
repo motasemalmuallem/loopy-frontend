@@ -11,6 +11,7 @@ import {
 } from "@/features/dashboard/features/products/utils/product-rules";
 import { adminData } from "@/shared/mocks/admin-data.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
+import { publicMediaUrl } from "@/shared/api/publicMedia.js";
 import apiClient from "@/lib/api/apiClient.js";
 import {
   assignDeliveryWorker,
@@ -190,6 +191,18 @@ const saleListingPath = (id) =>
   `/admin/sale-requests/${encodeURIComponent(id)}`;
 
 function normalizeSaleListing(row) {
+  const imageEntries = [...(row.images ?? [])].sort(
+    (first, second) => first.sortOrder - second.sortOrder,
+  );
+  const images = imageEntries.flatMap(({ storageKey }) => {
+    const match = /^(?:\/?media\/|\/)?([\w-]+)\/([^/?#]+)$/.exec(storageKey);
+    if (!match || match[2] === "." || match[2] === "..") return [];
+    const [, collection, filename] = match;
+    return [
+      publicMediaUrl(`/media/${collection}/${encodeURIComponent(filename)}`),
+    ];
+  });
+
   return {
     ...row,
     condition: row.condition.toLowerCase(),
@@ -201,8 +214,8 @@ function normalizeSaleListing(row) {
     sellerId: row.seller?.id,
     sellerName: row.seller?.fullName ?? row.seller?.name,
     customerEmail: row.seller?.email,
-    imageCount: row.images?.length,
-    images: [],
+    imageCount: imageEntries.length,
+    images,
     estimate:
       row.estimateMinPoints != null && row.estimateMaxPoints != null
         ? { minPoints: row.estimateMinPoints, maxPoints: row.estimateMaxPoints }

@@ -13,15 +13,16 @@ export function RecordListPanel({ children }) {
   );
 }
 
-export function RecordListToolbar({ children, layout = "wrap" }) {
+export function RecordListToolbar({ children, layout = "wrap", className }) {
   return (
     <div
       data-record-list-toolbar
-      className={
+      className={cn(
         layout === "two-filters"
           ? "grid grid-cols-[repeat(2,minmax(0,7.5rem))_minmax(0,1fr)] items-end gap-x-3 gap-y-4 border-b border-border-subtle bg-muted/55 p-4 sm:grid-cols-[8.5rem_8.5rem_auto] sm:p-5 xl:grid-cols-[minmax(0,1fr)_8.5rem_8.5rem_auto]"
-          : "flex flex-wrap items-end gap-3 border-b border-border-subtle bg-muted/55 p-4 sm:p-5"
-      }
+          : "flex flex-wrap items-end gap-3 border-b border-border-subtle bg-muted/55 p-4 sm:p-5",
+        className,
+      )}
     >
       {children}
     </div>

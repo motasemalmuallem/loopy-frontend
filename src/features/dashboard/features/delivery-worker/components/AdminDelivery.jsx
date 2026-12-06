@@ -1,5 +1,24 @@
-import { useState } from "react";
-import { Eye, UserPlus } from "lucide-react";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import {
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
+import { useRef, useState } from "react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Eye,
+  Mail,
+  MapPin,
+  Truck,
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { date, number } from "../../../api/admin-api";
 import { QueryState } from "../../../components/Records";
@@ -13,17 +32,13 @@ import {
   RecordSearch,
   RecordClearFilters,
 } from "../../../ui/record-list";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import { TablePagination } from "../../../ui/table-pagination";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogHeader,
-  DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -99,13 +114,15 @@ function AddWorker({ dir }) {
       <DialogTrigger asChild>
         <Button icon={UserPlus}>إضافة عامل</Button>
       </DialogTrigger>
-      <DialogContent dir={dir}>
-        <DialogHeader>
-          <DialogTitle>إضافة عامل توصيل</DialogTitle>
-          <DialogDescription>
-            أدخلي البريد الإلكتروني المؤكّد لحساب مسجّل بالموقع.
-          </DialogDescription>
-        </DialogHeader>
+      <DashboardActionDialog
+        dir={dir}
+        className="max-h-dvh"
+        title="إضافة عامل توصيل"
+        description="أدخل البريد الإلكتروني المؤكّد لحساب مسجّل بالموقع."
+        icon={Truck}
+        illustration={<DashboardLoopieIllustration />}
+        closeDisabled={mutation.isPending}
+      >
         <form
           className="grid gap-3"
           onSubmit={(event) => {
@@ -120,27 +137,39 @@ function AddWorker({ dir }) {
             });
           }}
         >
-          <label className="grid gap-1 text-label">
-            البريد الإلكتروني
-            <Input
-              name="email"
-              type="email"
-              dir="ltr"
-              autoComplete="email"
-              disabled={mutation.isPending}
-              required
-            />
-          </label>
-          {mutation.isError && (
-            <p role="alert" className="text-sm text-error">
-              {mutation.error.status === 409 &&
-              mutation.error.message.includes(
-                "registered account with verified email",
-              )
-                ? "لازم يكون العامل مسجّلاً بالموقع وبريده الإلكتروني مؤكّداً."
-                : mutation.error.message}
-            </p>
-          )}
+          <DetailsSection title="بيانات الحساب" icon={UserPlus} tone="pastel">
+            <label className="grid gap-1.5 text-label">
+              البريد الإلكتروني
+              <Input
+                name="email"
+                type="email"
+                icon={Mail}
+                placeholder="name@example.com"
+                dir="ltr"
+                autoComplete="email"
+                aria-invalid={mutation.isError}
+                aria-describedby={
+                  mutation.isError ? "delivery-worker-email-error" : undefined
+                }
+                disabled={mutation.isPending}
+                required
+              />
+            </label>
+            {mutation.isError && (
+              <p
+                id="delivery-worker-email-error"
+                role="alert"
+                className="text-sm text-error"
+              >
+                {mutation.error.status === 409 &&
+                mutation.error.message.includes(
+                  "registered account with verified email",
+                )
+                  ? "لازم يكون العامل مسجّلاً بالموقع وبريده الإلكتروني مؤكّداً."
+                  : mutation.error.message}
+              </p>
+            )}
+          </DetailsSection>
           <DialogFooter>
             <Button
               type="button"
@@ -150,12 +179,12 @@ function AddWorker({ dir }) {
             >
               إلغاء
             </Button>
-            <Button type="submit" loading={mutation.isPending}>
+            <Button type="submit" icon={UserPlus} loading={mutation.isPending}>
               إضافة
             </Button>
           </DialogFooter>
         </form>
-      </DialogContent>
+      </DashboardActionDialog>
     </Dialog>
   );
 }
@@ -195,41 +224,110 @@ export function DeliveryWorkers({ dir }) {
   );
 }
 
-function TaskDetails({ task, worker, dir }) {
+function TaskStatus({ status }) {
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <RowActionButton
-          icon={Eye}
-          label={`عرض تفاصيل مهمة ${task.customerName}`}
-        />
-      </DialogTrigger>
-      <DialogContent dir={dir} className="max-h-dvh overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>تفاصيل مهمة التوصيل</DialogTitle>
-          <DialogDescription>{kinds[task.kind] ?? task.kind}</DialogDescription>
-        </DialogHeader>
-        <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
-          {[
-            ["العميل", task.customerName],
-            ["الهاتف", task.customerPhone && <bdi>{task.customerPhone}</bdi>],
-            ["العامل", worker],
-            ["الحالة", statuses[task.taskStatus] ?? task.taskStatus],
-            ["طريقة التسليم", methods[task.method]],
-            ["العنوان", task.address],
-            ["تاريخ التعيين", date(task.assignedAt)],
-            ["تاريخ الإنجاز", date(task.completedAt)],
-            ["مرجع السجل", <bdi>{task.referenceId}</bdi>],
-            ["الملاحظات", task.notes],
-          ].map(([label, value]) => (
-            <div key={label} className="min-w-0 wrap-anywhere">
-              <dt className="text-caption text-muted-foreground">{label}</dt>
-              <dd className="mt-1">{value || "—"}</dd>
-            </div>
+    <Badge
+      className="whitespace-normal"
+      variant={
+        status === "completed"
+          ? "success"
+          : status === "refused"
+            ? "destructive"
+            : "secondary"
+      }
+    >
+      {statuses[status] ?? status}
+    </Badge>
+  );
+}
+
+function TaskDetails({ task, worker, dir }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef(null);
+  const sections = [
+    [
+      "معلومات المهمة",
+      ClipboardList,
+      [
+        ["العميل", task.customerName],
+        [
+          "الهاتف",
+          task.customerPhone && <bdi dir="ltr">{task.customerPhone}</bdi>,
+        ],
+        ["العامل", worker],
+        [
+          "مرجع السجل",
+          task.referenceId && <bdi dir="ltr">{task.referenceId}</bdi>,
+        ],
+      ],
+    ],
+    [
+      "معلومات التوصيل",
+      MapPin,
+      [
+        ["طريقة التسليم", methods[task.method]],
+        ["العنوان", task.address],
+        ["الملاحظات", task.notes],
+      ],
+    ],
+    [
+      "مواعيد المهمة",
+      CalendarDays,
+      [
+        ["تاريخ التعيين", date(task.assignedAt)],
+        ["تاريخ الإنجاز", date(task.completedAt)],
+      ],
+    ],
+  ];
+  return (
+    <>
+      <RowActionsMenu
+        label={`إجراءات مهمة ${task.customerName}`}
+        triggerRef={trigger}
+        onCloseAutoFocus={(event) => {
+          if (open) event.preventDefault();
+        }}
+      >
+        <RowActionItem onSelect={() => setOpen(true)}>
+          <Eye aria-hidden="true" /> عرض التفاصيل
+        </RowActionItem>
+      </RowActionsMenu>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DashboardDetailsSheet
+          dir={dir}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+          header={
+            <DashboardOverlayHeader
+              title="تفاصيل مهمة التوصيل"
+              description={kinds[task.kind] ?? task.kind}
+              icon={Truck}
+              status={<TaskStatus status={task.taskStatus} />}
+              illustration={<DashboardLoopieIllustration />}
+            />
+          }
+          footer={<DashboardOverlayWave />}
+        >
+          {sections.map(([title, icon, fields]) => (
+            <DetailsSection key={title} title={title} icon={icon} tone="pastel">
+              <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+                {fields.map(([label, value]) => (
+                  <DetailsField
+                    key={label}
+                    inline
+                    label={label}
+                    value={value}
+                    className="py-2"
+                  />
+                ))}
+              </dl>
+            </DetailsSection>
           ))}
-        </dl>
-      </DialogContent>
-    </Dialog>
+        </DashboardDetailsSheet>
+      </Dialog>
+    </>
   );
 }
 
@@ -295,18 +393,7 @@ export function DeliveryTasks({ dir }) {
                       <TableCell>{task.customerName}</TableCell>
                       <TableCell>{worker}</TableCell>
                       <TableCell>
-                        <Badge
-                          className="whitespace-normal"
-                          variant={
-                            task.taskStatus === "completed"
-                              ? "success"
-                              : task.taskStatus === "refused"
-                                ? "destructive"
-                                : "secondary"
-                          }
-                        >
-                          {statuses[task.taskStatus] ?? task.taskStatus}
-                        </Badge>
+                        <TaskStatus status={task.taskStatus} />
                       </TableCell>
                       <TableCell>
                         <TaskDetails task={task} dir={dir} worker={worker} />

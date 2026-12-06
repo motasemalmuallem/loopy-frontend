@@ -277,7 +277,7 @@ export default function NotificationsPage() {
           </form>
 
           {query.isPending ? (
-            <LoadingIndicator label="جارٍ تحميل الإشعارات..." />
+            <LoadingIndicator layout="page" label="جارٍ تحميل الإشعارات..." />
           ) : query.isError ? (
             <QueryError
               message="تعذّر تحميل الإشعارات."

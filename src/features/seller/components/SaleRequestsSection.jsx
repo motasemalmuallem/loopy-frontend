@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { ChevronLeft, PackageOpen, Plus, Shirt } from "lucide-react";
 import { Link, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { paths } from "@/app/router/paths.js";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Button } from "@/shared/components/ui/button";
+import { Badge } from "@/shared/components/ui/badge.jsx";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +40,29 @@ const dateFormat = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
   timeZone: "Asia/Damascus",
 });
+
+const statusVariants = {
+  APPROVED: "warning",
+  PUBLISHED: "success",
+  REJECTED: "destructive",
+  PRICE_REJECTED: "secondary",
+  AWAITING_RECEIPT: "info",
+  PICKUP_ASSIGNED: "info",
+};
+
+function SaleStatus({ status }) {
+  return (
+    <Badge variant={statusVariants[status?.toUpperCase()] ?? "outline"}>
+      {statusLabel(status)}
+    </Badge>
+  );
+}
+
+function SaleDate({ value }) {
+  const timestamp = Date.parse(value);
+  if (!Number.isFinite(timestamp)) return null;
+  return <time dateTime={value}>{dateFormat.format(timestamp)}</time>;
+}
 
 export function SaleRequestsSection({ userId }) {
   const [search, setSearch] = useSearchParams();
@@ -103,10 +128,17 @@ export function SaleRequestsSection({ userId }) {
   }
 
   return (
-    <div className="grid gap-3">
-      <Button asChild className="justify-self-end">
-        <Link to={paths.sellPiece}>عرض قطعة للبيع</Link>
-      </Button>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          تابعي حالة عروضك وراجعي التقييم بالنقاط.
+        </p>
+        <Button asChild variant="storefront" className="w-full sm:w-auto">
+          <Link to={paths.sellPiece}>
+            <Plus aria-hidden="true" /> عرض قطعة للبيع
+          </Link>
+        </Button>
+      </div>
       {list.isPending ? (
         <LoadingIndicator label="جارٍ تحميل عروض البيع…" />
       ) : list.isError ? (
@@ -121,32 +153,47 @@ export function SaleRequestsSection({ userId }) {
           </Button>
         </div>
       ) : rows.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid gap-3 xl:grid-cols-2">
           {rows.map((entry) => (
             <li
               key={entry.id}
-              className="grid min-w-0 gap-2 rounded-2xl border border-primary/15 p-4"
+              className="grid min-w-0 gap-3 rounded-2xl border border-primary/15 bg-background/70 p-3 sm:p-4"
             >
-              <h3 className="font-bold wrap-anywhere">{entry.name}</h3>
-              <p className="text-sm text-muted-foreground">
-                {statusLabel(entry.status)}
-              </p>
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-loopie-soft-blue text-primary">
+                  <Shirt aria-hidden="true" className="size-5" />
+                </span>
+                <div className="grid min-w-0 gap-1">
+                  <h3 className="font-extrabold wrap-anywhere">{entry.name}</h3>
+                  {entry.createdAt && (
+                    <p className="text-caption text-muted-foreground">
+                      <SaleDate value={entry.createdAt} />
+                    </p>
+                  )}
+                  <SaleStatus status={entry.status} />
+                </div>
+              </div>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="justify-self-start"
+                className="justify-self-end"
                 onClick={() => setRequest(entry.id)}
               >
-                عرض التفاصيل
+                {entry.status?.toUpperCase() === "APPROVED" &&
+                !entry.deliveryMethod
+                  ? "مراجعة التقييم"
+                  : "عرض التفاصيل"}
+                <ChevronLeft aria-hidden="true" />
               </Button>
             </li>
           ))}
         </ul>
       ) : (
-        <p className="rounded-2xl border border-dashed border-border p-5 text-center text-muted-foreground">
-          ما في عروض بيع بعد.
-        </p>
+        <div className="grid justify-items-center gap-2 rounded-2xl border border-dashed border-border p-6 text-center">
+          <PackageOpen aria-hidden="true" className="size-8 text-primary" />
+          <p className="font-semibold">ما في عروض بيع بعد.</p>
+        </div>
       )}
 
       <Dialog
@@ -156,13 +203,12 @@ export function SaleRequestsSection({ userId }) {
         }}
       >
         <DialogContent dir="rtl">
-          <DialogHeader>
-            <DialogTitle>{request?.name ?? "تفاصيل العرض"}</DialogTitle>
-            <DialogDescription>
-              {request
-                ? statusLabel(request.status)
-                : "أحدث حالة لطلب بيع القطعة."}
-            </DialogDescription>
+          <DialogHeader className="border-b border-border pb-3">
+            <DialogTitle className="wrap-anywhere">
+              {request?.name ?? "تفاصيل العرض"}
+            </DialogTitle>
+            <DialogDescription>أحدث حالة لطلب بيع القطعة</DialogDescription>
+            {request && <SaleStatus status={request.status} />}
           </DialogHeader>
           {detail.isPending ? (
             <LoadingIndicator label="جارٍ تحميل التفاصيل…" />
@@ -195,13 +241,15 @@ export function SaleRequestsSection({ userId }) {
                 )}
                 {(request.estimateMinPoints ?? request.minPoints) != null &&
                   (request.estimateMaxPoints ?? request.maxPoints) != null && (
-                    <p>
-                      التقييم المتوقع{" "}
-                      <bdi>
-                        {request.estimateMinPoints ?? request.minPoints}–
-                        {request.estimateMaxPoints ?? request.maxPoints}
-                      </bdi>{" "}
-                      نقطة
+                    <p className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-loopie-soft-blue p-3 font-semibold">
+                      التقييم المتوقع
+                      <strong className="text-primary">
+                        <bdi dir="ltr">
+                          {request.estimateMinPoints ?? request.minPoints}–
+                          {request.estimateMaxPoints ?? request.maxPoints}
+                        </bdi>{" "}
+                        نقطة
+                      </strong>
                     </p>
                   )}
                 {request.finalPoints != null && (
@@ -358,9 +406,7 @@ export function SaleRequestsSection({ userId }) {
                         className="flex flex-wrap justify-between gap-2 py-2"
                       >
                         <span>{statusLabel(entry.status)}</span>
-                        <time dateTime={entry.createdAt}>
-                          {dateFormat.format(new Date(entry.createdAt))}
-                        </time>
+                        <SaleDate value={entry.createdAt} />
                       </li>
                     ))}
                   </ul>

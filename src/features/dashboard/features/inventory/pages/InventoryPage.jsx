@@ -30,7 +30,7 @@ import {
   RecordListToolbar,
   RecordSearch,
 } from "../../../ui/record-list";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import { Filter } from "../../../ui/select-filter";
 import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
 import {
@@ -42,7 +42,10 @@ import {
 } from "../../../../../shared/components/ui/table";
 import { TablePagination } from "../../../ui/table-pagination";
 import { useLocalTablePage } from "../../../hooks/useLocalTablePage";
-import { InventoryDialog, StatusBadge } from "../components/InventoryDialog.jsx";
+import {
+  InventoryDialog,
+  StatusBadge,
+} from "../components/InventoryDialog.jsx";
 import { statuses } from "../utils/inventory-ui.js";
 
 const emptyFilters = { query: "", size: "", status: "" };
@@ -115,8 +118,8 @@ export default function InventoryPage() {
     pagination.setPage(1);
   }
 
-  function openDialog(event, mode, id) {
-    opener.current = event.currentTarget;
+  function openDialog(trigger, mode, id) {
+    opener.current = trigger;
     setNotice("");
     setDialog({ mode, id });
   }
@@ -143,7 +146,7 @@ export default function InventoryPage() {
             ref={addButton}
             type="button"
             icon={Plus}
-            onClick={(event) => openDialog(event, "add")}
+            onClick={(event) => openDialog(event.currentTarget, "add")}
           >
             إضافة قطعة
           </Button>
@@ -157,7 +160,10 @@ export default function InventoryPage() {
             value: number.format(summary[key]),
           }))}
         />
-        <DashboardSectionHeading title="قطع المخزون" description="راجع حالة كل قطعة وتوفّرها." />
+        <DashboardSectionHeading
+          title="قطع المخزون"
+          description="راجع حالة كل قطعة وتوفّرها."
+        />
         <RecordListPanel>
           <RecordListToolbar layout={toolbarLayout}>
             <RecordSearch
@@ -248,24 +254,22 @@ export default function InventoryPage() {
                       <UnitReferences unit={unit} />
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center justify-center gap-0.5">
-                        <RowActionButton
-                          icon={Eye}
-                          label="عرض"
-                          aria-label={`تفاصيل القطعة ${unit.id}`}
-                          onClick={(event) =>
-                            openDialog(event, "details", unit.id)
+                      <RowActionsMenu label={`إجراءات القطعة ${unit.id}`}>
+                        <RowActionItem
+                          onSelect={(_, trigger) =>
+                            openDialog(trigger, "details", unit.id)
                           }
-                        />
-                        <RowActionButton
-                          icon={Pencil}
-                          label="تعديل"
-                          aria-label={`تعديل القطعة ${unit.id}`}
-                          onClick={(event) =>
-                            openDialog(event, "edit", unit.id)
+                        >
+                          <Eye aria-hidden="true" /> عرض التفاصيل
+                        </RowActionItem>
+                        <RowActionItem
+                          onSelect={(_, trigger) =>
+                            openDialog(trigger, "edit", unit.id)
                           }
-                        />
-                      </div>
+                        >
+                          <Pencil aria-hidden="true" /> تعديل
+                        </RowActionItem>
+                      </RowActionsMenu>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -289,7 +293,6 @@ export default function InventoryPage() {
         unit={selectedUnit}
         sizes={sizes}
         onDismiss={() => setDialog(null)}
-        onEdit={() => setDialog({ mode: "edit", id: selectedUnit.id })}
         onSave={handleSave}
         onCloseAutoFocus={(event) => {
           event.preventDefault();

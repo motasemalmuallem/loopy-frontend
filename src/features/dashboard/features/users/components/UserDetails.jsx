@@ -1,16 +1,20 @@
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import {
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import {
+  DetailsSection,
+  DetailsField,
+} from "@/features/dashboard/ui/details-section";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
-import { Package, ShoppingBag, Store, UserRound } from "lucide-react";
+import { Activity, Package, ShoppingBag, Store, UserRound } from "lucide-react";
 import { number } from "@/features/dashboard/api/admin-api";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
 import { Badge } from "../../../../../shared/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "../../../../../shared/components/ui/dialog";
-import { SummaryMetrics } from "../../../../../shared/components/ui/summary-metrics";
+import { Dialog } from "../../../../../shared/components/ui/dialog";
+import { Button } from "../../../../../shared/components/ui/button";
 import { useUser } from "../hooks/useUsers.js";
 
 export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
@@ -21,96 +25,92 @@ export function UserDetails({ row, open, onOpenChange, onCloseAutoFocus }) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
+      <DashboardDetailsSheet
         dir={getDashboardDirection()}
-        className="max-w-2xl"
         onCloseAutoFocus={onCloseAutoFocus}
+        footer={<DashboardOverlayWave />}
+        header={
+          <DashboardOverlayHeader
+            title={fields["الاسم"]}
+            description="تفاصيل الحساب"
+            icon={UserRound}
+            illustration={<DashboardLoopieIllustration />}
+            status={
+              fields["الدور"] &&
+              fields["الدور"] !== "—" && (
+                <Badge
+                  variant={admin ? "secondary" : worker ? "warning" : "success"}
+                >
+                  {fields["الدور"]}
+                </Badge>
+              )
+            }
+          />
+        }
       >
-        <DialogHeader className="flex items-center gap-3 space-y-0 border-b pb-4">
-          <span className="grid size-11 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <UserRound className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <DialogTitle className="wrap-anywhere">
-              {fields["الاسم"]}
-            </DialogTitle>
-            <DialogDescription>
-              تفاصيل الحساب · <bdi>{row.id}</bdi>
-            </DialogDescription>
-          </div>
-        </DialogHeader>
-
         {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
-        {query.isError && <p role="alert">{query.error.message}</p>}
-        <section className="space-y-2">
-          <h3 className="text-label">بيانات الحساب</h3>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-4 rounded-surface border bg-muted/40 p-4">
+        {query.isError && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle p-3">
+            <p role="alert" className="text-sm text-error">
+              {query.error.message}
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => query.refetch()}
+            >
+              إعادة المحاولة
+            </Button>
+          </div>
+        )}
+        <DetailsSection title="بيانات الحساب" icon={UserRound}>
+          <dl className="divide-y divide-border-subtle rounded-xl bg-muted/35 px-3">
             {Object.entries({
+              "معرّف الحساب": <bdi dir="ltr">{row.id}</bdi>,
               الهاتف: fields["الهاتف"],
               المدينة: fields["المدينة"],
-              الدور: fields["الدور"],
               "البريد الإلكتروني": fields["البريد الإلكتروني"],
               "تاريخ الإنشاء": fields["تاريخ الإنشاء"],
               البائع: fields["البائع"],
             }).map(([label, value]) => (
-              <div key={label} className="min-w-0">
-                <dt className="text-caption text-muted-foreground">{label}</dt>
-                <dd className="mt-1 text-sm font-medium wrap-anywhere">
-                  {label === "الدور" ? (
-                    <Badge
-                      variant={
-                        admin ? "secondary" : worker ? "warning" : "success"
-                      }
-                      className={
-                        admin ? "bg-primary/10 text-primary" : undefined
-                      }
-                    >
-                      {value}
-                    </Badge>
+              <DetailsField
+                key={label}
+                inline
+                className="py-2"
+                label={label}
+                value={
+                  ["الهاتف", "البريد الإلكتروني"].includes(label) &&
+                  value &&
+                  value !== "—" ? (
+                    <bdi dir="ltr">{value}</bdi>
                   ) : (
-                    <bdi>{value}</bdi>
-                  )}
-                </dd>
-              </div>
+                    value
+                  )
+                }
+              />
             ))}
           </dl>
-        </section>
+        </DetailsSection>
 
-        <section className="mt-5 space-y-2">
-          <h3 className="text-label">نشاط الحساب</h3>
-          <SummaryMetrics
-            label="نشاط الحساب"
-            items={[
-              {
-                label: "طلبات مؤكدة",
-                value:
-                  userProfile?.orders == null
-                    ? "—"
-                    : number(userProfile.orders),
-                icon: ShoppingBag,
-                tone: "primary",
-              },
-              {
-                label: "قطع معروضة",
-                value:
-                  userProfile?.listings == null
-                    ? "—"
-                    : number(userProfile.listings),
-                icon: Store,
-                tone: "success",
-              },
-              {
-                label: "اشتراكات",
-                value:
-                  userProfile?.subscriptions == null
-                    ? "—"
-                    : number(userProfile.subscriptions),
-                icon: Package,
-              },
-            ]}
-          />
-        </section>
-      </DialogContent>
+        <DetailsSection title="نشاط الحساب" icon={Activity} tone="pastel">
+          <dl className="grid gap-2 rounded-xl bg-card p-3 sm:grid-cols-3">
+            {[
+              ["طلبات مؤكدة", userProfile?.orders, ShoppingBag],
+              ["قطع معروضة", userProfile?.listings, Store],
+              ["اشتراكات", userProfile?.subscriptions, Package],
+            ].map(([label, count, icon]) => (
+              <DetailsField
+                key={label}
+                label={label}
+                icon={icon}
+                value={count == null ? null : number(count)}
+                className="text-center"
+              />
+            ))}
+          </dl>
+        </DetailsSection>
+      </DashboardDetailsSheet>
     </Dialog>
   );
 }

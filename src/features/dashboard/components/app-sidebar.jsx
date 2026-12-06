@@ -21,8 +21,8 @@ export function AppSidebar({ side = "right", worker = false, ...props }) {
           className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="flex shrink-0 items-center gap-1.5">
-            <img src={icon} alt="" className="h-8 w-auto" />
-            <img src={wordmark} alt="" className="w-20" />
+            <img loading="lazy" src={icon} alt="" className="h-8 w-auto" />
+            <img loading="lazy" src={wordmark} alt="" className="w-20" />
           </span>
           {worker && (
             <span className="border-s border-sidebar-border ps-3 text-caption">

@@ -1,7 +1,12 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
 import { useState } from "react";
 import { Inbox, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { Alert, AlertDescription, AlertTitle } from "../../../shared/components/ui/alert";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "../../../shared/components/ui/alert";
 import { Badge } from "../../../shared/components/ui/badge";
 import { Button } from "../../../shared/components/ui/button";
 import {
@@ -18,7 +23,6 @@ import { ConfirmationDialog } from "../../../shared/components/ui/confirmation-d
 import {
   Dialog,
   DialogClose,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -35,7 +39,10 @@ import { EmptyState } from "../../../shared/components/ui/empty-state";
 import { Input } from "../../../shared/components/ui/input";
 import { Label } from "../../../shared/components/ui/label";
 import { Pagination } from "../../../shared/components/ui/pagination";
-import { RadioGroup, RadioGroupItem } from "../../../shared/components/ui/radio-group";
+import {
+  RadioGroup,
+  RadioGroupItem,
+} from "../../../shared/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -55,7 +62,12 @@ import {
   TableRow,
   TableState,
 } from "../../../shared/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../../shared/components/ui/tabs";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../../../shared/components/ui/tabs";
 import { Textarea } from "../../../shared/components/ui/textarea";
 import {
   Tooltip,
@@ -297,7 +309,7 @@ export default function DashboardUIShowcase() {
               <DialogTrigger asChild>
                 <Button variant="outline">فتح نافذة</Button>
               </DialogTrigger>
-              <DialogContent dir="rtl">
+              <DashboardDialogContent dir="rtl">
                 <DialogHeader>
                   <DialogTitle>تعديل الملاحظات</DialogTitle>
                   <DialogDescription>
@@ -318,7 +330,7 @@ export default function DashboardUIShowcase() {
                     </Button>
                   </DialogClose>
                 </DialogFooter>
-              </DialogContent>
+              </DashboardDialogContent>
             </Dialog>
             <ConfirmationDialog
               dir="rtl"

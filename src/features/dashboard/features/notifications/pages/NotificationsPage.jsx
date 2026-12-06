@@ -1,5 +1,10 @@
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
-import { Bell, ClipboardCheck, ClipboardList } from "lucide-react";
+import { Bell, ClipboardCheck, ClipboardList, Truck } from "lucide-react";
+import {
+  sectionTabsLabelClass,
+  sectionTabsListClass,
+  sectionTabsTriggerClass,
+} from "@/features/dashboard/ui/section-tab-styles.js";
 import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections";
 import { QueryState } from "@/features/dashboard/components/Records";
 import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
@@ -27,6 +32,11 @@ const stats = [
   ["completed", "مهام مكتملة", ClipboardCheck, "success"],
 ];
 const number = new Intl.NumberFormat("ar-SY");
+const tabs = [
+  ["notifications", "الإشعارات", Bell],
+  ["tasks", "المهام", ClipboardList],
+  ...(!isMockMode ? [["delivery", "مهام التوصيل", Truck]] : []),
+];
 
 export default function NotificationsPage() {
   const notifications = useNotifications();
@@ -56,13 +66,18 @@ export default function NotificationsPage() {
         <Tabs defaultValue="notifications" dir={direction}>
           <TabsList
             aria-label="الإشعارات والمهام"
-            className="h-auto! max-w-full flex-wrap"
+            className={`${sectionTabsListClass} ${isMockMode ? "grid-cols-2" : "grid-cols-3"}`}
           >
-            <TabsTrigger value="notifications">الإشعارات</TabsTrigger>
-            <TabsTrigger value="tasks">المهام</TabsTrigger>
-            {!isMockMode && (
-              <TabsTrigger value="delivery">مهام التوصيل</TabsTrigger>
-            )}
+            {tabs.map(([value, label, Icon]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className={sectionTabsTriggerClass}
+              >
+                <Icon aria-hidden="true" />
+                <span className={sectionTabsLabelClass}>{label}</span>
+              </TabsTrigger>
+            ))}
           </TabsList>
           <TabsContent value="notifications" className="min-w-0 space-y-3 pt-3">
             <DashboardSectionHeading

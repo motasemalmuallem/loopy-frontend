@@ -1,17 +1,29 @@
-import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+  DashboardDialogContent,
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import { DashboardActionDialog } from "@/features/dashboard/ui/dashboard-action-dialog";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
+import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { useAdminRentals } from "@/features/rental/hooks/useAdminRentals.js";
+import { RentalRecords, RentalSummary } from "../components/RentalRecords";
+import {
+  RowActionsMenu,
+  RowActionItem,
+} from "@/features/dashboard/ui/row-actions-menu";
 import {
   SalePreparationActions,
   SaleReviewDialog,
   SaleWorkflowDetails,
 } from "../components/SaleReviewDialog";
 import { useSearchParams } from "react-router";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
@@ -30,7 +42,8 @@ import {
   ListFilter,
   Trash2,
   PackageCheck,
-  MoreHorizontal,
+  MapPin,
+  Truck,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -40,7 +53,6 @@ import { Button } from "@/shared/components/ui/button.jsx";
 import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -53,6 +65,11 @@ import {
   TabsTrigger,
 } from "@/shared/components/ui/tabs.jsx";
 import { EmptyState } from "@/shared/components/ui/empty-state.jsx";
+import {
+  sectionTabsLabelClass,
+  sectionTabsListClass,
+  sectionTabsTriggerClass,
+} from "@/features/dashboard/ui/section-tab-styles.js";
 import { Input } from "@/shared/components/ui/input.jsx";
 import { ConfirmationDialog } from "@/shared/components/ui/confirmation-dialog.jsx";
 import { PageHeader } from "@/shared/components/ui/page-header.jsx";
@@ -64,7 +81,6 @@ import {
   RecordListToolbar,
   RecordSearch,
 } from "@/features/dashboard/ui/record-list.jsx";
-import { RowActionButton } from "@/features/dashboard/ui/row-action-button.jsx";
 import { SummaryMetrics } from "@/shared/components/ui/summary-metrics.jsx";
 import { Filter } from "@/features/dashboard/ui/select-filter.jsx";
 import {
@@ -164,6 +180,33 @@ const orderStatusLabels = isMockMode
       completed: "مكتمل",
       cancelled: "ملغي",
     };
+const orderStatusGroups = [
+  [
+    "التجهيز والتسليم",
+    Clock3,
+    [
+      "pending",
+      "confirmed",
+      "processing",
+      "ready_for_pickup",
+      "pending_delivery",
+      "out_for_delivery",
+    ],
+  ],
+  [
+    "الإتمام والإلغاء",
+    CircleCheck,
+    ["delivered", "picked_up", "completed", "cancelled"],
+  ],
+].map(([label, icon, statuses]) => ({
+  label,
+  icon,
+  options: statuses
+    .filter((status) => Object.hasOwn(orderStatusLabels, status))
+    .map((status) => [status, orderStatusLabels[status]]),
+}));
+const purchaseFilterLayout = isMockMode ? "wrap" : "two-filters";
+
 const nextOrderStatus = {
   pending: "confirmed",
   confirmed: "processing",
@@ -188,6 +231,7 @@ function FieldError({ id, children }) {
 }
 
 function OrderForm({ products, busy, onCancel, onSave }) {
+  const formId = useId();
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
@@ -282,468 +326,528 @@ function OrderForm({ products, busy, onCancel, onSave }) {
   }
 
   return (
-    <form className="min-w-0 space-y-4" onSubmit={submit}>
-      <DialogHeader>
-        <DialogTitle>إضافة طلب</DialogTitle>
-        <DialogDescription>
-          اختر العميل والمنتجات والكميات. يُحسب المجموع تلقائياً بالنقاط.
-        </DialogDescription>
-      </DialogHeader>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {isMockMode ? (
-          <>
-            <label className="grid gap-1 text-label">
-              اسم العميل
-              <Input
-                maxLength={100}
-                value={customerName}
-                aria-invalid={Boolean(errors["customer.name"])}
-                aria-describedby={
-                  errors["customer.name"]
-                    ? "order-customer-name-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setCustomerName(event.target.value);
-                  clearError("customer.name");
-                }}
-              />
-              <FieldError id="order-customer-name-error">
-                {errors["customer.name"]}
-              </FieldError>
-            </label>
-            <label className="grid gap-1 text-label">
-              رقم الهاتف
-              <Input
-                type="tel"
-                maxLength={32}
-                value={customerPhone}
-                aria-invalid={Boolean(errors["customer.phone"])}
-                aria-describedby={
-                  errors["customer.phone"]
-                    ? "order-customer-phone-error"
-                    : undefined
-                }
-                onChange={(event) => {
-                  setCustomerPhone(event.target.value);
-                  clearError("customer.phone");
-                }}
-              />
-              <FieldError id="order-customer-phone-error">
-                {errors["customer.phone"]}
-              </FieldError>
-            </label>
-          </>
-        ) : (
-          <div className="grid gap-2 sm:col-span-2">
-            <label className="grid gap-1 text-label">
-              البحث عن عميل
-              <Input
-                type="search"
-                placeholder="الاسم أو البريد الإلكتروني أو رقم الهاتف"
-                value={customerSearch}
-                maxLength={255}
-                disabled={busy}
-                onChange={(event) => {
-                  setCustomerSearch(event.target.value);
-                  setCustomerId("");
-                  clearError("userId");
-                }}
-              />
-            </label>
-            <Select
-              dir={getDashboardDirection()}
-              value={customerId}
-              disabled={busy || !customers.data?.length}
-              onValueChange={(value) => {
-                setCustomerId(value);
-                clearError("userId");
-              }}
-            >
-              <SelectTrigger
-                className="w-full"
-                aria-label="العميل المسجّل"
-                aria-invalid={Boolean(errors.userId)}
-                aria-describedby="order-customer-error"
-              >
-                <SelectValue placeholder="اختر العميل المسجّل" />
-              </SelectTrigger>
-              <SelectContent>
-                {customers.data?.map((user) => (
-                  <SelectItem key={user.id} value={user.id}>
-                    {[user.name, user.email ?? user.phoneNumber]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {customerSearch.trim().length >= 2 && (
-              <p role="status" className="text-sm text-muted-foreground">
-                {customers.isError
-                  ? "تعذّر البحث عن العملاء."
-                  : customers.isFetching
-                    ? "جارٍ البحث…"
-                    : customers.data?.length === 0
-                      ? "ما في حسابات نشطة مطابقة."
-                      : null}
-              </p>
-            )}
-            <FieldError id="order-customer-error">{errors.userId}</FieldError>
+    <DashboardActionDialog
+      dir={getDashboardDirection()}
+      className="max-h-[calc(100dvh-2rem)] max-w-2xl"
+      title="إضافة طلب"
+      description="اختر العميل والمنتجات والكميات. يُحسب المجموع تلقائياً بالنقاط."
+      icon={Package}
+      illustration={<DashboardLoopieIllustration />}
+      closeDisabled={busy}
+      footer={
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <div aria-live="polite">
+            <p className="text-sm font-bold text-primary">
+              المجموع <bdi>{formatNumber(total)} نقطة</bdi>
+            </p>
+            <FieldError id="order-total-error">{errors.pointsSpent}</FieldError>
           </div>
-        )}
-        {isMockMode ? (
-          <label className="grid gap-1 text-label sm:col-span-2">
-            الحالة
-            <Select
-              dir={getDashboardDirection()}
-              value={status}
-              onValueChange={(value) => {
-                setStatus(value);
-                clearError("status");
-              }}
-            >
-              <SelectTrigger
-                className="w-full"
-                aria-invalid={Boolean(errors.status)}
-                aria-describedby={
-                  errors.status ? "order-status-error" : undefined
-                }
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(mockOrderStatusLabels).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <FieldError id="order-status-error">{errors.status}</FieldError>
-          </label>
-        ) : (
-          <div className="grid gap-2 sm:col-span-2">
-            <label htmlFor="order-fulfillment" className="text-label">
-              طريقة الحصول على الطلب
-            </label>
-            <Select
-              dir={getDashboardDirection()}
-              value={fulfillment}
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onCancel}
               disabled={busy}
-              onValueChange={(value) => {
-                setFulfillment(value);
-                clearError("pickupLocationId");
-                clearError("deliveryAddress");
-              }}
             >
-              <SelectTrigger id="order-fulfillment" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="pickup">استلام من نقطة لوبي</SelectItem>
-                <SelectItem value="delivery">توصيل إلى عنوان العميل</SelectItem>
-              </SelectContent>
-            </Select>
-            {fulfillment === "delivery" ? (
-              <label className="grid gap-1 text-label">
-                عنوان التوصيل
-                <Input
-                  value={deliveryAddress}
-                  maxLength={500}
-                  disabled={busy}
-                  aria-invalid={Boolean(errors.deliveryAddress)}
-                  aria-describedby={
-                    errors.deliveryAddress
-                      ? "order-delivery-address-error"
-                      : undefined
-                  }
-                  onChange={(event) => {
-                    setDeliveryAddress(event.target.value);
-                    clearError("deliveryAddress");
-                  }}
-                />
-                <FieldError id="order-delivery-address-error">
-                  {errors.deliveryAddress}
-                </FieldError>
-              </label>
-            ) : (
+              إلغاء
+            </Button>
+            <Button type="submit" form={formId} loading={busy}>
+              إنشاء الطلب
+            </Button>
+          </div>
+        </div>
+      }
+    >
+      <form id={formId} className="grid min-w-0 gap-4" onSubmit={submit}>
+        <DetailsSection title="معلومات العميل" icon={UserRound}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {isMockMode ? (
               <>
-                <label htmlFor="order-pickup-location" className="text-label">
-                  نقطة الاستلام
+                <label className="grid gap-1 text-label">
+                  اسم العميل
+                  <Input
+                    maxLength={100}
+                    value={customerName}
+                    aria-invalid={Boolean(errors["customer.name"])}
+                    aria-describedby={
+                      errors["customer.name"]
+                        ? "order-customer-name-error"
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setCustomerName(event.target.value);
+                      clearError("customer.name");
+                    }}
+                  />
+                  <FieldError id="order-customer-name-error">
+                    {errors["customer.name"]}
+                  </FieldError>
+                </label>
+                <label className="grid gap-1 text-label">
+                  رقم الهاتف
+                  <Input
+                    type="tel"
+                    maxLength={32}
+                    value={customerPhone}
+                    aria-invalid={Boolean(errors["customer.phone"])}
+                    aria-describedby={
+                      errors["customer.phone"]
+                        ? "order-customer-phone-error"
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setCustomerPhone(event.target.value);
+                      clearError("customer.phone");
+                    }}
+                  />
+                  <FieldError id="order-customer-phone-error">
+                    {errors["customer.phone"]}
+                  </FieldError>
+                </label>
+              </>
+            ) : (
+              <div className="grid gap-2 sm:col-span-2">
+                <label className="grid gap-1 text-label">
+                  البحث عن عميل
+                  <Input
+                    type="search"
+                    placeholder="الاسم أو البريد الإلكتروني أو رقم الهاتف"
+                    value={customerSearch}
+                    maxLength={255}
+                    disabled={busy}
+                    onChange={(event) => {
+                      setCustomerSearch(event.target.value);
+                      setCustomerId("");
+                      clearError("userId");
+                    }}
+                  />
                 </label>
                 <Select
                   dir={getDashboardDirection()}
-                  value={pickupLocationId}
-                  disabled={busy || !pickupLocations.data?.length}
+                  value={customerId}
+                  disabled={busy || !customers.data?.length}
                   onValueChange={(value) => {
-                    setPickupLocationId(value);
-                    clearError("pickupLocationId");
+                    setCustomerId(value);
+                    clearError("userId");
                   }}
                 >
                   <SelectTrigger
-                    id="order-pickup-location"
                     className="w-full"
-                    aria-invalid={Boolean(errors.pickupLocationId)}
-                    aria-describedby={
-                      errors.pickupLocationId ? "order-pickup-error" : undefined
-                    }
+                    aria-label="العميل المسجّل"
+                    aria-invalid={Boolean(errors.userId)}
+                    aria-describedby="order-customer-error"
                   >
-                    <SelectValue
-                      placeholder={
-                        pickupLocations.isPending
-                          ? "جارٍ تحميل نقاط الاستلام…"
-                          : "اختر نقطة الاستلام"
-                      }
-                    />
+                    <SelectValue placeholder="اختر العميل المسجّل" />
                   </SelectTrigger>
                   <SelectContent>
-                    {pickupLocations.data?.map(({ id, name, address }) => (
-                      <SelectItem key={id} value={id}>
-                        {[name, address].filter(Boolean).join(" · ")}
+                    {customers.data?.map((user) => (
+                      <SelectItem key={user.id} value={user.id}>
+                        {[user.name, user.email ?? user.phoneNumber]
+                          .filter(Boolean)
+                          .join(" · ")}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {pickupLocations.isError && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center gap-2 text-sm text-error"
-                  >
-                    تعذّر تحميل نقاط الاستلام.
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => pickupLocations.refetch()}
-                    >
-                      إعادة المحاولة
-                    </Button>
-                  </div>
-                )}
-                {pickupLocations.data?.length === 0 && (
+                {customerSearch.trim().length >= 2 && (
                   <p role="status" className="text-sm text-muted-foreground">
-                    ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
+                    {customers.isError
+                      ? "تعذّر البحث عن العملاء."
+                      : customers.isFetching
+                        ? "جارٍ البحث…"
+                        : customers.data?.length === 0
+                          ? "ما في حسابات نشطة مطابقة."
+                          : null}
                   </p>
                 )}
-                <FieldError id="order-pickup-error">
-                  {errors.pickupLocationId}
+                <FieldError id="order-customer-error">
+                  {errors.userId}
                 </FieldError>
-              </>
+              </div>
             )}
-            <p className="text-sm text-muted-foreground">
-              يتأكّد الطلب عند نجاح الدفع.
-            </p>
           </div>
-        )}
-      </div>
-      <fieldset className="min-w-0 space-y-3">
-        <legend className="text-label font-semibold">المنتجات</legend>
-        {items.map((item, index) => {
-          const selected = products.find(
-            (product) => product.id === item.productId,
-          );
-          return (
-            <div
-              className="grid min-w-0 gap-3 rounded-md border p-3 md:grid-cols-[minmax(0,1fr)_7rem_auto]"
-              key={index}
-            >
-              <label className="grid gap-1 text-label">
-                المنتج
-                <Select
-                  dir={getDashboardDirection()}
-                  value={item.productId}
-                  onValueChange={(productId) =>
-                    updateItem(index, { productId })
-                  }
-                >
-                  <SelectTrigger
-                    className="w-full"
-                    aria-invalid={Boolean(errors[`items.${index}.productId`])}
-                    aria-describedby={
-                      errors[`items.${index}.productId`]
-                        ? `order-product-${index}-error`
-                        : undefined
-                    }
-                  >
-                    <SelectValue placeholder="اختر منتجاً" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {products.map((product) => (
-                      <SelectItem
-                        key={product.id}
-                        value={product.id}
-                        disabled={
-                          !product.stock && product.id !== item.productId
-                        }
-                      >
-                        {product.name} · {formatNumber(product.price)} نقطة
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError id={`order-product-${index}-error`}>
-                  {errors[`items.${index}.productId`]}
-                </FieldError>
-              </label>
-              <label className="grid gap-1 text-label">
-                الكمية
-                <Input
-                  type="number"
-                  min="1"
-                  max={selected?.stock}
-                  step="1"
-                  value={item.quantity}
-                  aria-invalid={Boolean(errors[`items.${index}.quantity`])}
-                  aria-describedby={
-                    errors[`items.${index}.quantity`]
-                      ? `order-quantity-${index}-error`
-                      : undefined
-                  }
-                  onChange={(event) =>
-                    updateItem(index, { quantity: event.target.value })
-                  }
-                />
-                <FieldError id={`order-quantity-${index}-error`}>
-                  {errors[`items.${index}.quantity`]}
-                </FieldError>
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                className="min-h-11 w-full md:w-auto md:self-end"
-                disabled={items.length === 1}
-                onClick={() => {
-                  clearItemErrors();
-                  setItems((current) =>
-                    current.filter((_, itemIndex) => itemIndex !== index),
-                  );
+        </DetailsSection>
+        <DetailsSection
+          title={isMockMode ? "حالة الطلب" : "معلومات التسليم"}
+          icon={Truck}
+          tone="pastel"
+        >
+          {isMockMode ? (
+            <label className="grid gap-1 text-label sm:col-span-2">
+              الحالة
+              <Select
+                dir={getDashboardDirection()}
+                value={status}
+                onValueChange={(value) => {
+                  setStatus(value);
+                  clearError("status");
                 }}
               >
-                إزالة
-              </Button>
+                <SelectTrigger
+                  className="w-full"
+                  aria-invalid={Boolean(errors.status)}
+                  aria-describedby={
+                    errors.status ? "order-status-error" : undefined
+                  }
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(mockOrderStatusLabels).map(
+                    ([value, label]) => (
+                      <SelectItem key={value} value={value}>
+                        {label}
+                      </SelectItem>
+                    ),
+                  )}
+                </SelectContent>
+              </Select>
+              <FieldError id="order-status-error">{errors.status}</FieldError>
+            </label>
+          ) : (
+            <div className="grid gap-2 sm:col-span-2">
+              <label htmlFor="order-fulfillment" className="text-label">
+                طريقة الحصول على الطلب
+              </label>
+              <Select
+                dir={getDashboardDirection()}
+                value={fulfillment}
+                disabled={busy}
+                onValueChange={(value) => {
+                  setFulfillment(value);
+                  clearError("pickupLocationId");
+                  clearError("deliveryAddress");
+                }}
+              >
+                <SelectTrigger id="order-fulfillment" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pickup">استلام من نقطة لوبي</SelectItem>
+                  <SelectItem value="delivery">
+                    توصيل إلى عنوان العميل
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              {fulfillment === "delivery" ? (
+                <label className="grid gap-1 text-label">
+                  عنوان التوصيل
+                  <Input
+                    value={deliveryAddress}
+                    placeholder="المدينة، المنطقة، والشارع"
+                    maxLength={500}
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.deliveryAddress)}
+                    aria-describedby={
+                      errors.deliveryAddress
+                        ? "order-delivery-address-error"
+                        : undefined
+                    }
+                    onChange={(event) => {
+                      setDeliveryAddress(event.target.value);
+                      clearError("deliveryAddress");
+                    }}
+                  />
+                  <FieldError id="order-delivery-address-error">
+                    {errors.deliveryAddress}
+                  </FieldError>
+                </label>
+              ) : (
+                <>
+                  <label htmlFor="order-pickup-location" className="text-label">
+                    نقطة الاستلام
+                  </label>
+                  <Select
+                    dir={getDashboardDirection()}
+                    value={pickupLocationId}
+                    disabled={busy || !pickupLocations.data?.length}
+                    onValueChange={(value) => {
+                      setPickupLocationId(value);
+                      clearError("pickupLocationId");
+                    }}
+                  >
+                    <SelectTrigger
+                      id="order-pickup-location"
+                      className="w-full"
+                      aria-invalid={Boolean(errors.pickupLocationId)}
+                      aria-describedby={
+                        errors.pickupLocationId
+                          ? "order-pickup-error"
+                          : undefined
+                      }
+                    >
+                      <SelectValue
+                        placeholder={
+                          pickupLocations.isPending
+                            ? "جارٍ تحميل نقاط الاستلام…"
+                            : "اختر نقطة الاستلام"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {pickupLocations.data?.map(({ id, name, address }) => (
+                        <SelectItem key={id} value={id}>
+                          {[name, address].filter(Boolean).join(" · ")}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {pickupLocations.isError && (
+                    <div
+                      role="alert"
+                      className="flex flex-wrap items-center gap-2 text-sm text-error"
+                    >
+                      تعذّر تحميل نقاط الاستلام.
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => pickupLocations.refetch()}
+                      >
+                        إعادة المحاولة
+                      </Button>
+                    </div>
+                  )}
+                  {pickupLocations.data?.length === 0 && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      ما في نقاط استلام متاحة. فعّل نقطة من الإعدادات.
+                    </p>
+                  )}
+                  <FieldError id="order-pickup-error">
+                    {errors.pickupLocationId}
+                  </FieldError>
+                </>
+              )}
+              <p className="text-sm text-muted-foreground">
+                يتأكّد الطلب عند نجاح الدفع.
+              </p>
             </div>
-          );
-        })}
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 w-full sm:w-auto"
-          onClick={() => {
-            clearItemErrors();
-            setItems((current) => [...current, emptyItem()]);
-          }}
-        >
-          <Plus aria-hidden="true" />
-          إضافة منتج
-        </Button>
-      </fieldset>
-      <p className="text-label font-semibold">
-        المجموع: <bdi>{formatNumber(total)} نقطة</bdi>
-      </p>
-      <FieldError id="order-total-error">{errors.pointsSpent}</FieldError>
-      <DialogFooter className="sm:items-center">
-        <Button
-          className="min-h-11 w-full sm:w-auto"
-          type="button"
-          variant="outline"
-          onClick={onCancel}
-        >
-          إلغاء
-        </Button>
-        <Button
-          className="min-h-11 w-full sm:w-auto"
-          type="submit"
-          loading={busy}
-        >
-          إنشاء الطلب
-        </Button>
-      </DialogFooter>
-    </form>
+          )}
+        </DetailsSection>
+        <DetailsSection title="المنتجات" icon={ShoppingBag}>
+          {items.map((item, index) => {
+            const selected = products.find(
+              (product) => product.id === item.productId,
+            );
+            return (
+              <div
+                className="grid min-w-0 gap-3 rounded-xl border border-border-subtle bg-card p-3 md:grid-cols-[minmax(0,1fr)_7rem_auto]"
+                key={index}
+              >
+                <label className="grid gap-1 text-label">
+                  المنتج
+                  <Select
+                    dir={getDashboardDirection()}
+                    value={item.productId}
+                    onValueChange={(productId) =>
+                      updateItem(index, { productId })
+                    }
+                  >
+                    <SelectTrigger
+                      className="w-full"
+                      aria-invalid={Boolean(errors[`items.${index}.productId`])}
+                      aria-describedby={
+                        errors[`items.${index}.productId`]
+                          ? `order-product-${index}-error`
+                          : undefined
+                      }
+                    >
+                      <SelectValue placeholder="اختر منتجاً" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {products.map((product) => (
+                        <SelectItem
+                          key={product.id}
+                          value={product.id}
+                          disabled={
+                            !product.stock && product.id !== item.productId
+                          }
+                        >
+                          {product.name} · {formatNumber(product.price)} نقطة
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError id={`order-product-${index}-error`}>
+                    {errors[`items.${index}.productId`]}
+                  </FieldError>
+                </label>
+                <label className="grid gap-1 text-label">
+                  الكمية
+                  <Input
+                    type="number"
+                    min="1"
+                    max={selected?.stock}
+                    step="1"
+                    value={item.quantity}
+                    aria-invalid={Boolean(errors[`items.${index}.quantity`])}
+                    aria-describedby={
+                      errors[`items.${index}.quantity`]
+                        ? `order-quantity-${index}-error`
+                        : undefined
+                    }
+                    onChange={(event) =>
+                      updateItem(index, { quantity: event.target.value })
+                    }
+                  />
+                  <FieldError id={`order-quantity-${index}-error`}>
+                    {errors[`items.${index}.quantity`]}
+                  </FieldError>
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11 w-full md:w-auto md:self-end"
+                  disabled={items.length === 1}
+                  onClick={() => {
+                    clearItemErrors();
+                    setItems((current) =>
+                      current.filter((_, itemIndex) => itemIndex !== index),
+                    );
+                  }}
+                >
+                  إزالة
+                </Button>
+              </div>
+            );
+          })}
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 w-full sm:w-auto sm:justify-self-start"
+            onClick={() => {
+              clearItemErrors();
+              setItems((current) => [...current, emptyItem()]);
+            }}
+          >
+            <Plus aria-hidden="true" />
+            إضافة منتج
+          </Button>
+        </DetailsSection>
+      </form>
+    </DashboardActionDialog>
   );
 }
 
-function OrderDetails({ order, products, query, onAssignDelivery }) {
+function OrderDetails({ order, products, query }) {
+  const StatusIcon =
+    order.status === "delivered"
+      ? Truck
+      : statusVariants[order.status] === "success"
+        ? Check
+        : order.status === "cancelled"
+          ? X
+          : Clock3;
   return (
-    <DialogContent
+    <DashboardDetailsSheet
       dir={getDashboardDirection()}
-      className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
+      footer={<DashboardOverlayWave />}
+      header={
+        <DashboardOverlayHeader
+          title="تفاصيل طلب الشراء"
+          description={
+            <>
+              رقم الطلب <bdi dir="ltr">{order.id}</bdi>
+            </>
+          }
+          icon={Package}
+          illustration={<DashboardLoopieIllustration />}
+          status={
+            <Badge variant={statusVariants[order.status] ?? "outline"}>
+              <StatusIcon aria-hidden="true" />
+              {orderStatusLabels[order.status] ?? order.status}
+            </Badge>
+          }
+        />
+      }
     >
-      <DialogHeader>
-        <DialogTitle>تفاصيل الطلب</DialogTitle>
-        <DialogDescription>
-          رقم الطلب: <bdi>{order.id}</bdi>
-        </DialogDescription>
-      </DialogHeader>
       {query.isPending && <LoadingIndicator label="جارٍ تحميل التفاصيل…" />}
       {query.isError && <p role="alert">{query.error.message}</p>}
       <OrderSummary order={order} products={products} />
-      {!isMockMode && order.status === "pending_delivery" && (
-        <DialogFooter>
-          <Button type="button" onClick={() => onAssignDelivery(order)}>
-            تعيين عامل توصيل
-          </Button>
-        </DialogFooter>
-      )}
-    </DialogContent>
+    </DashboardDetailsSheet>
   );
 }
 
 function OrderSummary({ order, products }) {
   return (
     <>
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt className="text-caption text-muted-foreground">العميل</dt>
-          <dd>{order.customer.name}</dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">الهاتف</dt>
-          <dd>
-            <bdi>{order.customer.phone}</bdi>
-          </dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">التاريخ</dt>
-          <dd>{formatDate(order.createdAt)}</dd>
-        </div>
-        <div>
-          <dt className="text-caption text-muted-foreground">الحالة</dt>
-          <dd>{orderStatusLabels[order.status]}</dd>
-        </div>
-        {order.pickupAddressSnapshot && (
-          <div className="min-w-0 sm:col-span-2">
-            <dt className="text-caption text-muted-foreground">
-              {order.pickupLocationId ? "نقطة الاستلام" : "عنوان التسليم"}
-            </dt>
-            <dd className="wrap-anywhere">{order.pickupAddressSnapshot}</dd>
-          </div>
+      <DetailsSection title="معلومات الطلب" icon={Package}>
+        <dl className="grid grid-cols-3">
+          <DetailsField
+            label="العميل"
+            value={order.customer.name}
+            icon={UserRound}
+            className="px-1 text-center"
+          />
+          <DetailsField
+            label="المجموع"
+            value={formatNumber(order.pointsSpent) + " نقطة"}
+            icon={CircleDollarSign}
+            className="border-s border-border-subtle px-1 text-center text-primary"
+          />
+          <DetailsField
+            label="تاريخ الطلب"
+            value={formatDate(order.createdAt)}
+            icon={CalendarDays}
+            className="border-s border-border-subtle px-1 text-center"
+          />
+        </dl>
+      </DetailsSection>
+      <DetailsSection title="معلومات التسليم" icon={MapPin} tone="pastel">
+        <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+          <DetailsField
+            inline
+            label={order.pickupLocationId ? "نقطة الاستلام" : "عنوان التسليم"}
+            value={order.pickupAddressSnapshot}
+            className="py-2"
+          />
+          <DetailsField
+            inline
+            label="الهاتف"
+            value={
+              order.customer.phone ? (
+                <bdi>{order.customer.phone}</bdi>
+              ) : undefined
+            }
+            className="py-2"
+          />
+        </dl>
+      </DetailsSection>
+      <DetailsSection title="القطع المطلوبة" icon={ShoppingBag}>
+        {order.items.length ? (
+          <ul className="divide-y divide-border-subtle">
+            {order.items.map((item) => (
+              <li
+                className="flex flex-wrap items-start justify-between gap-2 py-2 text-sm"
+                key={item.id ?? item.productId}
+              >
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="font-semibold">
+                    {item.name ||
+                      products.find((product) => product.id === item.productId)
+                        ?.name ||
+                      "اسم القطعة غير متوفر"}
+                  </p>
+                  <p className="text-caption text-muted-foreground">
+                    <bdi>
+                      {formatNumber(item.quantity)} ×{" "}
+                      {formatNumber(item.unitPoints)}
+                    </bdi>{" "}
+                    نقطة
+                  </p>
+                </div>
+                <bdi className="font-bold text-primary">
+                  {formatNumber(
+                    item.subtotalPoints ?? item.quantity * item.unitPoints,
+                  )}{" "}
+                  نقطة
+                </bdi>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted-foreground">لا توجد تفاصيل للقطع.</p>
         )}
-      </dl>
-      <ul className="space-y-2 border-t pt-3">
-        {order.items.map((item) => (
-          <li
-            className="flex flex-wrap justify-between gap-2"
-            key={item.id ?? item.productId}
-          >
-            <span>
-              {products.find((product) => product.id === item.productId)
-                ?.name ?? item.name}
-              {" · "}
-              {formatNumber(item.quantity)} × {formatNumber(item.unitPoints)}{" "}
-              نقطة
-            </span>
-            <bdi>
-              {formatNumber(
-                item.subtotalPoints ?? item.quantity * item.unitPoints,
-              )}{" "}
-              نقطة
-            </bdi>
-          </li>
-        ))}
-      </ul>
-      <p className="text-end font-semibold">
-        المجموع: <bdi>{formatNumber(order.pointsSpent)} نقطة</bdi>
-      </p>
+      </DetailsSection>
     </>
   );
 }
@@ -802,8 +906,11 @@ function OrderStatusForm({ order, busy, onCancel, onSave }) {
 }
 
 export function OrdersPage() {
-  const [activeTab, setActiveTab] = useState("purchase");
   const [params, setParams] = useSearchParams();
+  const requestedTab = params.get("tab");
+  const activeTab = ["sale", "rentals"].includes(requestedTab)
+    ? requestedTab
+    : "purchase";
   const search = params.get("q") ?? "";
   const requestedStatus = params.get("status");
   const statusFilter = Object.hasOwn(orderStatusLabels, requestedStatus)
@@ -815,6 +922,16 @@ export function OrdersPage() {
     : "30";
   const page = Math.max(1, Number.parseInt(params.get("page"), 10) || 1);
   const pageSize = getTablePageSize(params.get("size") ?? 5);
+
+  function changeTab(tab) {
+    const next = new URLSearchParams(params);
+    if (tab === "rentals" || activeTab === "rentals") {
+      for (const key of ["q", "status", "customer", "page"]) next.delete(key);
+    }
+    if (tab === "purchase") next.delete("tab");
+    else next.set("tab", tab);
+    setParams(next);
+  }
 
   function updateFilters(values) {
     setParams(
@@ -842,6 +959,7 @@ export function OrdersPage() {
   const [listingDialog, setListingDialog] = useState(null);
   const [detailsOrder, setDetailsOrder] = useState(null);
   const [detailsListing, setDetailsListing] = useState(null);
+  const [preparingListing, setPreparingListing] = useState(false);
   const [deletingOrderId, setDeletingOrderId] = useState(null);
   const [deletingListingId, setDeletingListingId] = useState(null);
   const client = useQueryClient();
@@ -881,7 +999,9 @@ export function OrdersPage() {
           purchases.data?.rows?.some((order) => order.items[0]?.productId),
         )),
   );
-  const orderDetail = usePurchaseOrder(detailsOrder?.id);
+  const orderDetail = usePurchaseOrder(detailsOrder?.id ?? deliveryOrder?.id);
+  const currentDeliveryOrder = orderDetail.data ?? deliveryOrder;
+  const rentals = useAdminRentals({ enabled: activeTab === "rentals" });
   const query = activeTab === "sale" ? sales : purchases;
   const refresh = () =>
     Promise.all(
@@ -1001,11 +1121,11 @@ export function OrdersPage() {
       <PageHeader
         divided
         title="الطلبات"
-        description="استعراض وإدارة طلبات الشراء وعروض البيع."
+        description="استعراض وإدارة طلبات الشراء والإيجار وعروض البيع."
         icon={Package}
         breadcrumbs={[{ label: "لوحة الإدارة", to: "/admin" }]}
         action={
-          activeTab !== "sale" && (
+          activeTab === "purchase" && (
             <Button
               icon={Plus}
               disabled={!purchases.data}
@@ -1019,7 +1139,10 @@ export function OrdersPage() {
         }
       />
       <DashboardPanel animated dir={getDashboardDirection()}>
-        {purchaseStats && (
+        {activeTab === "rentals" && (
+          <RentalSummary stats={rentals.data?.stats} />
+        )}
+        {activeTab !== "rentals" && purchaseStats && (
           <SummaryMetrics
             label="ملخّص السوق"
             className="grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-2 xl:grid-cols-4 [&_dt]:whitespace-normal"
@@ -1061,30 +1184,62 @@ export function OrdersPage() {
         <Tabs
           dir={getDashboardDirection()}
           value={activeTab}
-          onValueChange={setActiveTab}
+          onValueChange={changeTab}
           className="space-y-4"
         >
-          <TabsList aria-label="التنقل بين العروض والطلبات">
-            <TabsTrigger value="purchase">
-              <Package aria-hidden="true" />
-              طلبات الشراء
-              <Badge variant="outline">
-                {formatNumber(
-                  purchaseStats?.count ?? purchases.data?.total ?? 0,
+          <TabsList
+            aria-label="التنقل بين العروض والطلبات"
+            className={`${sectionTabsListClass} grid-cols-3`}
+          >
+            {[
+              [
+                "purchase",
+                "طلبات الشراء",
+                Package,
+                purchaseStats?.count ?? purchases.data?.total,
+              ],
+              ["sale", "عروض البيع", ShoppingBag, sales.data?.length],
+              ["rentals", "الإيجار", Shirt, rentals.data?.total],
+            ].map(([value, label, Icon, count]) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className={`group/order-tab ${sectionTabsTriggerClass}`}
+              >
+                <Icon aria-hidden="true" />
+                <span className={sectionTabsLabelClass}>{label}</span>
+                {count != null && (
+                  <Badge
+                    variant="outline"
+                    className="shrink-0 px-1.5 tabular-nums group-data-[state=active]/order-tab:border-primary-foreground/40 group-data-[state=active]/order-tab:text-primary-foreground"
+                  >
+                    {formatNumber(count)}
+                  </Badge>
                 )}
-              </Badge>
-            </TabsTrigger>
-            <TabsTrigger value="sale">
-              <ShoppingBag aria-hidden="true" />
-              عروض البيع
-              {sales.data && (
-                <Badge variant="outline">
-                  {formatNumber(sales.data.length)}
-                </Badge>
-              )}
-            </TabsTrigger>
+              </TabsTrigger>
+            ))}
           </TabsList>
-          {!query.data ? (
+          {activeTab === "rentals" ? (
+            <TabsContent value="rentals" className="min-w-0">
+              <section
+                aria-labelledby="rental-orders-heading"
+                className="space-y-3 text-start"
+              >
+                <div>
+                  <h2
+                    id="rental-orders-heading"
+                    className="text-heading-md text-primary"
+                  >
+                    طلبات الإيجار
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    متابعة طلبات الإيجار من التجهيز والتسليم حتى إرجاع القطع.
+                  </p>
+                </div>
+                <RentalRecords query={rentals} />
+              </section>
+            </TabsContent>
+          ) : !query.data ? (
             query.isError ? (
               <EmptyState
                 role="alert"
@@ -1096,7 +1251,7 @@ export function OrdersPage() {
                 }
               />
             ) : (
-              <LoadingIndicator label="جارٍ تحميل الطلبات…" />
+              <LoadingIndicator layout="page" label="جارٍ تحميل الطلبات…" />
             )
           ) : (
             <>
@@ -1214,67 +1369,76 @@ export function OrdersPage() {
                         const review = (action) =>
                           setSaleReview({ action, listing: product });
                         return (
-                          <DropdownMenu dir={getDashboardDirection()}>
-                            <DropdownMenuTrigger asChild>
-                              <RowActionButton
-                                label={"إجراءات العرض · " + product.name}
-                                icon={MoreHorizontal}
-                              />
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onSelect={() => setDetailsListing(product)}
-                              >
-                                <Eye />
-                                عرض التفاصيل
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!pending}
-                                onSelect={() =>
-                                  setListingDialog({ listing: product })
-                                }
-                              >
-                                <Pencil />
-                                تعديل العرض
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!pending}
-                                onSelect={() => review("approve")}
-                              >
-                                <Check />
-                                موافقة مبدئية
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={!pending}
-                                onSelect={() => review("reject")}
-                              >
-                                <X />
-                                رفض العرض
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={
-                                  product.status !== "awaiting_receipt" ||
-                                  (product.task &&
-                                    product.task.status !== "pending")
-                                }
-                                onSelect={() => review("assign")}
-                              >
-                                <PackageCheck />
-                                تعيين عامل توصيل
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                disabled={
-                                  !pending || deleteListingMutation.isPending
-                                }
-                                onSelect={() =>
-                                  setDeletingListingId(product.id)
-                                }
-                              >
-                                <Trash2 />
-                                حذف العرض
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                          <RowActionsMenu
+                            label={"إجراءات العرض · " + product.name}
+                          >
+                            <RowActionItem
+                              onSelect={() => setDetailsListing(product)}
+                            >
+                              <Eye />
+                              عرض التفاصيل
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={!pending}
+                              onSelect={() =>
+                                setListingDialog({ listing: product })
+                              }
+                            >
+                              <Pencil />
+                              تعديل العرض
+                            </RowActionItem>
+                            {!isMockMode &&
+                              [
+                                "received",
+                                "in_warehouse",
+                                "washing",
+                                "photographed",
+                              ].includes(product.status) && (
+                                <RowActionItem
+                                  onSelect={() => {
+                                    setPreparingListing(true);
+                                    setDetailsListing(product);
+                                  }}
+                                >
+                                  <PackageCheck aria-hidden="true" /> تجهيز
+                                  العرض
+                                </RowActionItem>
+                              )}
+                            <RowActionItem
+                              disabled={!pending}
+                              onSelect={() => review("approve")}
+                            >
+                              <Check />
+                              موافقة مبدئية
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={!pending}
+                              onSelect={() => review("reject")}
+                            >
+                              <X />
+                              رفض العرض
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={
+                                product.status !== "awaiting_receipt" ||
+                                (product.task &&
+                                  product.task.status !== "pending")
+                              }
+                              onSelect={() => review("assign")}
+                            >
+                              <PackageCheck />
+                              تعيين عامل توصيل
+                            </RowActionItem>
+                            <RowActionItem
+                              disabled={
+                                !pending || deleteListingMutation.isPending
+                              }
+                              onSelect={() => setDeletingListingId(product.id)}
+                            >
+                              <Trash2 />
+                              حذف العرض
+                            </RowActionItem>
+                          </RowActionsMenu>
                         );
                       }}
                     />
@@ -1319,30 +1483,30 @@ export function OrdersPage() {
                     </p>
                   </div>
                   <RecordListPanel>
-                    <RecordListToolbar layout="two-filters">
+                    <RecordListToolbar layout={purchaseFilterLayout}>
                       <RecordSearch
-                        layout="two-filters"
+                        layout={purchaseFilterLayout}
                         value={search}
                         placeholder="رقم الطلب أو العميل أو المنتج"
                         onChange={(event) =>
                           updateFilters({ q: event.target.value })
                         }
                       />
-                      <Filter
-                        label="الحالة"
-                        icon={CircleCheck}
-                        compact
-                        value={statusFilter}
-                        options={[
-                          ["all", "جميع الحالات"],
-                          ...Object.entries(orderStatusLabels),
-                        ]}
-                        onChange={(value) =>
-                          updateFilters({
-                            status: value === "all" ? null : value,
-                          })
-                        }
-                      />
+                      {orderStatusGroups.map(({ label, icon, options }) => (
+                        <Filter
+                          key={label}
+                          label={label}
+                          icon={icon}
+                          compact
+                          value={
+                            options.some(([status]) => status === statusFilter)
+                              ? statusFilter
+                              : ""
+                          }
+                          options={[["all", "الكل"], ...options]}
+                          onChange={(status) => updateFilters({ status })}
+                        />
+                      ))}
                       {isMockMode && (
                         <Filter
                           label="الفترة"
@@ -1362,7 +1526,7 @@ export function OrdersPage() {
                         />
                       )}
                       <RecordClearFilters
-                        layout="two-filters"
+                        layout={purchaseFilterLayout}
                         disabled={
                           !search &&
                           statusFilter === "all" &&
@@ -1397,8 +1561,11 @@ export function OrdersPage() {
                         {pageOrders.length ? (
                           pageOrders.map((order) => (
                             <TableRow key={order.id}>
-                              <TableCell>
-                                <bdi className="block max-w-40 break-all font-bold text-primary">
+                              <TableCell className="whitespace-normal">
+                                <bdi
+                                  dir="ltr"
+                                  className="inline-block max-w-44 text-start font-bold wrap-anywhere text-primary"
+                                >
                                   #{order.id}
                                 </bdi>
                               </TableCell>
@@ -1482,49 +1649,41 @@ export function OrdersPage() {
                                 </Badge>
                               </TableCell>
                               <TableCell>
-                                <DropdownMenu dir={getDashboardDirection()}>
-                                  <DropdownMenuTrigger asChild>
-                                    <RowActionButton
-                                      label={"إجراءات الطلب " + order.id}
-                                      icon={MoreHorizontal}
-                                    />
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem
-                                      onSelect={() => setDetailsOrder(order)}
+                                <RowActionsMenu
+                                  label={"إجراءات الطلب " + order.id}
+                                >
+                                  <RowActionItem
+                                    onSelect={() => setDetailsOrder(order)}
+                                  >
+                                    <Eye /> عرض التفاصيل
+                                  </RowActionItem>
+                                  {!isMockMode &&
+                                    order.status === "pending_delivery" && (
+                                      <RowActionItem
+                                        onSelect={() => setDeliveryOrder(order)}
+                                      >
+                                        تعيين عامل توصيل
+                                      </RowActionItem>
+                                    )}
+                                  {(isMockMode ||
+                                    nextOrderStatus[order.status]) && (
+                                    <RowActionItem
+                                      onSelect={() => setDialog({ order })}
                                     >
-                                      <Eye /> عرض التفاصيل
-                                    </DropdownMenuItem>
-                                    {!isMockMode &&
-                                      order.status === "pending_delivery" && (
-                                        <DropdownMenuItem
-                                          onSelect={() =>
-                                            setDeliveryOrder(order)
-                                          }
-                                        >
-                                          تعيين عامل توصيل
-                                        </DropdownMenuItem>
-                                      )}
-                                    {(isMockMode ||
-                                      nextOrderStatus[order.status]) && (
-                                      <DropdownMenuItem
-                                        onSelect={() => setDialog({ order })}
-                                      >
-                                        <Pencil /> تعديل الطلب
-                                      </DropdownMenuItem>
-                                    )}
-                                    {isMockMode && (
-                                      <DropdownMenuItem
-                                        disabled={deleteMutation.isPending}
-                                        onSelect={() =>
-                                          setDeletingOrderId(order.id)
-                                        }
-                                      >
-                                        <Trash2 /> حذف الطلب
-                                      </DropdownMenuItem>
-                                    )}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
+                                      <Pencil /> تعديل الطلب
+                                    </RowActionItem>
+                                  )}
+                                  {isMockMode && (
+                                    <RowActionItem
+                                      disabled={deleteMutation.isPending}
+                                      onSelect={() =>
+                                        setDeletingOrderId(order.id)
+                                      }
+                                    >
+                                      <Trash2 /> حذف الطلب
+                                    </RowActionItem>
+                                  )}
+                                </RowActionsMenu>
                               </TableCell>
                             </TableRow>
                           ))
@@ -1623,18 +1782,22 @@ export function OrdersPage() {
         )}
         {currentListing && (
           <ProductDetails
+            isSaleListing
             showPrice={false}
             product={currentListing}
             query={isMockMode ? undefined : saleDetail}
             t={productText}
-            description="تفاصيل العرض"
+            description={preparingListing ? "تجهيز العرض" : "تفاصيل العرض"}
             renderStatus={(product) => (
               <ListingStatus status={product.status} />
             )}
-            onClose={() => setDetailsListing(null)}
+            onClose={() => {
+              setPreparingListing(false);
+              setDetailsListing(null);
+            }}
           >
             <SaleWorkflowDetails listing={currentListing} />
-            {!isMockMode && saleDetail.isSuccess && (
+            {preparingListing && saleDetail.isSuccess && (
               <SalePreparationActions
                 key={currentListing.id}
                 status={currentListing.status}
@@ -1648,22 +1811,6 @@ export function OrdersPage() {
                 }
               />
             )}
-            {currentListing.status === "awaiting_receipt" &&
-              (!currentListing.task ||
-                currentListing.task.status === "pending") && (
-                <Button
-                  icon={PackageCheck}
-                  onClick={() => {
-                    setSaleReview({
-                      action: "assign",
-                      listing: currentListing,
-                    });
-                    setDetailsListing(null);
-                  }}
-                >
-                  تعيين عامل توصيل
-                </Button>
-              )}
           </ProductDetails>
         )}
         <Dialog
@@ -1672,72 +1819,113 @@ export function OrdersPage() {
             if (!saveMutation.isPending && !open) setDialog(null);
           }}
         >
-          {dialog && (
-            <DialogContent
+          {dialog?.order ? (
+            <DashboardDialogContent
               dir={getDashboardDirection()}
               className="max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto p-4 sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100%-2rem)] sm:p-6"
             >
-              {dialog.order ? (
-                <OrderStatusForm
-                  key={dialog.order.id}
-                  order={dialog.order}
-                  busy={saveMutation.isPending}
-                  onCancel={() => setDialog(null)}
-                  onSave={(input) =>
-                    saveMutation.mutate({ id: dialog.order.id, input })
-                  }
-                />
-              ) : options.data ? (
-                <OrderForm
-                  products={options.data}
-                  busy={saveMutation.isPending}
-                  onCancel={() => setDialog(null)}
-                  onSave={(input, creationKey, callbacks) =>
-                    saveMutation.mutate({ input, creationKey }, callbacks)
+              <OrderStatusForm
+                key={dialog.order.id}
+                order={dialog.order}
+                busy={saveMutation.isPending}
+                onCancel={() => setDialog(null)}
+                onSave={(input) =>
+                  saveMutation.mutate({ id: dialog.order.id, input })
+                }
+              />
+            </DashboardDialogContent>
+          ) : dialog && options.data ? (
+            <OrderForm
+              products={options.data}
+              busy={saveMutation.isPending}
+              onCancel={() => setDialog(null)}
+              onSave={(input, creationKey, callbacks) =>
+                saveMutation.mutate({ input, creationKey }, callbacks)
+              }
+            />
+          ) : dialog ? (
+            <DashboardActionDialog
+              dir={getDashboardDirection()}
+              title="إضافة طلب"
+              description="المنتجات المتاحة للطلب"
+              icon={Package}
+              illustration={<DashboardLoopieIllustration />}
+              footer={
+                <Button variant="outline" onClick={() => setDialog(null)}>
+                  إلغاء
+                </Button>
+              }
+            >
+              {options.isError ? (
+                <EmptyState
+                  role="alert"
+                  title="تعذّر تحميل المنتجات المتاحة"
+                  action={
+                    <Button onClick={() => options.refetch()}>
+                      إعادة المحاولة
+                    </Button>
                   }
                 />
               ) : (
-                <>
-                  <DialogHeader>
-                    <DialogTitle>إضافة طلب</DialogTitle>
-                  </DialogHeader>
-                  {options.isError ? (
-                    <EmptyState
-                      role="alert"
-                      title="تعذّر تحميل المنتجات المتاحة"
-                      action={
-                        <Button onClick={() => options.refetch()}>
-                          إعادة المحاولة
-                        </Button>
-                      }
-                    />
-                  ) : (
-                    <LoadingIndicator label="جارٍ تحميل المنتجات المتاحة…" />
-                  )}
-                </>
+                <LoadingIndicator label="جارٍ تحميل المنتجات المتاحة…" />
               )}
-            </DialogContent>
-          )}
+            </DashboardActionDialog>
+          ) : null}
         </Dialog>
         <Dialog
           open={Boolean(deliveryOrder)}
           onOpenChange={(open) => !open && setDeliveryOrder(null)}
         >
-          {deliveryOrder && (
-            <DialogContent dir={getDashboardDirection()}>
-              <DialogHeader>
-                <DialogTitle>تعيين عامل لتوصيل الطلب</DialogTitle>
-                <DialogDescription>
-                  {deliveryOrder.customer.name}
-                </DialogDescription>
-              </DialogHeader>
+          {currentDeliveryOrder && deliveryOrder && (
+            <DashboardActionDialog
+              dir={getDashboardDirection()}
+              title="تعيين عامل لتوصيل الطلب"
+              description={
+                <>
+                  طلب شراء · <bdi>{currentDeliveryOrder.id}</bdi>
+                </>
+              }
+              icon={Package}
+              illustration={<DashboardLoopieIllustration />}
+              status={
+                <Badge variant="warning">
+                  <Truck aria-hidden="true" />
+                  {orderStatusLabels[currentDeliveryOrder.status] ??
+                    currentDeliveryOrder.status}
+                </Badge>
+              }
+            >
+              {orderDetail.isPending && (
+                <LoadingIndicator label="جارٍ تحميل تفاصيل الطلب…" />
+              )}
+              {orderDetail.isError && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <p role="alert" className="text-sm text-error">
+                    تعذّر تحميل التفاصيل الكاملة.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => orderDetail.refetch()}
+                  >
+                    إعادة المحاولة
+                  </Button>
+                </div>
+              )}
+              <OrderSummary
+                order={currentDeliveryOrder}
+                products={options.data ?? []}
+              />
               <DeliveryAssignmentForm
                 id={deliveryOrder.id}
                 kind="order_delivery"
                 label="عامل التوصيل"
+                className="rounded-xl border border-primary/15 bg-loopie-soft-blue p-4"
+                withCancel
                 onSaved={() => setDeliveryOrder(null)}
               />
-            </DialogContent>
+            </DashboardActionDialog>
           )}
         </Dialog>
         <Dialog
@@ -1749,10 +1937,6 @@ export function OrdersPage() {
               order={orderDetail.data ?? detailsOrder}
               products={options.data ?? []}
               query={orderDetail}
-              onAssignDelivery={(order) => {
-                setDetailsOrder(null);
-                setDeliveryOrder(order);
-              }}
             />
           )}
         </Dialog>

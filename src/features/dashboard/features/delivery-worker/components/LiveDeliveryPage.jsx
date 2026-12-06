@@ -1,16 +1,34 @@
+import {
+  DashboardDialogContent,
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, PackageCheck } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  Eye,
+  MapPin,
+  PackageCheck,
+  Play,
+  Truck,
+  X,
+} from "lucide-react";
 import { exactAmount } from "@/features/wallet/utils/points.js";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { EmptyState } from "@/shared/components/ui/empty-state";
@@ -48,7 +66,19 @@ import {
 } from "../api/worker-tasks.js";
 import { deliveryKinds, deliveryStatuses } from "../api/delivery-labels.js";
 
-function WorkerTaskActions({ task, mutation }) {
+function WorkerTaskActions({ task, accountId }) {
+  const client = useQueryClient();
+  const mutation = useMutation({
+    mutationFn: performWorkerTask,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ["delivery-tasks", accountId] }),
+        client.invalidateQueries({ queryKey: ["admin", "delivery-tasks"] }),
+      ]),
+    onError: (error, { input }) => {
+      if (!input) toast.error(error.message);
+    },
+  });
   const [decision, setDecision] = useState(null);
   const [invalid, setInvalid] = useState(false);
   const isSale = task.kind === "sale_pickup";
@@ -85,125 +115,132 @@ function WorkerTaskActions({ task, mutation }) {
   return (
     <>
       {task.taskStatus === "pending" && (
-        <DialogFooter>
-          <Button
-            type="button"
-            loading={mutation.isPending}
-            onClick={() => run("start")}
-          >
-            بدء المهمة
-          </Button>
-        </DialogFooter>
+        <RowActionButton
+          label="بدء المهمة"
+          icon={Play}
+          disabled={mutation.isPending}
+          onClick={() => run("start")}
+        />
       )}
       {task.taskStatus === "in_progress" &&
         (!isSale ? (
-          <DialogFooter>
-            <Button
-              type="button"
-              loading={mutation.isPending}
-              onClick={() => run("complete")}
-            >
-              إكمال المهمة
-            </Button>
-          </DialogFooter>
-        ) : decision ? (
-          <form className="grid gap-3" onSubmit={submit}>
-            {decision === "confirm-receipt" ? (
-              <>
+          <RowActionButton
+            label="إكمال المهمة"
+            icon={Check}
+            disabled={mutation.isPending}
+            onClick={() => run("complete")}
+          />
+        ) : (
+          <>
+            <RowActionButton
+              label="تأكيد الاستلام"
+              icon={PackageCheck}
+              disabled={mutation.isPending}
+              onClick={() => setDecision("confirm-receipt")}
+            />
+            <RowActionButton
+              label="رفض الاستلام"
+              icon={X}
+              destructive
+              disabled={mutation.isPending}
+              onClick={() => setDecision("refuse-receipt")}
+            />
+          </>
+        ))}
+      {decision && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open && !mutation.isPending) {
+              setDecision(null);
+              setInvalid(false);
+              mutation.reset();
+            }
+          }}
+        >
+          <DashboardDialogContent dir={getDashboardDirection()}>
+            <DialogTitle className="pe-10">
+              {decision === "confirm-receipt"
+                ? "تأكيد الاستلام"
+                : "رفض الاستلام"}
+            </DialogTitle>
+            <DialogDescription className="mb-3">
+              {task.customerName}
+            </DialogDescription>
+            <form className="grid gap-3" onSubmit={submit}>
+              {decision === "confirm-receipt" ? (
+                <>
+                  <label className="grid gap-1 text-label">
+                    التقييم النهائي بالنقاط
+                    <Input
+                      name="finalPoints"
+                      dir="ltr"
+                      inputMode="decimal"
+                      required
+                      maxLength={49}
+                      disabled={mutation.isPending}
+                    />
+                  </label>
+                  <label className="grid gap-1 text-label">
+                    ملاحظات (اختياري)
+                    <Textarea
+                      name="notes"
+                      maxLength={500}
+                      disabled={mutation.isPending}
+                    />
+                  </label>
+                </>
+              ) : (
                 <label className="grid gap-1 text-label">
-                  التقييم النهائي بالنقاط
-                  <Input
-                    name="finalPoints"
-                    dir="ltr"
-                    inputMode="decimal"
-                    required
-                    maxLength={49}
-                    disabled={mutation.isPending}
-                  />
-                </label>
-                <label className="grid gap-1 text-label">
-                  ملاحظات (اختياري)
+                  سبب رفض الاستلام
                   <Textarea
-                    name="notes"
+                    name="reason"
+                    required
                     maxLength={500}
                     disabled={mutation.isPending}
                   />
                 </label>
-              </>
-            ) : (
-              <label className="grid gap-1 text-label">
-                سبب رفض الاستلام
-                <Textarea
-                  name="reason"
-                  required
-                  maxLength={500}
+              )}
+              {invalid && (
+                <p role="alert" className="text-sm text-error">
+                  تحقّق من التقييم أو سبب الرفض قبل الحفظ.
+                </p>
+              )}
+              {mutation.isError && (
+                <p role="alert" className="text-sm text-error">
+                  {mutation.error.message}
+                </p>
+              )}
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
                   disabled={mutation.isPending}
-                />
-              </label>
-            )}
-            {invalid && (
-              <p role="alert" className="text-sm text-error">
-                تحقّق من التقييم أو سبب الرفض قبل الحفظ.
-              </p>
-            )}
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={mutation.isPending}
-                onClick={() => {
-                  setDecision(null);
-                  setInvalid(false);
-                  mutation.reset();
-                }}
-              >
-                رجوع
-              </Button>
-              <Button type="submit" loading={mutation.isPending}>
-                حفظ
-              </Button>
-            </DialogFooter>
-          </form>
-        ) : (
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setDecision("refuse-receipt")}
-            >
-              رفض الاستلام
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setDecision("confirm-receipt")}
-            >
-              تأكيد الاستلام
-            </Button>
-          </DialogFooter>
-        ))}
-      {mutation.isError && (
-        <p role="alert" className="text-sm text-error">
-          {mutation.error.message}
-        </p>
+                  onClick={() => {
+                    setDecision(null);
+                    setInvalid(false);
+                    mutation.reset();
+                  }}
+                >
+                  رجوع
+                </Button>
+                <Button type="submit" loading={mutation.isPending}>
+                  حفظ
+                </Button>
+              </DialogFooter>
+            </form>
+          </DashboardDialogContent>
+        </Dialog>
       )}
     </>
   );
 }
 
 function LiveTaskDialog({ id, accountId, close }) {
-  const client = useQueryClient();
   const root = ["delivery-tasks", accountId];
   const details = useQuery({
     queryKey: [...root, "detail", id],
     queryFn: ({ signal }) => getWorkerTask(id, signal),
-  });
-  const update = useMutation({
-    mutationFn: performWorkerTask,
-    onSuccess: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: root }),
-        client.invalidateQueries({ queryKey: ["admin", "delivery-tasks"] }),
-      ]),
   });
   const image = useMutation({
     mutationFn: (imageId) => getWorkerTaskImage(id, imageId),
@@ -223,47 +260,86 @@ function LiveTaskDialog({ id, accountId, close }) {
   });
   const task = details.data;
   return (
-    <Dialog open onOpenChange={(open) => !open && !update.isPending && close()}>
-      <DialogContent
+    <Dialog open onOpenChange={(open) => !open && close()}>
+      <DashboardDetailsSheet
         dir={getDashboardDirection()}
-        className="max-h-dvh overflow-y-auto"
+        header={
+          <DashboardOverlayHeader
+            title="تفاصيل المهمة"
+            description={
+              task
+                ? (deliveryKinds[task.kind] ?? task.kind)
+                : "مهمة التوصيل المحدّدة"
+            }
+            icon={Truck}
+            status={
+              task && (
+                <Badge
+                  variant={
+                    task.taskStatus === "completed"
+                      ? "success"
+                      : task.taskStatus === "refused"
+                        ? "destructive"
+                        : "secondary"
+                  }
+                >
+                  {deliveryStatuses[task.taskStatus] ?? task.taskStatus}
+                </Badge>
+              )
+            }
+            illustration={<DashboardLoopieIllustration />}
+          />
+        }
+        footer={<DashboardOverlayWave />}
       >
-        <DialogHeader>
-          <DialogTitle>تفاصيل المهمة</DialogTitle>
-          <DialogDescription>
-            {task
-              ? (deliveryKinds[task.kind] ?? task.kind)
-              : "مهمة التوصيل المحدّدة"}
-          </DialogDescription>
-        </DialogHeader>
         {!task ? (
           <QueryState query={details} />
         ) : (
           <>
-            <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
-              {[
-                ["العميل", task.customerName],
+            {[
+              [
+                "معلومات التوصيل",
+                MapPin,
                 [
-                  "الهاتف",
-                  task.customerPhone && <bdi>{task.customerPhone}</bdi>,
+                  ["العميل", task.customerName],
+                  [
+                    "الهاتف",
+                    task.customerPhone && (
+                      <bdi dir="ltr">{task.customerPhone}</bdi>
+                    ),
+                  ],
+                  ["العنوان", task.address],
                 ],
-                ["العنوان", task.address],
+              ],
+              [
+                "معلومات المهمة",
+                CalendarDays,
                 [
-                  "الحالة",
-                  deliveryStatuses[task.taskStatus] ?? task.taskStatus,
+                  ["تاريخ التعيين", date(task.assignedAt)],
+                  ["القطعة", task.saleRequest?.name],
+                  ["الملاحظات", task.notes],
                 ],
-                ["تاريخ التعيين", date(task.assignedAt)],
-                ["القطعة", task.saleRequest?.name],
-                ["الملاحظات", task.notes],
-              ].map(([label, value]) => (
-                <div key={label} className="min-w-0 wrap-anywhere">
-                  <dt className="text-caption text-muted-foreground">
-                    {label}
-                  </dt>
-                  <dd className="mt-1">{value || "—"}</dd>
-                </div>
-              ))}
-            </dl>
+              ],
+            ].map(([title, icon, fields]) => (
+              <DetailsSection
+                key={title}
+                title={title}
+                icon={icon}
+                tone="pastel"
+              >
+                <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+                  {fields.map(([label, value]) => (
+                    <DetailsField
+                      key={label}
+                      inline
+                      label={label}
+                      value={value}
+                      className="py-2"
+                    />
+                  ))}
+                </dl>
+              </DetailsSection>
+            ))}
             {task.saleRequest?.images?.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {task.saleRequest.images.map((imageId, index) => (
@@ -285,10 +361,9 @@ function LiveTaskDialog({ id, accountId, close }) {
                 {image.error.message}
               </p>
             )}
-            <WorkerTaskActions task={task} mutation={update} />
           </>
         )}
-      </DialogContent>
+      </DashboardDetailsSheet>
     </Dialog>
   );
 }
@@ -335,7 +410,7 @@ export default function LiveDeliveryPage({ accountId }) {
                 <RecordListTable fit aria-label="مهامي">
                   <TableHeader>
                     <TableRow>
-                      {["المهمة", "العميل", "الحالة", "التفاصيل"].map(
+                      {["المهمة", "العميل", "الحالة", "الإجراءات"].map(
                         (label) => (
                           <TableHead key={label}>{label}</TableHead>
                         ),
@@ -363,11 +438,17 @@ export default function LiveDeliveryPage({ accountId }) {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <RowActionButton
-                            icon={Eye}
-                            label={`عرض تفاصيل مهمة ${task.customerName}`}
-                            onClick={() => setTaskId(task.id)}
-                          />
+                          <div className="flex flex-wrap justify-center gap-1">
+                            <RowActionButton
+                              icon={Eye}
+                              label={`عرض تفاصيل مهمة ${task.customerName}`}
+                              onClick={() => setTaskId(task.id)}
+                            />
+                            <WorkerTaskActions
+                              task={task}
+                              accountId={accountId}
+                            />
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}

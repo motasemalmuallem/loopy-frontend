@@ -111,6 +111,7 @@ Radix / Vaul: استخدم radix-ui للكومبوننتس التفاعلية (d
 ## 6. UI and data rules
 
 - Reuse existing components, Tailwind CSS, shadcn/ui and semantic design tokens. Extend existing variants before creating new components. Match existing dashboard pages.
+- Reuse `DashboardActionDialog` for dashboard action popups. Follow the [dashboard UI reference](src/features/dashboard/ui/README.md) for layout and use `DashboardDetailsSheet` for read-only details.
 - Support existing Arabic RTL, light/dark themes, responsive layouts, accessibility, and loading/empty/error states.
 - Use existing TanStack Query and form libraries if present. Keep server state in query cache, local state in components/hooks, and global client state only where needed.
 - Centralize query keys using existing conventions; invalidate affected list/detail/stats queries after mutations.

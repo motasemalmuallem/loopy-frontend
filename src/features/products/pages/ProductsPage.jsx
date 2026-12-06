@@ -151,10 +151,7 @@ export default function ProductsPage() {
               </div>
             </div>
             {invalidFilters ? null : isPending ? (
-              <LoadingIndicator
-                label="جارٍ تحميل المنتجات…"
-                className="rounded-2xl bg-loopie-soft-blue p-5"
-              />
+              <LoadingIndicator layout="page" label="جارٍ تحميل المنتجات…" />
             ) : isError ? (
               <div role="alert" className="rounded-2xl bg-loopie-soft-blue p-5">
                 <p>تعذّر تحميل المنتجات.</p>

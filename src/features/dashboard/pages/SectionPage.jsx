@@ -1,5 +1,6 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { lazy, Suspense } from "react";
+import { Truck, Users } from "lucide-react";
 import { dashboardSections } from "../constants/dashboard-sections";
 import { PageFrame } from "../../../shared/components/ui/page-frame";
 import { PageHeader } from "../../../shared/components/ui/page-header";
@@ -7,6 +8,11 @@ import { AddAdminDialog } from "../features/users/components/AddAdminDialog";
 import { DeliveryWorkers } from "../features/delivery-worker/components/AdminDelivery";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { DashboardPanel } from "../ui/dashboard-panel";
+import {
+  sectionTabsLabelClass,
+  sectionTabsListClass,
+  sectionTabsTriggerClass,
+} from "../ui/section-tab-styles";
 import {
   Tabs,
   TabsContent,
@@ -82,30 +88,39 @@ export default function SectionPage({ section }) {
       ) : section === "orders" ? (
         <Suspense
           fallback={
-            <LoadingIndicator label="جارٍ تحميل الطلبات…" className="p-4" />
+            <LoadingIndicator layout="page" label="جارٍ تحميل الطلبات…" />
           }
         >
           <OrdersPage />
         </Suspense>
       ) : isUsers && !isMockMode ? (
-        <Tabs
-          defaultValue="users"
-          dir={getDashboardDirection()}
-          className="min-w-0"
-        >
-          <TabsList aria-label="إدارة المستخدمين">
-            <TabsTrigger value="users">المستخدمون</TabsTrigger>
-            <TabsTrigger value="workers">عمّال التوصيل</TabsTrigger>
-          </TabsList>
-          <TabsContent value="users" className="min-w-0">
-            <Records section="users" />
-          </TabsContent>
-          <TabsContent value="workers" className="min-w-0">
-            <DashboardPanel>
+        <DashboardPanel animated>
+          <Tabs
+            defaultValue="users"
+            dir={getDashboardDirection()}
+            className="min-w-0 gap-4"
+          >
+            <TabsList
+              aria-label="إدارة المستخدمين"
+              className={`${sectionTabsListClass} grid-cols-2`}
+            >
+              <TabsTrigger value="users" className={sectionTabsTriggerClass}>
+                <Users aria-hidden="true" />
+                <span className={sectionTabsLabelClass}>المستخدمون</span>
+              </TabsTrigger>
+              <TabsTrigger value="workers" className={sectionTabsTriggerClass}>
+                <Truck aria-hidden="true" />
+                <span className={sectionTabsLabelClass}>عمّال التوصيل</span>
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="users" className="min-w-0">
+              <Records section="users" insidePanel />
+            </TabsContent>
+            <TabsContent value="workers" className="min-w-0">
               <DeliveryWorkers dir={getDashboardDirection()} />
-            </DashboardPanel>
-          </TabsContent>
-        </Tabs>
+            </TabsContent>
+          </Tabs>
+        </DashboardPanel>
       ) : (
         <Records key={section} section={section} />
       )}

@@ -1,6 +1,6 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useLayoutEffect } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import {
@@ -11,9 +11,9 @@ import GuestAccess from "./guards/GuestAccess.jsx";
 import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import StorefrontTransition from "./StorefrontTransition.jsx";
+import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 
 const HomePage = lazy(() => import("@/features/home/pages/HomePage.jsx"));
-const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage.jsx"));
 const AccountAdminPage = lazy(
   () => import("@/features/dashboard/pages/AccountAdminPage.jsx"),
 );
@@ -100,8 +100,24 @@ function LegacyDashboard() {
 }
 
 export default function AppRoutes() {
+  const { pathname } = useLocation();
+
+  useLayoutEffect(() => {
+    const previous = window.history.scrollRestoration;
+    window.history.scrollRestoration = "manual";
+    return () => {
+      window.history.scrollRestoration = previous;
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+
   return (
-    <Suspense fallback={<LoadingIndicator label="جارٍ التحميل…" />}>
+    <Suspense
+      fallback={<LoadingIndicator layout="viewport" label="جارٍ التحميل…" />}
+    >
       <Routes>
         <Route element={<StorefrontTransition />}>
           <Route path={paths.home} element={<HomePage />} />

@@ -1,3 +1,5 @@
+import { DashboardDialogContent } from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { cn } from "@/lib/cn.js";
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
@@ -39,14 +41,12 @@ import {
 } from "../../../shared/components/ui/tabs";
 import {
   Dialog,
-  DialogContent,
   DialogTitle,
   DialogDescription,
   DialogHeader,
-  DialogTrigger,
 } from "../../../shared/components/ui/dialog";
 import { ConfirmationDialog } from "../../../shared/components/ui/confirmation-dialog";
-import { RowActionButton } from "../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../ui/row-actions-menu";
 import { UserActions } from "../features/users/components/UserActions";
 import { UsersSummary } from "../features/users/components/UsersSummary";
 import { useUsers } from "../features/users/hooks/useUsers.js";
@@ -73,116 +73,130 @@ export function QueryState({ query }) {
         action={<Button onClick={() => query.refetch()}>إعادة المحاولة</Button>}
       />
     );
-  return <LoadingIndicator label="جارٍ التحميل…" />;
+  return <LoadingIndicator layout="page" label="جارٍ التحميل…" />;
 }
-function RecordDetail({ row, tab, compact }) {
+function RecordDetail({ row, tab }) {
+  const [mode, setMode] = useState(null);
+  const Content =
+    mode === "details" ? DashboardDetailsSheet : DashboardDialogContent;
   const [value, setValue] = useState(""),
     client = useQueryClient();
   const mutation = useMutation({
     mutationFn: perform,
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ["admin"] });
+      setMode(null);
       toast.success("تم تحديث السجل التجريبي");
     },
     onError: (e) => toast.error(e.message),
   });
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        {compact ? (
-          <RowActionButton
-            icon={Eye}
-            label="عرض"
-            aria-label={"عرض تفاصيل " + row.id}
-          />
-        ) : (
-          <Button
-            variant="outline"
-            size="sm"
-            icon={Eye}
-            aria-label={"عرض تفاصيل " + row.id}
+    <>
+      <RowActionsMenu>
+        <RowActionItem onSelect={() => setMode("details")}>
+          <Eye aria-hidden="true" /> عرض التفاصيل
+        </RowActionItem>
+        {row.actions?.map((action) => (
+          <RowActionItem
+            key={action}
+            onSelect={() => {
+              setValue("");
+              setMode(action);
+            }}
           >
-            عرض
-          </Button>
-        )}
-      </DialogTrigger>
-      <DialogContent dir={getDashboardDirection()}>
-        <DialogHeader>
-          <DialogTitle>تفاصيل السجل</DialogTitle>
-          <DialogDescription>
-            <bdi>{row.id}</bdi>
-          </DialogDescription>
-        </DialogHeader>
-        {row.image && (
-          <img
-            src={images["/src/assets/images/admin/" + row.image + ".webp"]}
-            className="mb-4 size-24 rounded-md object-cover"
-            alt={row.fields["المنتج"]}
-          />
-        )}
-        <dl className="grid grid-cols-2 gap-3">
-          {Object.entries(row.fields).map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-caption text-muted-foreground">{k}</dt>
-              <dd>
-                <bdi>{v}</bdi>
-              </dd>
-            </div>
-          ))}
-        </dl>
-        {row.detail?.length > 0 && (
-          <ul className="mt-4 space-y-2 border-t pt-3">
-            {row.detail.map((text, i) => (
-              <li key={i}>{text}</li>
-            ))}
-          </ul>
-        )}
-        {row.links?.map((link) => (
-          <Button asChild key={link.to} variant="link">
-            <Link to={link.to}>{link.label}</Link>
-          </Button>
+            {actionLabels[action]}
+          </RowActionItem>
         ))}
-        {row.link && (
-          <Button asChild variant="link">
-            <Link to={row.link}>فتح السجل المرتبط</Link>
-          </Button>
-        )}
-        {row.actions?.length > 0 && (
-          <div className="mt-5 space-y-2 border-t pt-3">
-            {row.actions.includes("care") && (
-              <label>
-                طريقة العناية
-                <Input
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
+      </RowActionsMenu>
+      <Dialog
+        open={Boolean(mode)}
+        onOpenChange={(open) => !open && setMode(null)}
+      >
+        <Content dir={getDashboardDirection()}>
+          <DialogHeader>
+            <DialogTitle>
+              {mode === "details" ? "تفاصيل السجل" : actionLabels[mode]}
+            </DialogTitle>
+            <DialogDescription>
+              <bdi>{row.id}</bdi>
+            </DialogDescription>
+          </DialogHeader>
+          {mode === "details" && (
+            <>
+              {row.image && (
+                <img
+                  loading="lazy"
+                  src={
+                    images["/src/assets/images/admin/" + row.image + ".webp"]
+                  }
+                  className="mb-4 size-24 rounded-md object-cover"
+                  alt={row.fields["المنتج"]}
                 />
-              </label>
-            )}
-            {row.actions.map((action) => (
+              )}
+              <dl className="grid grid-cols-2 gap-3">
+                {Object.entries(row.fields).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-caption text-muted-foreground">{k}</dt>
+                    <dd>
+                      <bdi>{v}</bdi>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {row.detail?.length > 0 && (
+                <ul className="mt-4 space-y-2 border-t pt-3">
+                  {row.detail.map((text, i) => (
+                    <li key={i}>{text}</li>
+                  ))}
+                </ul>
+              )}
+              {row.links?.map((link) => (
+                <Button asChild key={link.to} variant="link">
+                  <Link to={link.to}>{link.label}</Link>
+                </Button>
+              ))}
+              {row.link && (
+                <Button asChild variant="link">
+                  <Link to={row.link}>فتح السجل المرتبط</Link>
+                </Button>
+              )}
+            </>
+          )}
+          {mode && mode !== "details" && (
+            <div className="mt-5 space-y-2 border-t pt-3">
+              {mode === "care" && (
+                <label>
+                  طريقة العناية
+                  <Input
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                  />
+                </label>
+              )}
+
               <ConfirmationDialog
-                key={action}
                 dir={getDashboardDirection()}
                 variant="default"
-                title={actionLabels[action]}
+                title={actionLabels[mode]}
                 description="تأكيد تنفيذ العملية على هذا السجل التجريبي؟"
                 trigger={
                   <Button
                     disabled={
-                      mutation.isPending || (action === "care" && !value.trim())
+                      mutation.isPending || (mode === "care" && !value.trim())
                     }
                   >
-                    {actionLabels[action]}
+                    {actionLabels[mode]}
                   </Button>
                 }
                 onConfirm={() =>
-                  mutation.mutate({ id: row.id, tab, action, value })
+                  mutation.mutate({ id: row.id, tab, action: mode, value })
                 }
               />
-            ))}
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+            </div>
+          )}
+        </Content>
+      </Dialog>
+    </>
   );
 }
 const statusStyles = {
@@ -198,7 +212,6 @@ const statusStyles = {
   مرفوض: "destructive",
 };
 const userColumnClasses = {
-  ID: "hidden w-[15%] xl:table-cell",
   "البريد الإلكتروني": "w-[44%] lg:w-[24%]",
   "تاريخ الإنشاء": "hidden w-24 lg:table-cell",
   الهاتف: "hidden w-24 xl:table-cell",
@@ -227,7 +240,7 @@ export function RecordTable({
       <TableHeader>
         <TableRow>
           {[
-            userActions ? "ID" : "المرجع",
+            ...(!userActions ? ["المرجع"] : []),
             ...columns,
             compact ? "الإجراءات" : "التفاصيل",
           ].map((c) => (
@@ -244,19 +257,19 @@ export function RecordTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((row, index) => (
+        {rows.map((row) => (
           <TableRow key={row.id}>
-            <TableCell
-              className={userActions ? userColumnClasses.ID : undefined}
-            >
-              <bdi
-                className={
-                  compact ? "text-caption text-muted-foreground" : undefined
-                }
-              >
-                {userActions ? index + 1 : row.id}
-              </bdi>
-            </TableCell>
+            {!userActions && (
+              <TableCell>
+                <bdi
+                  className={
+                    compact ? "text-caption text-muted-foreground" : undefined
+                  }
+                >
+                  {row.id}
+                </bdi>
+              </TableCell>
+            )}
             {columns.map((c, i) => (
               <TableCell
                 key={c}
@@ -267,6 +280,7 @@ export function RecordTable({
               >
                 {row.image && i === 0 && (
                   <img
+                    loading="lazy"
                     alt=""
                     className="me-2 inline size-10 rounded-md object-cover"
                     src={
@@ -307,13 +321,15 @@ export function RecordTable({
                 }
               >
                 {row.link && !row.detail ? (
-                  <Button asChild variant="link">
-                    <Link to={row.link}>فتح</Link>
-                  </Button>
+                  <RowActionsMenu>
+                    <RowActionItem asChild>
+                      <Link to={row.link}>فتح السجل</Link>
+                    </RowActionItem>
+                  </RowActionsMenu>
                 ) : userActions ? (
                   <UserActions row={row} />
                 ) : (
-                  <RecordDetail row={row} tab={tab} compact={compact} />
+                  <RecordDetail row={row} tab={tab} />
                 )}
               </div>
             </TableCell>
@@ -335,7 +351,7 @@ function DefaultRecordsToolbar({ children }) {
   return <div className="flex flex-wrap items-end gap-3">{children}</div>;
 }
 
-export function Records({ section }) {
+export function Records({ section, insidePanel = false }) {
   const isUsers = section === "users";
   const services = section === "services";
   const sharedList = isUsers || services;
@@ -486,8 +502,11 @@ export function Records({ section }) {
     </Panel>
   );
   if (isUsers) {
+    const UsersPanel = insidePanel ? "div" : DashboardPanel;
     return (
-      <DashboardPanel animated>
+      <UsersPanel
+        {...(insidePanel ? { className: "grid gap-5" } : { animated: true })}
+      >
         {query.data?.userSummary && (
           <UsersSummary summary={query.data.userSummary} />
         )}
@@ -496,7 +515,7 @@ export function Records({ section }) {
           description="ابحث عن حساب أو راجع نشاطه في السوق."
         />
         {results}
-      </DashboardPanel>
+      </UsersPanel>
     );
   }
   if (!services && section !== "notifications") return results;

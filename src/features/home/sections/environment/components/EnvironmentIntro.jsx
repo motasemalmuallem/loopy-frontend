@@ -6,7 +6,7 @@ export function EnvironmentIntro({ badge, title, description }) {
       <p className="relative isolate rounded-full px-5 py-3 text-label lg:self-start justify-self-center">
         <span
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-loopie-soft-blue mask-size-[100%_100%] mask-no-repeat"
+          className="absolute inset-0 -z-10 bg-loopie-pink-100/70 mask-size-[100%_100%] mask-no-repeat"
           style={{ maskImage: `url("${badgeShape}")` }}
         />
         {badge}

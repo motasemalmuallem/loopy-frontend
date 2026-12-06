@@ -1,5 +1,16 @@
+import {
+  DashboardDialogContent,
+  DashboardLoopieIllustration,
+  DashboardOverlayHeader,
+  DashboardOverlayWave,
+} from "@/features/dashboard/ui/dashboard-overlay";
+import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
+import {
+  DetailsField,
+  DetailsSection,
+} from "@/features/dashboard/ui/details-section";
 import { useState } from "react";
-import { Eye } from "lucide-react";
+import { CalendarDays, Check, Eye, ReceiptText, Wallet, X } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardSectionHeading } from "@/features/dashboard/ui/dashboard-section-heading";
 import { QueryState } from "@/features/dashboard/components/Records";
@@ -9,7 +20,6 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
@@ -35,7 +45,7 @@ import {
 } from "../../../ui/record-list";
 import { Filter } from "../../../ui/select-filter";
 import { TablePagination } from "../../../ui/table-pagination";
-import { RowActionButton } from "../../../ui/row-action-button";
+import { RowActionsMenu, RowActionItem } from "../../../ui/row-actions-menu";
 import {
   useReviewProof,
   useReviewTopup,
@@ -48,11 +58,25 @@ const statuses = {
   REJECTED: ["مرفوض", "destructive"],
 };
 
-function TopupDetails({ row, dir, close, mutation }) {
+function TopupDetails({ row, dir, close, mutation, decision }) {
   const proof = useReviewProof();
-  const [decision, setDecision] = useState(null);
+  const Content = decision ? DashboardDialogContent : DashboardDetailsSheet;
   const [validation, setValidation] = useState("");
   const [label, tone] = statuses[row.status] ?? [row.status, "secondary"];
+  const status = <Badge variant={tone}>{label}</Badge>;
+  const transferFields = [
+    ["المبلغ المطلوب", formatPoints(row.amountSyp) + " ل.س"],
+    ["معرّف المستخدم", row.userId && <bdi dir="ltr">{row.userId}</bdi>],
+    ["مرجع التحويل", row.reference && <bdi dir="ltr">{row.reference}</bdi>],
+  ];
+  const reviewFields = [
+    ["تاريخ الطلب", date(row.createdAt)],
+    ...(row.reviewedAt ? [["تاريخ المراجعة", date(row.reviewedAt)]] : []),
+    ...(row.creditedPoints != null
+      ? [["النقاط المضافة", formatPoints(row.creditedPoints)]]
+      : []),
+    ...(row.rejectionReason ? [["سبب الرفض", row.rejectionReason]] : []),
+  ];
 
   async function downloadProof() {
     try {
@@ -105,32 +129,65 @@ function TopupDetails({ row, dir, close, mutation }) {
   }
 
   return (
-    <DialogContent dir={dir} className="max-h-dvh overflow-y-auto">
-      <DialogHeader>
-        <DialogTitle>تفاصيل طلب الشحن</DialogTitle>
-        <DialogDescription>
-          راجعي بيانات التحويل قبل اتخاذ القرار.
-        </DialogDescription>
-      </DialogHeader>
-      <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
-        {[
-          ["المبلغ المطلوب", formatPoints(row.amountSyp) + " ل.س"],
-          ["الحالة", <Badge variant={tone}>{label}</Badge>],
-          ["معرّف المستخدم", <bdi>{row.userId}</bdi>],
-          ["مرجع التحويل", <bdi>{row.reference || "—"}</bdi>],
-          ["تاريخ الطلب", date(row.createdAt)],
-          ...(row.reviewedAt ? [["تاريخ المراجعة", date(row.reviewedAt)]] : []),
-          ...(row.creditedPoints != null
-            ? [["النقاط المضافة", formatPoints(row.creditedPoints)]]
-            : []),
-          ...(row.rejectionReason ? [["سبب الرفض", row.rejectionReason]] : []),
-        ].map(([title, value]) => (
-          <div key={title} className="min-w-0 wrap-anywhere">
-            <dt className="text-caption text-muted-foreground">{title}</dt>
-            <dd className="mt-1">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <Content
+      dir={dir}
+      className={decision ? "max-h-dvh overflow-y-auto" : undefined}
+      {...(!decision && {
+        header: (
+          <DashboardOverlayHeader
+            title="تفاصيل طلب الشحن"
+            icon={Wallet}
+            status={status}
+            illustration={<DashboardLoopieIllustration />}
+          />
+        ),
+        footer: <DashboardOverlayWave />,
+      })}
+    >
+      {decision && (
+        <DialogHeader>
+          <DialogTitle>
+            {decision === "approve" ? "مراجعة الموافقة" : "رفض طلب الشحن"}
+          </DialogTitle>
+          <DialogDescription>
+            راجعي بيانات التحويل قبل اتخاذ القرار.
+          </DialogDescription>
+        </DialogHeader>
+      )}
+      {decision ? (
+        <dl className="grid gap-3 rounded-surface border border-border-subtle bg-muted/40 p-4 text-sm sm:grid-cols-2">
+          {[
+            transferFields[0],
+            ["الحالة", status],
+            ...transferFields.slice(1),
+            ...reviewFields,
+          ].map(([title, value]) => (
+            <div key={title} className="min-w-0 wrap-anywhere">
+              <dt className="text-caption text-muted-foreground">{title}</dt>
+              <dd className="mt-1">{value ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        [
+          ["بيانات التحويل", ReceiptText, transferFields],
+          ["متابعة الطلب", CalendarDays, reviewFields],
+        ].map(([title, icon, fields]) => (
+          <DetailsSection key={title} title={title} icon={icon} tone="pastel">
+            <dl className="divide-y divide-border-subtle rounded-xl bg-card px-3">
+              {fields.map(([label, value]) => (
+                <DetailsField
+                  key={label}
+                  inline
+                  label={label}
+                  value={value}
+                  className="py-2"
+                />
+              ))}
+            </dl>
+          </DetailsSection>
+        ))
+      )}
       {row.hasProof && (
         <Button
           type="button"
@@ -141,88 +198,67 @@ function TopupDetails({ row, dir, close, mutation }) {
           تنزيل إشعار التحويل
         </Button>
       )}
-      {row.status === "PENDING" && (
+      {decision && row.status === "PENDING" && (
         <form className="space-y-3" onSubmit={submit}>
-          {!decision ? (
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setDecision("reject")}
-              >
-                رفض الطلب
-              </Button>
-              <Button type="button" onClick={() => setDecision("approve")}>
-                مراجعة الموافقة
-              </Button>
-            </DialogFooter>
+          {decision === "reject" ? (
+            <label className="grid gap-1 text-label">
+              سبب الرفض
+              <Textarea
+                name="reason"
+                required
+                maxLength={500}
+                disabled={mutation.isPending}
+              />
+            </label>
           ) : (
-            <>
-              {decision === "reject" ? (
-                <label className="grid gap-1 text-label">
-                  سبب الرفض
-                  <Textarea
-                    name="reason"
-                    required
-                    maxLength={500}
-                    disabled={mutation.isPending}
-                  />
-                </label>
-              ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="grid gap-1 text-label">
-                    المبلغ المعتمد (اختياري)
-                    <Input
-                      name="amountSyp"
-                      dir="ltr"
-                      inputMode="decimal"
-                      maxLength={49}
-                      placeholder={row.amountSyp}
-                      disabled={mutation.isPending}
-                    />
-                  </label>
-                  <label className="grid gap-1 text-label">
-                    مرجع التحويل (اختياري)
-                    <Input
-                      name="reference"
-                      maxLength={150}
-                      placeholder={row.reference || undefined}
-                      disabled={mutation.isPending}
-                    />
-                  </label>
-                </div>
-              )}
-              {(validation || mutation.isError) && (
-                <p role="alert" className="text-sm text-error">
-                  {validation || mutation.error.message}
-                </p>
-              )}
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="grid gap-1 text-label">
+                المبلغ المعتمد (اختياري)
+                <Input
+                  name="amountSyp"
+                  dir="ltr"
+                  inputMode="decimal"
+                  maxLength={49}
+                  placeholder={row.amountSyp}
                   disabled={mutation.isPending}
-                  onClick={() => {
-                    setDecision(null);
-                    setValidation("");
-                    mutation.reset();
-                  }}
-                >
-                  رجوع
-                </Button>
-                <Button
-                  type="submit"
-                  variant={decision === "reject" ? "destructive" : "default"}
-                  loading={mutation.isPending}
-                >
-                  {decision === "reject" ? "تأكيد الرفض" : "تأكيد الموافقة"}
-                </Button>
-              </DialogFooter>
-            </>
+                />
+              </label>
+              <label className="grid gap-1 text-label">
+                مرجع التحويل (اختياري)
+                <Input
+                  name="reference"
+                  maxLength={150}
+                  placeholder={row.reference || undefined}
+                  disabled={mutation.isPending}
+                />
+              </label>
+            </div>
           )}
+          {(validation || mutation.isError) && (
+            <p role="alert" className="text-sm text-error">
+              {validation || mutation.error.message}
+            </p>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={mutation.isPending}
+              onClick={close}
+            >
+              رجوع
+            </Button>
+            <Button
+              type="submit"
+              variant={decision === "reject" ? "destructive" : "default"}
+              loading={mutation.isPending}
+            >
+              {decision === "reject" ? "تأكيد الرفض" : "تأكيد الموافقة"}
+            </Button>
+          </DialogFooter>
         </form>
       )}
-    </DialogContent>
+    </Content>
   );
 }
 
@@ -313,11 +349,32 @@ export function TopupReview({ dir }) {
                           <Badge variant={tone}>{label}</Badge>
                         </TableCell>
                         <TableCell>
-                          <RowActionButton
-                            icon={Eye}
-                            label="عرض تفاصيل طلب الشحن"
-                            onClick={() => setSelected(row)}
-                          />
+                          <RowActionsMenu label="إجراءات طلب الشحن">
+                            <RowActionItem
+                              onSelect={() => setSelected({ row })}
+                            >
+                              <Eye aria-hidden="true" /> عرض التفاصيل
+                            </RowActionItem>
+                            {row.status === "PENDING" && (
+                              <>
+                                <RowActionItem
+                                  onSelect={() =>
+                                    setSelected({ row, decision: "approve" })
+                                  }
+                                >
+                                  <Check aria-hidden="true" /> مراجعة الموافقة
+                                </RowActionItem>
+                                <RowActionItem
+                                  variant="destructive"
+                                  onSelect={() =>
+                                    setSelected({ row, decision: "reject" })
+                                  }
+                                >
+                                  <X aria-hidden="true" /> رفض الطلب
+                                </RowActionItem>
+                              </>
+                            )}
+                          </RowActionsMenu>
                         </TableCell>
                       </TableRow>
                     );
@@ -346,7 +403,8 @@ export function TopupReview({ dir }) {
       >
         {selected && (
           <TopupDetails
-            row={selected}
+            row={selected.row}
+            decision={selected.decision}
             dir={dir}
             close={close}
             mutation={mutation}

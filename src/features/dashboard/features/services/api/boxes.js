@@ -42,7 +42,6 @@ async function saveBox({ image, productIds, ...values }, id) {
       price: String(values.price ?? ""),
       hours: values.hours === "" ? undefined : values.hours,
       productIds,
-      image: typeof image === "string" ? image.trim() || undefined : image,
     });
     if (body.variantIds?.length !== body.productIds.length)
       throw Error("اختاري نسخة متوفّرة لكل منتج بالصندوق.");
@@ -67,3 +66,13 @@ async function saveBox({ image, productIds, ...values }, id) {
 
 export const createBox = (values) => saveBox(values);
 export const updateBox = (id, values) => saveBox(values, id);
+
+export async function uploadBoxImage(id, image) {
+  const body = new FormData();
+  body.append("image", image);
+  const { data } = await apiClient.put(
+    root + "/" + encodeURIComponent(id) + "/image",
+    body,
+  );
+  return data;
+}

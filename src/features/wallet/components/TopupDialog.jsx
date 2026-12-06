@@ -4,6 +4,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import shamCashQr from "@/assets/images/Qr.jpg";
+import { publicMediaUrl } from "@/shared/api/publicMedia.js";
 import { normalizeDigits } from "@/features/auth/utils/normalizeDigits.js";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Button } from "@/shared/components/ui/button";
@@ -193,11 +194,14 @@ export function TopupDialog({ userId, open, onOpenChange }) {
             </DialogDescription>
           </DialogHeader>
           <div className="mb-4 grid gap-2">
-            <img
-              src={shamCashQr}
-              alt="رمز QR لحساب شام كاش"
-              className="mx-auto w-44 max-w-full rounded-2xl border border-border object-contain p-2"
-            />
+            {!options.isFetching && (
+              <img
+                loading="lazy"
+                src={publicMediaUrl(options.data?.shamCashQrUrl) || shamCashQr}
+                alt="رمز QR لحساب شام كاش"
+                className="mx-auto w-44 max-w-full rounded-2xl border border-border object-contain p-2"
+              />
+            )}
             <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-muted p-2 text-sm">
               <bdi
                 dir="ltr"

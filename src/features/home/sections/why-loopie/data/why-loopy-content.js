@@ -7,6 +7,7 @@ export const whyLoopyContent = {
   cards: [
     {
       id: "variety",
+      tone: "pink",
       title: "تنوّع يرضي ذوقك",
       description:
         "نجمع بين أحدث الموديلات الجديدة والقطع المستعملة المختارة بعناية من مصادر موثوقة.",
@@ -14,6 +15,7 @@ export const whyLoopyContent = {
     },
     {
       id: "savings",
+      tone: "gold",
       title: "كيف يوفر المال؟",
       description:
         "نوفر لك قطعاً مستعملة بحالة ممتازة بأسعار مخفّضة، مع خيارات جديدة تناسب ميزانيتك دون التنازل عن الجودة.",
@@ -21,6 +23,7 @@ export const whyLoopyContent = {
     },
     {
       id: "cleaning",
+      tone: "blue",
       title: "كيف نعقّم الملابس؟",
       description:
         "تمر كل قطعة مستعملة بفحص يدوي دقيق وتعقيم بالبخار الآمن، ثم تُغلّف بعناية لتصل جاهزة لبشرة طفلك.",

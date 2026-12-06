@@ -16,7 +16,7 @@ function bundleOffer(bundle) {
     discountPercent: bundle.discount,
     itemsCount: bundle.productIds.length,
     endsAt: bundle.endsAt,
-    image: publicMediaUrl(bundle.image),
+    image: publicMediaUrl(bundle.imageUrl?.trim() || bundle.image),
     available:
       bundle.active &&
       bundle.available &&
@@ -31,11 +31,16 @@ export async function listBoxes(params, signal) {
     { params, signal, publicAccess: true },
     () => {
       const box = featuredBox();
+      const search = params?.q?.trim().toLowerCase();
+      const rows =
+        box && (!search || box.title.toLowerCase().includes(search))
+          ? [box]
+          : [];
       return {
-        rows: box ? [box] : [],
-        total: box ? 1 : 0,
+        rows,
+        total: rows.length,
         page: 1,
-        pages: box ? 1 : 0,
+        pages: rows.length,
         size: 20,
       };
     },
@@ -45,16 +50,27 @@ export async function listBoxes(params, signal) {
 
 export async function getFeaturedBox(signal) {
   if (isMockMode) return (await listBoxes(undefined, signal)).rows[0] ?? null;
+  const now = Date.now();
+  let offer = null;
+  let nearestEnd = Infinity;
   let page = 1;
   let pages;
   do {
-    const result = await listBoxes({ page, size: 20 }, signal);
-    const offer = result.rows.find(({ available }) => available);
-    if (offer) return offer;
+    const result = await listBoxes({ page, size: 100 }, signal);
+    for (const candidate of result.rows) {
+      const end =
+        typeof candidate.endsAt === "number"
+          ? candidate.endsAt
+          : Date.parse(candidate.endsAt);
+      if (candidate.available && end > now && end < nearestEnd) {
+        offer = candidate;
+        nearestEnd = end;
+      }
+    }
     pages = result.pages;
     page++;
   } while (page <= pages);
-  return null;
+  return offer;
 }
 
 export async function getBox(id, signal) {
@@ -80,6 +96,7 @@ export async function getBox(id, signal) {
       return {
         id: bundle.productIds[index],
         name: product?.name ?? "قطعة ضمن الباقة",
+        image: product?.image,
         type: "",
         size:
           product?.minAge != null && product.maxAge != null

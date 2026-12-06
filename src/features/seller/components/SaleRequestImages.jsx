@@ -19,6 +19,7 @@ function SaleRequestImage({ userId, requestId, image, index }) {
     <li className="grid min-w-0 place-items-center overflow-hidden rounded-xl border border-border bg-muted/40">
       {blob ? (
         <img
+          loading="lazy"
           ref={imageRef}
           alt={`صورة القطعة ${index + 1}`}
           className="aspect-square w-full object-contain"
