@@ -19,9 +19,9 @@ import {
 import { subscriptionInputSchemas } from "../api/subscriptions.api.js";
 import { useMySubscriptionMutations } from "../hooks/useSubscriptionMutations.js";
 import { subscriptionQueryKeys } from "../hooks/subscription-query-keys.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
 const pageSize = 20;
-const number = new Intl.NumberFormat("ar-SY");
 const statusLabels = {
   active: "فعّال",
   paused: "متوقف مؤقتاً",
@@ -586,8 +586,8 @@ export default function ProfileSubscriptions({ userId }) {
                   السابق
                 </Button>
                 <span>
-                  صفحة {number.format(page)} من{" "}
-                  {number.format(subscriptionsQuery.data.pages)}
+                  صفحة {formatNumber(page)} من{" "}
+                  {formatNumber(subscriptionsQuery.data.pages)}
                 </span>
                 <Button
                   type="button"

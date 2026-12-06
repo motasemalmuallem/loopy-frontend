@@ -26,6 +26,7 @@ import {
   getStatusLabel,
   getStatusValueLabel,
 } from "@/shared/utils/statusLabels.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import {
   useMarkAllUserNotificationsRead,
   useMarkUserNotificationRead,
@@ -288,8 +289,7 @@ export default function NotificationsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
                 <p className="text-sm text-muted-foreground">
                   صفحة {query.data.page} من {pages} ·{" "}
-                  {new Intl.NumberFormat("ar-SY").format(query.data.total)}{" "}
-                  إشعار
+                  {formatNumber(query.data.total)} إشعار
                 </p>
                 <div className="flex items-center gap-2">
                   <Button

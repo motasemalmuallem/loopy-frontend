@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-sections.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { Badge } from "@/shared/components/ui/badge.jsx";
 import { Button } from "@/shared/components/ui/button.jsx";
 import { DashboardPanel } from "@/features/dashboard/ui/dashboard-panel";
@@ -214,7 +215,6 @@ const nextOrderStatus = {
   ready_for_pickup: "picked_up",
 };
 const emptyItem = () => ({ productId: "", quantity: 1 });
-const formatNumber = (value) => new Intl.NumberFormat("ar-SY").format(value);
 const formatDate = (value) =>
   new Intl.DateTimeFormat("ar-SY", {
     dateStyle: "medium",

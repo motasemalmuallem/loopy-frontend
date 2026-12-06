@@ -48,6 +48,7 @@ import {
   SaleReviewDialog,
   SaleWorkflowDetails,
 } from "@/features/dashboard/features/orders/components/SaleReviewDialog";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
 const statuses = {
   pending: ["قيد الانتظار", Clock, "warning"],
@@ -55,8 +56,6 @@ const statuses = {
   completed: ["مكتملة", CheckCircle, "success"],
 };
 const options = (values) => [["all", "الكل"], ...Object.entries(values)];
-const format = new Intl.NumberFormat("ar-SY");
-
 import {
   listAssignedRentalDeliveries,
   rentalQueryKey,
@@ -147,7 +146,7 @@ function MockDeliveryPage() {
               items={Object.entries(statuses).map(([key, [label, icon]]) => ({
                 label,
                 icon,
-                value: format.format(
+                value: formatNumber(
                   tasks.filter(({ taskStatus }) => taskStatus === key).length,
                 ),
               }))}

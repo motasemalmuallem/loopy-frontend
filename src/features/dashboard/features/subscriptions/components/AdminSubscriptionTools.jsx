@@ -16,8 +16,8 @@ import {
 } from "../api/subscriptions.api.js";
 import { useAdminSubscriptionMutations } from "../hooks/useSubscriptionMutations.js";
 import { subscriptionQueryKeys } from "../hooks/subscription-query-keys.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
-const number = new Intl.NumberFormat("ar-SY");
 const planDefaults = {
   name: "",
   periodPricePoints: "",
@@ -150,8 +150,8 @@ function PlanManager({ plans, sizes, sizesQuery, mutations }) {
                   <p className="font-bold">{plan.name}</p>
                   <p className="mt-1 text-sm text-muted-foreground">
                     <bdi>{plan.periodPricePoints}</bdi> نقطة ·{" "}
-                    {number.format(plan.itemCount)} قطع ·{" "}
-                    {number.format(plan.periodMonths)} شهر
+                    {formatNumber(plan.itemCount)} قطع ·{" "}
+                    {formatNumber(plan.periodMonths)} شهر
                   </p>
                 </div>
                 <Button

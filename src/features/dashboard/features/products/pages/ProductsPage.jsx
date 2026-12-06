@@ -25,6 +25,7 @@ import ProductForm from "../components/ProductForm";
 import { ProductCommand, ProductDetails } from "../components/ProductDialogs";
 import ProductsTable from "../components/ProductsTable";
 import { productText as t } from "../constants/product-copy";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import {
   useExportProducts,
   useProductDetail,
@@ -40,7 +41,6 @@ const stats = [
 
 export default function ProductsPage() {
   const [params, setParams] = useSearchParams();
-  const number = new Intl.NumberFormat("ar-SY");
   const [modal, setModal] = useState(null);
   const [searchVersion, setSearchVersion] = useState(0);
   const lock = useRef(false);
@@ -149,7 +149,7 @@ export default function ProductsPage() {
             label: t(label),
             icon,
             value:
-              data?.stats[key] == null ? "—" : number.format(data.stats[key]),
+              data?.stats[key] == null ? "—" : formatNumber(data.stats[key]),
             tone:
               key === "published"
                 ? "success"
@@ -224,7 +224,7 @@ export default function ProductsPage() {
               <RecordListFooter>
                 <TablePagination
                   data={data}
-                  format={number.format}
+                  format={formatNumber}
                   t={t}
                   onPageChange={(page) => update("page", String(page))}
                   onSizeChange={(size) => update("size", String(size))}

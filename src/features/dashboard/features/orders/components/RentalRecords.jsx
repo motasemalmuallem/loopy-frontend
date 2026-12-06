@@ -23,6 +23,7 @@ import {
   adminRentalStatuses,
   nextRentalAction,
 } from "@/features/rental/utils/admin-rental-status.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -89,8 +90,6 @@ const rentalStatusGroups = [
   title,
   statuses.map((status) => [status, statusLabels[status]]),
 ]);
-const points = new Intl.NumberFormat("ar-SY", { maximumFractionDigits: 18 });
-
 export function RentalSummary({ stats }) {
   if (!stats) return null;
 
@@ -166,7 +165,7 @@ export function RentalRecords({ query }) {
               <bdi>{rental.customer}</bdi>
             </TableCell>
             <TableCell>{date(rental.createdAt)}</TableCell>
-            <TableCell>{points.format(rental.amount)} نقطة</TableCell>
+            <TableCell>{formatNumber(rental.amount)} نقطة</TableCell>
             <TableCell>
               <bdi>{isMockMode ? rental.reference : date(rental.dueAt)}</bdi>
             </TableCell>
@@ -190,7 +189,7 @@ export function RentalRecords({ query }) {
 function RentalRecordSummary({ record, isAddressDelivery, showEmptyDates }) {
   const metrics = [
     ["المستأجر", record.customer, UserRound],
-    ["المبلغ", `${points.format(record.amount)} نقطة`, Coins],
+    ["المبلغ", `${formatNumber(record.amount)} نقطة`, Coins],
     [
       "المدة",
       record.months == null ? "—" : `${number(record.months)} شهر`,

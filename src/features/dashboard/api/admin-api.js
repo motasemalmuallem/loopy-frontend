@@ -16,9 +16,10 @@ import {
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import apiClient from "@/lib/api/apiClient.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
 export const asOf = db.adminDashboard.asOf;
-export const number = (n) => new Intl.NumberFormat("ar-SY").format(n);
+export const number = formatNumber;
 export const date = (value) =>
   value
     ? new Intl.DateTimeFormat("ar-SY", {

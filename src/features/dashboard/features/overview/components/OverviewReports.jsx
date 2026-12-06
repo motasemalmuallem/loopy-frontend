@@ -27,6 +27,7 @@ import {
   ToggleGroupItem,
 } from "../../../../../shared/components/ui/toggle-group";
 import { getDashboardDirection } from "../../../constants/dashboard-sections";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { RecentOrders } from "./RecentOrders";
 import {
   OrdersTrend,
@@ -76,9 +77,9 @@ export function OverviewReports() {
   const currentTaskPage = Math.min(taskPage, Math.max(1, taskPageCount));
   const taskStart = (currentTaskPage - 1) * tasksPerPage;
   const visibleTasks = tasks.slice(taskStart, taskStart + tasksPerPage);
-  const formattedPoints = new Intl.NumberFormat("ar-SY", {
+  const formattedPoints = formatNumber(Number(points), {
     maximumFractionDigits: 2,
-  }).format(Number(points));
+  });
   const metrics = [
     ["طلبات الفترة", number(confirmed), ClipboardList],
     ["القطع المباعة", number(items), PackageCheck],

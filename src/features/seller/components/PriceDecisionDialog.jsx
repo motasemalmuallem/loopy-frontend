@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "@/shared/components/ui/button.jsx";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import {
   Dialog,
   DialogContent,
@@ -19,11 +20,9 @@ import {
 
 const MotionButton = motion.create(Button);
 
-const pointsFormat = new Intl.NumberFormat("ar-SY");
-
 function formatPrice(itemPrice) {
   if (typeof itemPrice === "number" && Number.isFinite(itemPrice)) {
-    return pointsFormat.format(itemPrice);
+    return formatNumber(itemPrice);
   }
   return itemPrice == null || itemPrice === "" ? "غير محدد" : itemPrice;
 }
