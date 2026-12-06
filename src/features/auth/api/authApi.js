@@ -2,6 +2,10 @@ import apiClient from "@/lib/api/apiClient.js";
 import { AUTH_API_BASE_URL, authMockMode } from "@/lib/api/apiConfig.js";
 import { ApiError } from "@/lib/api/ApiError.js";
 import { endpoints } from "@/lib/api/endpoints.js";
+import {
+  passwordResetRequestSchema,
+  resetPasswordRequestSchema,
+} from "../schemas/authValidation.js";
 import { useAuthStore } from "../store/authStore.js";
 import { normalizeRole } from "../utils/authRoles.js";
 
@@ -257,10 +261,15 @@ async function submitAuthAction(endpoint, payload) {
 }
 export const requestPasswordReset = ({ identifier, identifierType }) =>
   submitAuthAction(endpoints.auth.forgotPassword, {
-    [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
+    ...passwordResetRequestSchema.parse({
+      [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
+    }),
   });
 export const resetPassword = (payload) =>
-  submitAuthAction(endpoints.auth.resetPassword, payload);
+  submitAuthAction(
+    endpoints.auth.resetPassword,
+    resetPasswordRequestSchema.parse(payload),
+  );
 export async function verifyAccount(payload) {
   const result = await submitAuthAction(endpoints.auth.verify, payload);
   return saveAuthPayload(readAuthPayload(result));

@@ -56,18 +56,38 @@ export const recoverySchema = z.object({
   identifier: identifierSchema,
 });
 
-export const resetPasswordSchema = z
+export const passwordResetRequestSchema = z.union([
+  z
+    .object({
+      email: z.string().email().max(255),
+    })
+    .strict(),
+  z
+    .object({
+      phoneNumber: z.string().min(1),
+    })
+    .strict(),
+]);
+
+export const resetPasswordRequestSchema = z
   .object({
-    code: verificationSchema.shape.code,
-    password: requiredPasswordSchema
+    challengeId: z.uuid(),
+    code: z.string().regex(/^\d{6}$/, "أدخل رمز التحقق من ست خانات."),
+    newPassword: requiredPasswordSchema
       .min(8, "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.")
       .max(128),
-    confirmPassword: z.string(),
   })
-  .refine(({ password, confirmPassword }) => password === confirmPassword, {
-    path: ["confirmPassword"],
-    message: "كلمتا المرور غير متطابقتين.",
-  });
+  .strict();
+
+export const resetPasswordSchema = resetPasswordRequestSchema
+  .extend({ confirmPassword: z.string() })
+  .refine(
+    ({ newPassword, confirmPassword }) => newPassword === confirmPassword,
+    {
+      path: ["confirmPassword"],
+      message: "كلمتا المرور غير متطابقتين.",
+    },
+  );
 
 export const registerSchema = z
   .object({
