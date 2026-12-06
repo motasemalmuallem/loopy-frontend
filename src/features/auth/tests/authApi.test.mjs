@@ -131,12 +131,45 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
     data: { challengeId: contact.challengeId, code: contact.demoCode },
   });
   assert.equal(change.signInRequired, true);
+  await assert.rejects(
+    settings.changeContact({
+      field,
+      step: "complete",
+      data: { code: contact.demoCode },
+    }),
+    { name: "ZodError" },
+  );
   await api.signOut();
   assert.equal(
     (await api.signIn("updated-user@example.com", "changed123", "email")).user
       .id,
     registration.user.id,
   );
+  const phoneContact = await settings.changeContact({
+    field: "phoneNumber",
+    step: "request",
+    data: {
+      currentPassword: "changed123",
+      phoneNumber: "+963900000099",
+    },
+  });
+  const phoneChange = await settings.changeContact({
+    field: "phoneNumber",
+    step: "complete",
+    data: {
+      challengeId: phoneContact.challengeId,
+      code: phoneContact.demoCode,
+    },
+  });
+  assert.equal(phoneChange.changed, true);
+  await api.signOut();
+  assert.equal(
+    (
+      await api.signIn("+963900000099", "changed123", "phone")
+    ).user.id,
+    registration.user.id,
+  );
+  await api.signOut();
 });
 
 test("authenticated password change checks the current password and returns no OTP challenge", async () => {

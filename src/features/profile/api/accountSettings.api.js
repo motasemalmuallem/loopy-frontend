@@ -1,6 +1,11 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { endpoints } from "@/lib/api/endpoints.js";
 import { authTransport } from "@/features/auth/api/authApi.js";
+import {
+  contactChangeCompleteSchema,
+  emailChangeRequestSchema,
+  phoneChangeRequestSchema,
+} from "../schemas/accountSettings.js";
 
 const contactPaths = {
   email: {
@@ -30,9 +35,15 @@ export async function updateAccountProfile(data) {
 export async function changeContact({ field, step, data }) {
   const endpoint = contactPaths[field]?.[step];
   if (!endpoint) throw new Error("طلب تغيير بيانات التواصل غير صالح.");
+  const schema =
+    step === "request"
+      ? field === "email"
+        ? emailChangeRequestSchema
+        : phoneChangeRequestSchema
+      : contactChangeCompleteSchema;
   const response = await apiClient.post(
     endpoint,
-    data,
+    schema.parse(data),
     {
       ...authTransport,
     },
