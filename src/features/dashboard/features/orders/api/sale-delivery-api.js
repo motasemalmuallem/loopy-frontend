@@ -5,7 +5,7 @@ import {
   listAdminDeliveryWorkers,
 } from "../../delivery-worker/api/admin-delivery.js";
 import {
-  demoAccounts,
+  getDemoAccounts,
   mockEnabled,
   requireAdmin,
   requireDeliveryWorker,
@@ -33,7 +33,7 @@ export async function listDeliveryWorkers({ signal } = {}) {
   const { mockRequest } = await import("@/shared/mocks/mockRequest.js");
   requireAdmin();
   await mockRequest(() => undefined);
-  return demoAccounts
+  return getDemoAccounts()
     .filter(({ role }) => role === "delivery_worker")
     .map(({ id, name }) => ({ id, name }));
 }
@@ -53,7 +53,7 @@ export async function assignSaleWorker(id, { workerId }) {
     ) {
       throw Error("يمكن تعيين العامل قبل بدء مهمة الاستلام فقط.");
     }
-    const worker = demoAccounts.find(
+    const worker = getDemoAccounts().find(
       (account) =>
         account.id === workerId && account.role === "delivery_worker",
     );

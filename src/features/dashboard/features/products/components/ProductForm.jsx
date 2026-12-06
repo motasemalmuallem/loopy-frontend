@@ -213,10 +213,7 @@ export default function ProductForm({
     <ProductField
       key={name}
       label={t(label)}
-      error={
-        errors[name] &&
-        t(errors[name].message === "range" ? "range" : "invalid")
-      }
+      error={errors[name]?.message || (errors[name] && t("invalid"))}
     >
       {(props) => (
         <Component
@@ -496,10 +493,10 @@ export default function ProductForm({
         className="rounded-3xl border border-primary/15 bg-background p-5 text-foreground sm:p-7"
       >
         <header className="mb-5 grid gap-2">
-          <h1 className="flex items-center gap-2 text-heading-lg text-primary">
+          <h2 className="flex items-center gap-2 text-heading-lg text-primary">
             {storefront && <Shirt aria-hidden="true" className="size-5" />}
             {t(product ? "edit" : "add")}
-          </h1>
+          </h2>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </header>
         {formContent}

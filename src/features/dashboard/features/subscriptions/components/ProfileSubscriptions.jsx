@@ -4,6 +4,7 @@ import { CalendarDays, Clock3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { ConfirmationDialog } from "@/shared/components/ui/confirmation-dialog";
 import {
   getSubscription,
@@ -16,7 +17,6 @@ import {
 import { useMySubscriptionMutations } from "../hooks/useSubscriptionMutations.js";
 import { subscriptionQueryKeys } from "../hooks/subscription-query-keys.js";
 import {
-  number,
   statusLabel,
   formatDate,
 } from "../utils/subscription-display.js";
@@ -244,8 +244,8 @@ export default function ProfileSubscriptions({ userId }) {
                   السابق
                 </Button>
                 <span>
-                  صفحة {number.format(page)} من{" "}
-                  {number.format(subscriptionsQuery.data.pages)}
+                  صفحة {formatNumber(page)} من{" "}
+                  {formatNumber(subscriptionsQuery.data.pages)}
                 </span>
                 <Button
                   type="button"

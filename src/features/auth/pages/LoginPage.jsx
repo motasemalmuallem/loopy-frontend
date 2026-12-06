@@ -9,6 +9,7 @@ import { useSignIn } from "@/features/auth/hooks/useAuthMutations.js";
 import { getAuthReturnTo } from "@/features/auth/utils/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
+import { showUnsupportedAuthOptions } from "@/features/auth/authUiFlags.js";
 import {
   IdentifierField,
   PasswordField,
@@ -133,15 +134,17 @@ export default function LoginPage() {
           register={register}
         />
         <div className="auth-form-options">
-          <label className="auth-check-label">
-            <input
-              type="checkbox"
-              disabled={!authMockMode}
-              aria-describedby="remember-me-note"
-              {...register("rememberMe")}
-            />
-            <span>تذكرني</span>
-          </label>
+          {showUnsupportedAuthOptions && (
+            <label className="auth-check-label">
+              <input
+                type="checkbox"
+                disabled={!authMockMode}
+                aria-describedby="remember-me-note"
+                {...register("rememberMe")}
+              />
+              <span>تذكرني</span>
+            </label>
+          )}
           <Link
             className="auth-inline-link"
             to={paths.forgotPassword}
@@ -150,11 +153,13 @@ export default function LoginPage() {
             نسيت كلمة المرور؟
           </Link>
         </div>
-        <p className="auth-feature-note" id="remember-me-note">
-          {authMockMode
-            ? "يعتمد حفظ الجلسة على دعم خدمة المصادقة."
-            : "تبقى الجلسة عند تحديث الصفحة ضمن التبويب الحالي."}
-        </p>
+        {showUnsupportedAuthOptions && (
+          <p className="auth-feature-note" id="remember-me-note">
+            {authMockMode
+              ? "يعتمد حفظ الجلسة على دعم خدمة المصادقة."
+              : "تبقى الجلسة عند تحديث الصفحة ضمن التبويب الحالي."}
+          </p>
+        )}
         <button className="auth-submit" type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>

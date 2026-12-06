@@ -6,7 +6,7 @@ import { productFixtureImages } from "./product-fixture-images";
 import { publishedSaleProducts } from "@/features/dashboard/features/orders/mocks/sale-listings-state.js";
 import { requiresProductApproval } from "../../settings/mocks/settingsState";
 import { adminData } from "@/shared/mocks/admin-data";
-import { demoAccounts, mockEnabled } from "@/features/auth/store/demoSession";
+import { getDemoAccounts, mockEnabled } from "@/features/auth/store/demoSession";
 import { productText } from "../constants/product-copy";
 import {
   filterProducts,
@@ -17,7 +17,7 @@ import {
   validImage,
 } from "../utils/product-rules";
 
-const sellers = demoAccounts
+const sellers = getDemoAccounts()
   .filter((account) => account.sellerProfile || account.role === "admin")
   .map(({ id, name, sellerProfile }) => ({ id, name, sellerProfile }));
 /** @typedef {import("zod").infer<typeof productSchema> & {id:string, sellerId:string, images:string[], status:import("../utils/product-rules.js").ProductStatus, createdAt:string, updatedAt:string}} Product */

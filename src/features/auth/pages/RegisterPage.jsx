@@ -52,14 +52,27 @@ export default function RegisterPage() {
   async function submitRegistration(values) {
     setFormError("");
     const identifierType = getIdentifierType(values.identifier);
+    const identifier = normalizeIdentifier(values.identifier, identifierType);
 
     try {
       const result = await registerAccount({
         fullName: values.fullName.trim(),
-        identifier: normalizeIdentifier(values.identifier, identifierType),
+        identifier,
         identifierType,
         password: values.password,
       });
+
+      if (result.verification?.challengeId) {
+        navigate(paths.verifyOtp, {
+          replace: true,
+          state: {
+            verification: result.verification,
+            identifier,
+            from: location.state?.from,
+          },
+        });
+        return;
+      }
 
       if (!result.session) {
         navigate(paths.signIn + "?registered=1", {

@@ -99,7 +99,12 @@ function ChangeContact({ field, contact, onClose }) {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { currentPassword: "", [field]: "", code: "" },
+    defaultValues: {
+      currentPassword: "",
+      [field]: "",
+      challengeId: challenge?.challengeId ?? "",
+      code: "",
+    },
   });
 
   async function submit(values) {
@@ -109,7 +114,7 @@ function ChangeContact({ field, contact, onClose }) {
         const result = await contact.mutateAsync({
           field,
           step: "complete",
-          data: { challengeId: challenge.challengeId, code: values.code },
+          data: { challengeId: values.challengeId, code: values.code },
         });
         toast.success("تم تحديث بيانات التواصل.");
         onClose();
@@ -126,7 +131,12 @@ function ChangeContact({ field, contact, onClose }) {
             ),
           },
         });
-        reset();
+        reset({
+          currentPassword: "",
+          [field]: "",
+          challengeId: result.challengeId,
+          code: "",
+        });
         setShowPassword(false);
         setChallenge(result);
       }
@@ -139,6 +149,7 @@ function ChangeContact({ field, contact, onClose }) {
     <form className="grid gap-3" onSubmit={handleSubmit(submit)} noValidate>
       {challenge ? (
         <>
+          <input type="hidden" {...register("challengeId")} />
           {challenge.demoCode && (
             <p>
               رمز المحاكاة <bdi>{challenge.demoCode}</bdi>

@@ -7,6 +7,7 @@ import {
   dashboardPath,
   dashboardSections,
 } from "@/features/dashboard/constants/dashboard-sections";
+import { usePageTitle } from "@/shared/hooks/usePageTitle.js";
 import GuestAccess from "./guards/GuestAccess.jsx";
 import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
@@ -99,8 +100,54 @@ function LegacyDashboard() {
   return <Navigate replace to={"/admin" + location.search} />;
 }
 
+function getPageTitle(pathname) {
+  const pageTitles = {
+    [paths.home]: "الرئيسية",
+    [paths.featuredBox]: "الصندوق المميز",
+    [paths.bundles]: "الصناديق",
+    [paths.products]: "المنتجات",
+    [paths.story]: "قصتنا",
+    [paths.contact]: "تواصل معنا",
+    [paths.sellPiece]: "بيع قطعة",
+    [paths.requestPiece]: "طلب قطعة",
+    [paths.terms]: "الشروط والأحكام",
+    [paths.favorites]: "المفضلة",
+    [paths.cart]: "السلة",
+    [paths.profile]: "الملف الشخصي",
+    [paths.account]: "حسابي",
+    [paths.notifications]: "الإشعارات",
+    [paths.login]: "تسجيل الدخول",
+    [paths.signIn]: "تسجيل الدخول",
+    [paths.register]: "إنشاء حساب",
+    [paths.forgotPassword]: "استعادة كلمة المرور",
+    [paths.resetPassword]: "إعادة تعيين كلمة المرور",
+    [paths.verifyOtp]: "التحقق من الحساب",
+    [paths.accountAdmin]: "إدارة الحسابات",
+    [paths.delivery]: "مهام التوصيل",
+    [paths.dashboard]: "لوحة التحكم",
+  };
+  if (pageTitles[pathname]) return pageTitles[pathname];
+  if (pathname.startsWith(`${paths.rentalProducts}/`)) return "تفاصيل الإيجار";
+  if (pathname.startsWith(`${paths.products}/`)) return "تفاصيل المنتج";
+  if (pathname === paths.delivery || pathname.startsWith(`${paths.delivery}/`))
+    return "مهام التوصيل";
+  if (pathname === "/dashboard/inventory") return "المخزون";
+  if (pathname === "/dashboard/subscriptions") return "الاشتراكات";
+  if (pathname === paths.dashboardUi) return "معاينة لوحة التحكم";
+
+  const dashboardSection = dashboardSections.find(({ path }) => {
+    const sectionPath = path ? `${dashboardPath}/${path}` : dashboardPath;
+    return (
+      pathname === sectionPath ||
+      (path && pathname.startsWith(`${sectionPath}/`))
+    );
+  });
+  return dashboardSection?.title ?? "الصفحة غير موجودة";
+}
+
 export default function AppRoutes() {
   const { pathname } = useLocation();
+  usePageTitle(getPageTitle(pathname));
 
   useLayoutEffect(() => {
     const previous = window.history.scrollRestoration;
@@ -231,7 +278,7 @@ export default function AppRoutes() {
             <Route path="inventory" element={<Inventory />} />
             <Route path="subscriptions" element={<Subscriptions />} />
           </Route>
-          {DashboardUIShowcase && (
+          {import.meta.env.DEV && DashboardUIShowcase && (
             <Route path={paths.dashboardUi} element={<DashboardUIShowcase />} />
           )}
         </Route>

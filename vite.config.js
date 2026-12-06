@@ -9,7 +9,7 @@ export default defineConfig(({ command, mode }) => {
   // A literal guard lets the bundler omit unreachable mock import chunks.
   const includeMocks =
     command !== "build" ||
-    (env.VITE_USE_MOCK ?? env.VITE_USE_MOCKS) === "true" ||
+    (env.VITE_USE_MOCKS ?? env.VITE_USE_MOCK) === "true" ||
     env.VITE_ADMIN_MOCK === "true" ||
     env.VITE_CATALOG_MOCK === "true";
 
@@ -31,6 +31,21 @@ export default defineConfig(({ command, mode }) => {
       react(),
     ],
     optimizeDeps: { include: ["recharts"] },
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: "charts-vendor",
+                test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+)[\\/]/,
+                includeDependenciesRecursively: false,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         "@": fileURLToPath(new URL("./src", import.meta.url)),

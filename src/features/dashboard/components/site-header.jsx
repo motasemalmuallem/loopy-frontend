@@ -6,6 +6,7 @@ import { getDashboardDirection } from "../constants/dashboard-sections";
 import { Link } from "react-router";
 import { Bell, Moon, Sun, UserRound } from "lucide-react";
 import { useSession } from "@/features/auth/store/demoSession";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { SidebarTrigger } from "../ui/sidebar";
 import { Badge } from "../../../shared/components/ui/badge";
 import { Button } from "../../../shared/components/ui/button";
@@ -45,7 +46,7 @@ export function SiteHeader({ title, dark, onTheme, worker = false }) {
               <Bell />
               {unread > 0 && (
                 <Badge variant="secondary">
-                  {new Intl.NumberFormat("ar-SY").format(unread)}
+                  {formatNumber(unread)}
                   <span className="sr-only"> غير مقروءة</span>
                 </Badge>
               )}

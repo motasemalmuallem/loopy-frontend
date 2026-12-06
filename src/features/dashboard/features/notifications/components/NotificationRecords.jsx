@@ -25,6 +25,7 @@ import { getDashboardDirection } from "@/features/dashboard/constants/dashboard-
 import { Link } from "react-router";
 import { Filter } from "@/features/dashboard/ui/select-filter";
 import { date } from "@/features/dashboard/api/admin-api";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -371,7 +372,7 @@ export function NotificationRecords({ records, tasks = false, markRead }) {
                   current * pageSize,
                 ),
               }}
-              format={(value) => new Intl.NumberFormat("ar-SY").format(value)}
+              format={formatNumber}
               onPageChange={setPage}
               onSizeChange={(size) => {
                 setPageSize(Number(size));

@@ -7,10 +7,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
-
-const pointsFormat = new Intl.NumberFormat("ar-SY", {
-  maximumFractionDigits: 18,
-});
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
 export function CartItems({
   lines,
@@ -114,7 +111,7 @@ export function CartItems({
               {line.points != null && (
                 <p className="mt-1 font-bold text-primary">
                   <bdi className="text-lg tabular-nums sm:text-xl">
-                    {pointsFormat.format(line.points)}
+                    {formatNumber(line.points)}
                   </bdi>{" "}
                   <span className="text-sm">نقطة</span>
                 </p>

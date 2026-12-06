@@ -11,6 +11,7 @@ import {
   addCartItem,
   getCart,
   removeCartItem,
+  restoreCartItem,
   toCartLine,
 } from "../api/commerce.js";
 import { getCartWithGuestMerge, queueGuestLine } from "../store/guestCart.js";
@@ -139,6 +140,10 @@ export function useRemoveCartItem() {
       throw error;
     }
   });
+}
+
+export function useRestoreCartItem() {
+  return useCartMutation(restoreCartItem);
 }
 
 export function useAddCartItem() {

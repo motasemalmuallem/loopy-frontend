@@ -1,4 +1,4 @@
-import { authEndpoints } from "../api/authEndpoints.js";
+import { endpoints } from "@/lib/api/endpoints.js";
 import { useAuthStore } from "../store/authStore.js";
 import { mockAccount } from "@/shared/mocks/storefrontState.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
@@ -67,7 +67,7 @@ function protectedRoute(method, endpoint, handle) {
 }
 
 export const authHandlers = [
-  ...[authEndpoints.signInEmail, authEndpoints.signInPhone].map((endpoint) =>
+  ...[endpoints.auth.signInEmail, endpoints.auth.signInPhone].map((endpoint) =>
     route("POST", endpoint, (config) => {
       const { identifier, password, identifierType } = credentials(config);
       return {
@@ -76,18 +76,18 @@ export const authHandlers = [
       };
     }),
   ),
-  route("POST", authEndpoints.register, async (config) => ({
+  route("POST", endpoints.auth.register, async (config) => ({
     status: 201,
     data: await registerMock(credentials(config)),
   })),
-  route("POST", authEndpoints.refresh, (config) => ({
+  route("POST", endpoints.auth.refresh, (config) => ({
     status: 200,
     data: refreshMock(
       JSON.parse(config.data).refreshToken,
       useAuthStore.getState().user,
     ),
   })),
-  route("GET", authEndpoints.me, (config) => {
+  route("GET", endpoints.auth.me, (config) => {
     const { user, accessToken } = useAuthStore.getState();
     if (
       !user ||
@@ -103,26 +103,26 @@ export const authHandlers = [
       },
     };
   }),
-  route("POST", authEndpoints.forgotPassword, (config) => ({
+  route("POST", endpoints.auth.forgotPassword, (config) => ({
     status: 201,
     data: forgotMock(credentials(config)),
   })),
-  route("POST", authEndpoints.resetPassword, (config) => {
+  route("POST", endpoints.auth.resetPassword, (config) => {
     return { status: 200, data: resetMock(JSON.parse(config.data)) };
   }),
-  route("POST", authEndpoints.verify, (config) => ({
+  route("POST", endpoints.auth.verify, (config) => ({
     status: 200,
     data: verifyMock(JSON.parse(config.data)),
   })),
-  route("POST", authEndpoints.resendVerification, (config) => ({
+  route("POST", endpoints.auth.resendVerification, (config) => ({
     status: 201,
     data: resendMock(JSON.parse(config.data)),
   })),
-  protectedRoute("POST", authEndpoints.passwordChange, (config, user) => ({
+  protectedRoute("POST", endpoints.auth.passwordChange, (config, user) => ({
     status: 200,
     data: changePasswordMock(user, JSON.parse(config.data)),
   })),
-  protectedRoute("PATCH", authEndpoints.me, (config, user) => {
+  protectedRoute("PATCH", endpoints.auth.me, (config, user) => {
     const updated = updateProfileMock(user, JSON.parse(config.data));
     if (user.role === "user") {
       Object.assign(mockAccount().profile, {
@@ -134,14 +134,18 @@ export const authHandlers = [
     return { status: 200, data: updated };
   }),
   ...[
-    ["email", authEndpoints.emailChange],
-    ["phoneNumber", authEndpoints.phoneChange],
-  ].flatMap(([field, endpoint]) => [
-    protectedRoute("POST", endpoint + "/request", (config, user) => ({
+    ["email", endpoints.auth.emailChangeRequest, endpoints.auth.emailChangeComplete],
+    [
+      "phoneNumber",
+      endpoints.auth.phoneChangeRequest,
+      endpoints.auth.phoneChangeComplete,
+    ],
+  ].flatMap(([field, requestEndpoint, completeEndpoint]) => [
+    protectedRoute("POST", requestEndpoint, (config, user) => ({
       status: 201,
       data: requestContactChangeMock(user, field, JSON.parse(config.data)),
     })),
-    protectedRoute("POST", endpoint + "/complete", (config, user) => {
+    protectedRoute("POST", completeEndpoint, (config, user) => {
       const updated = completeContactChangeMock(
         user,
         field,
@@ -156,5 +160,5 @@ export const authHandlers = [
       return { status: 200, data: { changed: true, signInRequired: true } };
     }),
   ]),
-  route("POST", authEndpoints.signOut, () => ({ status: 204 })),
+  route("POST", endpoints.auth.signOut, () => ({ status: 204 })),
 ];

@@ -4,6 +4,7 @@ import { createServer } from "vite";
 
 const originalEnv = {
   apiBase: process.env.VITE_API_BASE_URL,
+  mock: process.env.VITE_USE_MOCK,
   mocks: process.env.VITE_USE_MOCKS,
 };
 let server;
@@ -13,6 +14,7 @@ let networkCalls;
 
 before(async () => {
   delete process.env.VITE_API_BASE_URL;
+  process.env.VITE_USE_MOCK = "false";
   process.env.VITE_USE_MOCKS = "false";
   globalThis.sessionStorage = {
     getItem: () => null,
@@ -42,6 +44,7 @@ after(async () => {
   await server?.close();
   for (const [key, value] of Object.entries({
     VITE_API_BASE_URL: originalEnv.apiBase,
+    VITE_USE_MOCK: originalEnv.mock,
     VITE_USE_MOCKS: originalEnv.mocks,
   })) {
     if (value === undefined) delete process.env[key];

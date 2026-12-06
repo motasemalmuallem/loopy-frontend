@@ -57,8 +57,7 @@ export const nextOrderStatus = {
   processing: "ready_for_pickup",
   ready_for_pickup: "picked_up",
 };
-export const formatNumber = (value) =>
-  new Intl.NumberFormat("ar-SY").format(value);
+export { formatNumber } from "@/shared/utils/formatNumber.js";
 export const formatDate = (value) =>
   new Intl.DateTimeFormat("ar-SY", {
     dateStyle: "medium",

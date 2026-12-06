@@ -20,6 +20,7 @@ import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart.jsx"
 import { useRentalFavorites } from "@/features/favorites/hooks/useRentalFavorites.js";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton.jsx";
 import cleanMascot from "@/assets/icons/clean.svg";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { Badge } from "@/shared/components/ui/badge.jsx";
 import { Button } from "@/shared/components/ui/button.jsx";
 import {
@@ -40,7 +41,6 @@ import { homeCatalogIds } from "../api/catalogFixtureIds.js";
 import { listLegacyProductPreviews } from "../api/legacy-product-previews.js";
 import { catalogOfferPrice } from "../utils/filterCatalog.js";
 
-const pointsFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 18 });
 const measurementStyle =
   "inline-flex min-w-0 items-center gap-1.5 rounded-xl border border-primary/15 bg-background px-2.5 py-2 text-sm text-foreground";
 const tabStyle =
@@ -140,7 +140,7 @@ function ProductPrice({ price, rental = false, from = false }) {
       <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
         <strong className="text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
           {from && "من "}
-          <bdi>{pointsFormat.format(price)}</bdi>
+          <bdi>{formatNumber(price)}</bdi>
         </strong>
         <span className="text-sm font-semibold text-foreground">
           {rental && !from ? "نقطة / شهر" : "نقطة"}
@@ -219,7 +219,7 @@ export function ProductDetails({ product, garmentModelId }) {
                   <ul>
                     {options.map(({ id, months, pricePoints }) => (
                       <li key={id}>
-                        {months} شهر · {pointsFormat.format(pricePoints)} نقطة
+                        {months} شهر · {formatNumber(pricePoints)} نقطة
                       </li>
                     ))}
                   </ul>

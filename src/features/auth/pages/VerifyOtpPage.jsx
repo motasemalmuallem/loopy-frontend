@@ -1,5 +1,5 @@
 import { paths } from "@/app/router/paths.js";
-import { ArrowLeft, Clock, Mail } from "lucide-react";
+import { ArrowLeft, Clock, Mail, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
@@ -35,7 +35,10 @@ export default function VerifyOtpPage() {
     formState: { isSubmitting },
   } = useForm({
     resolver: zodResolver(verificationSchema),
-    defaultValues: { code: "" },
+    defaultValues: {
+      challengeId: verification?.challengeId ?? "",
+      code: "",
+    },
   });
   const code = useWatch({ control, name: "code" });
   const busy = isSubmitting || resend.isPending;
@@ -53,13 +56,10 @@ export default function VerifyOtpPage() {
     return () => window.clearTimeout(timer);
   }, [secondsLeft]);
 
-  async function submitCode({ code }) {
+  async function submitCode({ challengeId, code }) {
     setNotice("");
     try {
-      const session = await verify.mutateAsync({
-        challengeId: verification.challengeId,
-        code,
-      });
+      const session = await verify.mutateAsync({ challengeId, code });
       navigate(getAuthReturnTo(location.state?.from, session.user?.role), {
         replace: true,
       });
@@ -75,6 +75,7 @@ export default function VerifyOtpPage() {
         challengeId: verification.challengeId,
       });
       setVerification(next);
+      setValue("challengeId", next.challengeId);
       setValue("code", "");
       setSecondsLeft(next.retryAfterSeconds);
     } catch (error) {
@@ -106,7 +107,11 @@ export default function VerifyOtpPage() {
         </div>
       )}
       <p className="auth-otp-recipient" dir="ltr">
-        <Mail aria-hidden="true" size={17} />
+        {verification.channel === "whatsapp" ? (
+          <Phone aria-hidden="true" size={17} />
+        ) : (
+          <Mail aria-hidden="true" size={17} />
+        )}
         <span>{location.state?.identifier}</span>
       </p>
       {verification.demoCode && (

@@ -17,9 +17,8 @@ import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart";
 import { useRentalFavorites } from "@/features/favorites/hooks/useRentalFavorites.js";
 import { cn } from "@/lib/cn.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { catalogOfferPrice } from "../utils/filterCatalog";
-
-const pointsFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 18 });
 
 export function CatalogCard({
   product,
@@ -254,7 +253,7 @@ export function CatalogCard({
           {price != null && (
             <strong className={cn("text-primary", marketplace && "text-sm")}>
               <bdi className={marketplace ? "text-xl tabular-nums" : undefined}>
-                {marketplace ? pointsFormat.format(price) : price}
+                {marketplace ? formatNumber(price) : price}
               </bdi>{" "}
               نقطة
               {marketplace && rentalPrice && !product.offerType && (
@@ -267,8 +266,8 @@ export function CatalogCard({
             showRent &&
             product.rentalPriceFrom != null && (
               <p className="text-sm text-muted-foreground">
-                الإيجار من{" "}
-                <bdi>{pointsFormat.format(product.rentalPriceFrom)}</bdi> نقطة
+                الإيجار من <bdi>{formatNumber(product.rentalPriceFrom)}</bdi>{" "}
+                نقطة
               </p>
             )}
           {marketplace && detailsPath && (

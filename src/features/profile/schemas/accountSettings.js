@@ -15,6 +15,21 @@ export const contactRequestSchema = z.object({
   ),
 });
 
+export const emailChangeRequestSchema = contactRequestSchema
+  .pick({ currentPassword: true, email: true })
+  .strict();
+
+export const phoneChangeRequestSchema = contactRequestSchema
+  .pick({ currentPassword: true, phoneNumber: true })
+  .strict();
+
+export const contactChangeCompleteSchema = z
+  .object({
+    challengeId: z.uuid(),
+    code: z.string().regex(/^\d{6}$/, "أدخل رمز التحقق من ست خانات."),
+  })
+  .strict();
+
 export const changePasswordSchema = z.object({
   currentPassword: contactRequestSchema.shape.currentPassword,
   newPassword: z.string().min(1, "أدخل كلمة المرور الجديدة.").max(128),

@@ -30,6 +30,7 @@ import {
   useCartMutation,
   useCartQuery,
   useRemoveCartItem,
+  useRestoreCartItem,
 } from "../hooks/useCart.js";
 
 const tabClass =
@@ -42,6 +43,7 @@ export default function CartPage() {
   const receiptId = isMockMode ? null : search.get("checkout");
   const query = useCartQuery();
   const remove = useRemoveCartItem();
+  const restore = useRestoreCartItem();
   const clear = useCartMutation(clearCart);
   const updateQuantity = useCartMutation(updateCartQuantity);
   const cart = query.data;
@@ -55,8 +57,28 @@ export default function CartPage() {
     cart?.items.some(({ unavailableCode }) => unavailableCode),
   );
   const editing =
-    remove.isPending || clear.isPending || updateQuantity.isPending;
+    remove.isPending ||
+    restore.isPending ||
+    clear.isPending ||
+    updateQuantity.isPending;
   const errorToast = (error) => toast.error(error.message);
+
+  function removeLine(line) {
+    remove.mutate(line, {
+      onSuccess: () =>
+        toast("تم حذف العنصر من السلة.", {
+          action: {
+            label: "تراجع",
+            onClick: () =>
+              restore.mutate(line, {
+                onSuccess: () => toast.success("تمت استعادة العنصر للسلة."),
+                onError: errorToast,
+              }),
+          },
+        }),
+      onError: errorToast,
+    });
+  }
 
   const activeTab =
     search.get("tab") === "rental" ||
@@ -185,9 +207,7 @@ export default function CartPage() {
                       lines={activeLines}
                       disabled={editing}
                       unavailableItems={cart.unavailableItems ?? []}
-                      onRemove={(id) =>
-                        remove.mutate(id, { onError: errorToast })
-                      }
+                      onRemove={removeLine}
                       onQuantityChange={(line, quantity) =>
                         updateQuantity.mutate(
                           { line, quantity },

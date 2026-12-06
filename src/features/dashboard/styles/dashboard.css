@@ -1,3 +1,5 @@
+@reference "../../../index.css";
+
 @theme inline {
   --color-background: var(--dashboard-background, var(--background));
   --color-foreground: var(--dashboard-foreground, var(--foreground));

@@ -4,6 +4,10 @@ import {
   getAuthError,
   recoverySchema,
   registerSchema,
+  resendVerificationSchema,
+  resetPasswordRequestSchema,
+  resetPasswordSchema,
+  verificationSchema,
 } from "../schemas/authValidation.js";
 
 const registration = {
@@ -65,6 +69,59 @@ test("password recovery uses the shared email or phone validation", () => {
     recoverySchema.safeParse({ identifier: "invalid" }).success,
     false,
   );
+});
+
+test("password reset validates the challenge and API payload fields", () => {
+  const reset = {
+    challengeId: "98ea6d1d-c67c-4c0d-a742-63653ff3b0ef",
+    code: "123456",
+    newPassword: "changed123",
+    confirmPassword: "changed123",
+  };
+  assert.equal(resetPasswordSchema.safeParse(reset).success, true);
+  assert.equal(
+    resetPasswordSchema.safeParse({ ...reset, challengeId: undefined })
+      .success,
+    false,
+  );
+  assert.equal(
+    resetPasswordSchema.safeParse({ ...reset, confirmPassword: "different" })
+      .success,
+    false,
+  );
+  assert.deepEqual(
+    resetPasswordRequestSchema.parse({
+      challengeId: reset.challengeId,
+      code: reset.code,
+      newPassword: reset.newPassword,
+    }),
+    {
+      challengeId: reset.challengeId,
+      code: reset.code,
+      newPassword: reset.newPassword,
+    },
+  );
+});
+
+test("OTP verification and resend require a UUID challenge ID", () => {
+  const challengeId = "98ea6d1d-c67c-4c0d-a742-63653ff3b0ef";
+  assert.equal(
+    verificationSchema.safeParse({ challengeId, code: "123456" }).success,
+    true,
+  );
+  assert.equal(
+    verificationSchema.safeParse({ code: "123456" }).success,
+    false,
+  );
+  assert.equal(
+    verificationSchema.safeParse({ challengeId, code: "12345" }).success,
+    false,
+  );
+  assert.equal(
+    resendVerificationSchema.safeParse({ challengeId }).success,
+    true,
+  );
+  assert.equal(resendVerificationSchema.safeParse({}).success, false);
 });
 
 test("missing authentication endpoints show a localized service message", () => {

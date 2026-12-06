@@ -47,9 +47,9 @@ import {
   StatusBadge,
 } from "../components/InventoryDialog.jsx";
 import { statuses } from "../utils/inventory-ui.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
 const emptyFilters = { query: "", size: "", status: "" };
-const number = new Intl.NumberFormat("ar-SY");
 const toolbarLayout = "two-filters";
 const columns = [
   "المرجع",
@@ -157,7 +157,7 @@ export default function InventoryPage() {
           label="ملخص المخزون"
           items={metrics.map(({ key, ...metric }) => ({
             ...metric,
-            value: number.format(summary[key]),
+            value: formatNumber(summary[key]),
           }))}
         />
         <DashboardSectionHeading
@@ -209,7 +209,7 @@ export default function InventoryPage() {
                 <p aria-live="polite" className="text-muted-foreground">
                   القطع المتاحة في مقاس <bdi dir="ltr">{filters.size}</bdi>{" "}
                   <strong className="text-foreground">
-                    {number.format(availability.count)}
+                    {formatNumber(availability.count)}
                   </strong>
                 </p>
               )}
@@ -281,7 +281,7 @@ export default function InventoryPage() {
           <RecordListFooter>
             <TablePagination
               data={pagination.data}
-              format={number.format}
+              format={formatNumber}
               onPageChange={pagination.setPage}
               onSizeChange={pagination.changeSize}
             />

@@ -11,10 +11,9 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { useAddCartItem } from "../hooks/useCart.js";
 import { usePurchaseOptions } from "../hooks/usePurchaseOptions.js";
-
-const points = new Intl.NumberFormat("ar-SY", { maximumFractionDigits: 18 });
 
 export function AddToCartButton({
   product,
@@ -107,7 +106,7 @@ export function AddToCartButton({
                           {sizeLabel ??
                             sizeLabels.get(sizeId) ??
                             `خيار ${index + 1}`}{" "}
-                          · {points.format(pricePoints)} نقطة
+                          · {formatNumber(pricePoints)} نقطة
                         </option>
                       ),
                     )}

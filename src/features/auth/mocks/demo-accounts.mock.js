@@ -9,7 +9,7 @@ const demoAdmin = {
   sellerProfile: null,
 };
 /** @type {Account[]} */
-export const demoAccounts = [
+const accounts = [
   demoAdmin,
   {
     id: "user-1",
@@ -52,3 +52,5 @@ export const demoAccounts = [
     sellerProfile: null,
   },
 ];
+
+export default accounts;
