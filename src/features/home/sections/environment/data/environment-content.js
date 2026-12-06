@@ -1,7 +1,7 @@
-import earth from "@/features/home/sections/environment/assets/earth.svg";
+import earth from "@/features/home/sections/environment/assets/earth.webp";
 import leaf from "@/features/home/sections/environment/assets/leaf.svg";
 import recycle from "@/features/home/sections/environment/assets/recycle.svg";
-import illustration from "@/features/home/sections/environment/assets/new-chance-photo.svg";
+import illustration from "@/features/home/sections/environment/assets/new-chance-photo.webp";
 import illustrationBackdrop from "../assets/illustration-backdrop.svg";
 import illustrationBadge from "../assets/newchance.svg";
 
