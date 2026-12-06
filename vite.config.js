@@ -18,6 +18,21 @@ export default defineConfig({
     react(),
   ],
   optimizeDeps: { include: ["recharts"] },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "charts-vendor",
+              test: /[\\/]node_modules[\\/](recharts|d3-[^\\/]+)[\\/]/,
+              includeDependenciesRecursively: false,
+            },
+          ],
+        },
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),

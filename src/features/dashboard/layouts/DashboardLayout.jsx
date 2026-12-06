@@ -1,3 +1,4 @@
+import "../styles/dashboard.css";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { Suspense, useState } from "react";
 import { Outlet, useLocation } from "react-router";
