@@ -49,7 +49,7 @@ export default function HomeProductsSection() {
   }, [productsQuery.error, productsQuery.isError]);
 
   return (
-    <section id="products" dir="rtl" className="scroll-mt-20 lg:scroll-mt-28">
+    <section dir="rtl">
       <SectionContainer as="div" className="home-section-spacing">
         <div className="home-products min-w-0 font-sans">
           <div className="section-head flex flex-col max-sm:items-start! gap-3 sm:flex-row justify-between">
