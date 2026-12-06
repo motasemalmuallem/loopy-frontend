@@ -10,7 +10,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { Link, useNavigate } from "react-router";
 import { paths } from "@/app/router/paths.js";
 import {
-  useFavoriteIds,
+  useIsFavorite,
   useToggleFavorite,
 } from "@/features/favorites/hooks/useFavorites";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton";
@@ -31,7 +31,7 @@ export function CatalogCard({
   const canUseStorefront = useCanUseStorefront();
   const productId =
     product.productId ?? (product.offerType ? null : product.id);
-  const savedSale = useFavoriteIds().includes(productId);
+  const savedSale = useIsFavorite(productId);
   const toggle = useToggleFavorite();
   const rentalModelId = product.rentals?.[0]?.garmentModelId;
   const rentalFavorites = useRentalFavorites(Boolean(rentalModelId));

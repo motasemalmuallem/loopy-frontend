@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import {
-  useFavoriteIds,
+  useIsFavorite,
   useToggleFavorite,
 } from "@/features/favorites/hooks/useFavorites.js";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart.jsx";
@@ -74,7 +74,7 @@ function ProductImage({ product }) {
               className="group absolute inset-0 grid cursor-zoom-in place-items-center rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
             >
               <img
-                loading="lazy"
+                fetchPriority="high"
                 src={product.image}
                 alt={product.name}
                 className="absolute inset-0 size-full object-contain p-3 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105 sm:p-5 lg:p-0"
@@ -152,7 +152,7 @@ function ProductPrice({ price, rental = false, from = false }) {
 
 export function ProductDetails({ product, garmentModelId }) {
   const canUseStorefront = useCanUseStorefront();
-  const savedSale = useFavoriteIds().includes(product.id);
+  const savedSale = useIsFavorite(product.id);
   const toggleFavorite = useToggleFavorite();
   const rentalFavorites = useRentalFavorites(Boolean(garmentModelId));
   const saved = garmentModelId

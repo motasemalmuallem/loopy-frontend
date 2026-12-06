@@ -1,7 +1,7 @@
 import { Button } from "@/shared/components/ui/button";
 import { CircleHelp, Shirt } from "lucide-react";
 import { ContentReveal } from "@/shared/components/ContentReveal";
-import sweater from "./assets/blue-cloud-sweater.webp";
+import { heroImage } from "./hero-image.js";
 import { HeroJourney } from "./HeroJourney";
 
 export function HeroSection() {
@@ -60,7 +60,7 @@ export function HeroSection() {
             className="min-w-0 self-stretch lg:flex lg:items-end lg:justify-end"
           >
             <img
-              src={sweater}
+              {...heroImage}
               alt="كنزة زرقاء برسمة غيمة فوق كنزة كريمية"
               width={1280}
               height={853}

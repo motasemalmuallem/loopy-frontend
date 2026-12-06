@@ -1,44 +1,5 @@
 @reference "../../../index.css";
 
-@theme inline {
-  --color-background: var(--dashboard-background, var(--background));
-  --color-foreground: var(--dashboard-foreground, var(--foreground));
-  --color-card: var(--dashboard-card, var(--background));
-  --color-card-foreground: var(--dashboard-foreground, var(--foreground));
-  --color-popover: var(--dashboard-card, var(--background));
-  --color-popover-foreground: var(--dashboard-foreground, var(--foreground));
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--dashboard-muted, var(--secondary));
-  --color-secondary-foreground: var(
-    --dashboard-foreground,
-    var(--secondary-foreground)
-  );
-  --color-muted: var(--dashboard-muted, var(--muted));
-  --color-muted-foreground: var(
-    --dashboard-muted-foreground,
-    var(--muted-foreground)
-  );
-  --color-accent: var(--dashboard-muted, var(--accent));
-  --color-accent-foreground: var(
-    --dashboard-foreground,
-    var(--accent-foreground)
-  );
-  --color-destructive: var(--dashboard-destructive, var(--error));
-  --color-info: var(--info);
-  --color-info-foreground: var(--info-foreground);
-  --color-border: var(--sidebar-border, var(--border));
-  --color-border-subtle: var(--dashboard-border-subtle, var(--border-subtle));
-  --color-input: var(--dashboard-input, var(--border));
-  --color-ring: var(--dashboard-ring, var(--ring));
-  --color-sidebar: var(--dashboard-navigation, var(--dashboard-card, var(--background)));
-  --color-sidebar-foreground: var(--dashboard-foreground, var(--foreground));
-  --color-sidebar-accent: var(--sidebar-accent, var(--muted));
-  --color-sidebar-accent-foreground: var(--dashboard-foreground, var(--foreground));
-  --color-sidebar-border: var(--sidebar-border, var(--border-subtle));
-  --color-sidebar-ring: var(--dashboard-ring, var(--ring));
-}
-
 /* Radix and Vaul render overlays outside the page container. */
 html:has(.loopy-dashboard) {
   --dashboard-background: var(--muted);

@@ -103,7 +103,7 @@ export function useCatalogSizes() {
     queryKey: subscriptionQueryKeys.sizes,
     queryFn: listSizes,
     enabled: !catalogMockEnabled,
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 }
 
