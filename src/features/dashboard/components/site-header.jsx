@@ -4,7 +4,7 @@ import { isMockMode } from "@/lib/api/apiConfig.js";
 import { useNotifications } from "@/features/dashboard/features/notifications/hooks/useNotifications";
 import { getDashboardDirection } from "../constants/dashboard-sections";
 import { Link } from "react-router";
-import { Bell, Moon, Sun, UserRound } from "lucide-react";
+import { Bell, UserRound } from "lucide-react";
 import { useSession } from "@/features/auth/store/demoSession";
 import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { SidebarTrigger } from "../ui/sidebar";
@@ -20,7 +20,7 @@ import {
 const toolbarButton =
   "size-11 shrink-0 rounded-xl border border-sidebar-border bg-sidebar text-foreground shadow-none transition-colors hover:border-primary/25 hover:bg-sidebar-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
 
-export function SiteHeader({ title, dark, onTheme, worker = false }) {
+export function SiteHeader({ title, worker = false }) {
   const account = useSession((state) => state.account);
   const accessToken = useAuthStore((state) => state.accessToken);
   const unread = useNotifications(!worker).data?.unreadCount ?? 0;
@@ -53,16 +53,6 @@ export function SiteHeader({ title, dark, onTheme, worker = false }) {
             </Link>
           </Button>
         )}
-        <Button
-          variant="ghost"
-          size="icon"
-          className={toolbarButton}
-          aria-label="تبديل المظهر"
-          aria-pressed={dark}
-          onClick={onTheme}
-        >
-          {dark ? <Sun /> : <Moon />}
-        </Button>
         {worker && accessToken ? (
           <SignOutButton />
         ) : (

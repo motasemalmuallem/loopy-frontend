@@ -1,6 +1,6 @@
 import "../styles/dashboard.css";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { AppSidebar } from "../components/app-sidebar";
@@ -21,13 +21,10 @@ export default function DashboardLayout({ worker = false }) {
     : (dashboardSections.find(
         (s) => getDashboardSectionUrl(s.path) === sectionPath,
       )?.title ?? (pathname.endsWith("inventory") ? "المخزون" : "الاشتراكات"));
-  const [dark, setDark] = useState(
-    () => localStorage.getItem("loopie.admin.theme") === "dark",
-  );
   return (
     <SidebarProvider
       className="loopy-dashboard"
-      data-admin-theme={dark ? "dark" : "light"}
+      data-admin-theme="light"
       dir={dir}
       lang="ar"
       style={{ "--sidebar-width": "15rem" }}
@@ -39,15 +36,7 @@ export default function DashboardLayout({ worker = false }) {
         lang="ar"
       />
       <SidebarInset className="min-w-0 bg-background">
-        <SiteHeader
-          title={title}
-          worker={worker}
-          dark={dark}
-          onTheme={() => {
-            localStorage.setItem("loopie.admin.theme", dark ? "light" : "dark");
-            setDark(!dark);
-          }}
-        />
+        <SiteHeader title={title} worker={worker} />
         <div id="dashboard-main" tabIndex={-1}>
           <Suspense
             fallback={
