@@ -23,6 +23,10 @@ import { Badge } from "@/shared/components/ui/badge";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import {
+  getStatusLabel,
+  getStatusValueLabel,
+} from "@/shared/utils/statusLabels.js";
+import {
   useMarkAllUserNotificationsRead,
   useMarkUserNotificationRead,
   useUserNotifications,
@@ -35,28 +39,6 @@ const kinds = {
   order: ["طلب شراء", ShoppingBag],
   rental: ["طلب إيجار", CalendarDays],
   topup: ["شحن نقاط", Coins],
-};
-const statuses = {
-  submitted: "تم الاستلام",
-  pending: "قيد المراجعة",
-  pending_delivery: "بانتظار التوصيل",
-  out_for_delivery: "قيد التوصيل",
-  with_customer: "لدى العميل",
-  return_in_progress: "جارٍ الإرجاع",
-  returned: "تم الإرجاع",
-  approved: "مقبول",
-  rejected: "مرفوض",
-  price_accepted: "تم قبول السعر",
-  pickup_refused: "تعذر الاستلام",
-  confirmed: "مؤكد",
-  completed: "مكتمل",
-  cancelled: "ملغي",
-  published: "تم النشر",
-  picked_up: "تم الاستلام",
-  pickup_assigned: "تم تعيين عامل التوصيل",
-  in_warehouse: "في المستودع",
-  washing: "قيد التنظيف",
-  photographed: "تم التصوير",
 };
 const dateTime = new Intl.DateTimeFormat("ar-SY", {
   dateStyle: "medium",
@@ -72,6 +54,12 @@ function NotificationCard({ notification, markRead, disabled }) {
     ([label]) => label !== "message",
   );
   const timestamp = new Date(notification.createdAt);
+  const referenceId = String(notification.referenceId ?? "");
+  const displayedReferenceId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(
+    referenceId,
+  )
+    ? `#${referenceId.slice(0, 8)}…`
+    : referenceId;
 
   return (
     <article
@@ -90,7 +78,7 @@ function NotificationCard({ notification, markRead, disabled }) {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">{kindLabel}</h2>
             <Badge variant="outline">
-              {statuses[notification.status] ?? notification.status}
+              {getStatusLabel(notification.status)}
             </Badge>
             <Badge variant={isRead ? "secondary" : "info"}>
               {isRead ? "مقروء" : "جديد"}
@@ -104,13 +92,13 @@ function NotificationCard({ notification, markRead, disabled }) {
               {detailEntries.map(([label, value]) => (
                 <div key={label} className="flex flex-wrap gap-x-1">
                   <dt>{label}:</dt>
-                  <dd className="wrap-anywhere">{value}</dd>
+                  <dd className="wrap-anywhere">{getStatusValueLabel(value)}</dd>
                 </div>
               ))}
             </dl>
           )}
           <p className="text-caption text-muted-foreground">
-            رقم المرجع: <bdi dir="ltr">{notification.referenceId}</bdi>
+            رقم المرجع: <bdi dir="ltr">{displayedReferenceId}</bdi>
           </p>
           {notification.kind === "sale_request" && notification.referenceId && (
             <Button asChild size="sm" variant="outline">
