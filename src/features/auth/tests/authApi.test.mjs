@@ -57,6 +57,10 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
   });
   assert.equal(registration.session, null);
   assert.equal(registration.user.fullName, "مستخدم جديد");
+  assert.equal(registration.verification.requiresOtp, true);
+  assert.equal(registration.verification.channel, "email");
+  assert.match(registration.verification.challengeId, /^[\da-f-]{36}$/i);
+  assert.match(registration.verification.demoCode, /^\d{6}$/);
 
   await api.signOut();
   const { verification } = await api.signIn(

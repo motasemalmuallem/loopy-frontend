@@ -1,5 +1,5 @@
 import { paths } from "@/app/router/paths.js";
-import { ArrowLeft, Clock, Mail } from "lucide-react";
+import { ArrowLeft, Clock, Mail, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useForm, useWatch } from "react-hook-form";
@@ -107,7 +107,11 @@ export default function VerifyOtpPage() {
         </div>
       )}
       <p className="auth-otp-recipient" dir="ltr">
-        <Mail aria-hidden="true" size={17} />
+        {verification.channel === "whatsapp" ? (
+          <Phone aria-hidden="true" size={17} />
+        ) : (
+          <Mail aria-hidden="true" size={17} />
+        )}
         <span>{location.state?.identifier}</span>
       </p>
       {verification.demoCode && (

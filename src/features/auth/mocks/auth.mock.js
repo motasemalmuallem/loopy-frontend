@@ -125,7 +125,7 @@ export function registerMock({
     throw authError(409, "ACCOUNT_EXISTS", "يوجد حساب بهذه البيانات.");
   }
   const user = {
-    id: "mock-user-" + crypto.randomUUID(),
+    id: crypto.randomUUID(),
     fullName,
     email: identifierType === "email" ? identifier.toLowerCase() : null,
     phone: identifierType === "phone" ? identifier : null,
@@ -134,7 +134,18 @@ export function registerMock({
   };
   const account = { user, password, verified: false };
   accounts.push(account);
-  return user;
+  const verification = issueVerification(account, identifierType);
+  return {
+    id: user.id,
+    name: user.fullName,
+    email: user.email,
+    phoneNumber: user.phone,
+    role: "USER",
+    locale: "ar",
+    city: null,
+    theme: "system",
+    verification,
+  };
 }
 
 export function verifyMock({ challengeId, code }) {

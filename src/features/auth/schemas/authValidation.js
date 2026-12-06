@@ -37,6 +37,30 @@ export const resendVerificationSchema = z.object({
   challengeId: z.uuid(),
 });
 
+const registrationVerificationSchema = z
+  .object({
+    challengeId: z.uuid(),
+    expiresAt: z.iso.datetime({ offset: true }),
+    retryAfterSeconds: z.number().int(),
+    requiresOtp: z.literal(true),
+    channel: z.enum(["email", "whatsapp"]),
+  })
+  .passthrough();
+
+export const registrationResultSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.email().nullable(),
+    phoneNumber: z.string().nullable(),
+    role: z.enum(["USER", "ADMIN", "DELIVERY_WORKER"]),
+    locale: z.string(),
+    city: z.string().nullable(),
+    theme: z.enum(["light", "dark", "system"]),
+    verification: registrationVerificationSchema.nullable(),
+  })
+  .passthrough();
+
 const requiredPasswordSchema = z
   .string()
   .refine((value) => value.trim().length > 0, "يرجى إدخال كلمة المرور.");

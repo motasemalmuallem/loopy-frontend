@@ -4,6 +4,7 @@ import { ApiError } from "@/lib/api/ApiError.js";
 import { endpoints } from "@/lib/api/endpoints.js";
 import {
   passwordResetRequestSchema,
+  registrationResultSchema,
   resetPasswordRequestSchema,
   resendVerificationSchema,
   verificationSchema,
@@ -28,6 +29,16 @@ const authRequestConfig = {
 
 const refreshTokenKey = "loopie.auth.refresh-token";
 const refreshTokenPattern = /^r1\.[A-Za-z0-9_-]{43}$/;
+
+function normalizeAuthUser(user) {
+  if (!user) return null;
+  return {
+    ...user,
+    fullName: user.fullName ?? user.name,
+    phone: user.phone ?? user.phoneNumber ?? null,
+    role: normalizeRole(user.role),
+  };
+}
 
 export function expireSession() {
   storeRefreshToken(null);
@@ -84,14 +95,7 @@ function readAuthPayload(responseData, { requireAccessToken = true } = {}) {
   return {
     accessToken,
     refreshToken: tokens.refreshToken ?? tokens.refresh_token ?? null,
-    user: payload.user
-      ? {
-          ...payload.user,
-          fullName: payload.user.fullName ?? payload.user.name,
-          phone: payload.user.phone ?? payload.user.phoneNumber ?? null,
-          role: normalizeRole(payload.user.role),
-        }
-      : null,
+    user: normalizeAuthUser(payload.user),
   };
 }
 
@@ -152,15 +156,20 @@ export async function registerAccount({
     },
     authRequestConfig,
   );
-  const payload = readAuthPayload(response.data, { requireAccessToken: false });
+  const responsePayload = response.data?.data ?? response.data;
+  const payload = readAuthPayload(responsePayload, {
+    requireAccessToken: false,
+  });
 
   if (payload.accessToken) {
     return { session: saveAuthPayload(payload), user: payload.user };
   }
 
+  const registration = registrationResultSchema.parse(responsePayload);
   return {
     session: null,
-    user: payload.user ?? response.data?.data ?? response.data,
+    user: normalizeAuthUser(registration),
+    verification: registration.verification,
   };
 }
 
