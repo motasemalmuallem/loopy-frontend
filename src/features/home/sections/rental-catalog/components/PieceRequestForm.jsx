@@ -141,10 +141,10 @@ export default function PieceRequestForm({ onCancel, onSubmitted }) {
       className="overflow-hidden rounded-3xl border border-primary/20 bg-background/90 text-foreground shadow-lg shadow-loopie-blue-100/20 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:duration-500 motion-safe:transition-[border-color,box-shadow,transform] motion-safe:duration-300 motion-safe:ease-out motion-safe:hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-xl hover:shadow-loopie-pink-300/20"
     >
       <header className="grid gap-2 border-b border-primary/15 bg-linear-to-l from-loopie-pink-100/40 via-loopie-gold-100/25 to-loopie-blue-100/50 px-5 py-5 sm:px-7">
-        <h1 className="flex items-center gap-2 text-heading-lg text-primary">
+        <h2 className="flex items-center gap-2 text-heading-lg text-primary">
           <Shirt aria-hidden="true" className="size-5 shrink-0" />
           اطلب قطعتك
-        </h1>
+        </h2>
         <p className="text-sm text-muted-foreground">
           الحقول المعلّمة بـ * مطلوبة. أضف صورة، رابط، رقم منتج أو وصف.
         </p>
