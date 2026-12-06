@@ -96,6 +96,7 @@ export async function getBox(id, signal) {
       return {
         id: bundle.productIds[index],
         name: product?.name ?? "قطعة ضمن الباقة",
+        image: product?.image,
         type: "",
         size:
           product?.minAge != null && product.maxAge != null
