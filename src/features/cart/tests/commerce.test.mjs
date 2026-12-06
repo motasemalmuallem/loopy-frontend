@@ -282,6 +282,39 @@ test("the cart can remove and clear items before checking out a mixed order", as
   assert.deepEqual((await commerce.getCart()).items, []);
 });
 
+test("removed cart items can be restored with their original quantity", async () => {
+  const { signIn } = await server.ssrLoadModule(
+    "/src/features/auth/api/authApi.js",
+  );
+  await signIn("reem@example.com", "loopie123", "email");
+  await commerce.clearCart();
+  const { listCatalog } = await server.ssrLoadModule(
+    "/src/features/products/api/catalog.js",
+  );
+  const [product] = await listCatalog();
+  await commerce.addCartItem({ itemType: "buy", itemId: product.id });
+  const [line] = (await commerce.getCart()).items;
+  await commerce.removeCartItem(line.itemId, line.id);
+  await commerce.restoreCartItem(line);
+
+  assert.equal((await commerce.getCart()).items[0].itemId, product.id);
+  assert.deepEqual(
+    commerce.toCartLine({
+      itemType: "buy",
+      itemId: product.id,
+      variantId: "variant-1",
+      quantity: 3,
+    }),
+    {
+      kind: "sale",
+      productId: product.id,
+      variantId: "variant-1",
+      quantity: 3,
+    },
+  );
+  await commerce.clearCart();
+});
+
 test("user notifications match the API response shape and support read actions", async () => {
   const { mockAccount, notify } = storefrontState;
   const referenceId = crypto.randomUUID();

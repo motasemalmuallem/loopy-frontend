@@ -45,14 +45,21 @@ export function toCartLine({
   variantId,
   priceOptionId,
   sizeId,
+  quantity = 1,
 }) {
-  if (itemType === "buy" && variantId) {
-    return { kind: "sale", productId: itemId, variantId, quantity: 1 };
+  if (!Number.isSafeInteger(quantity) || quantity < 1) {
+    throw new ApiError({
+      status: 422,
+      code: "VALIDATION_ERROR",
+      message: "كمية العنصر غير صالحة.",
+    });
   }
-  if (itemType === "box")
-    return { kind: "bundle", bundleId: itemId, quantity: 1 };
+  if (itemType === "buy" && variantId) {
+    return { kind: "sale", productId: itemId, variantId, quantity };
+  }
+  if (itemType === "box") return { kind: "bundle", bundleId: itemId, quantity };
   if (itemType === "rent" && priceOptionId && sizeId) {
-    return { kind: "rental", priceOptionId, sizeId, quantity: 1 };
+    return { kind: "rental", priceOptionId, sizeId, quantity };
   }
   throw new ApiError({
     status: 422,
@@ -72,6 +79,18 @@ export const addCartItem = async (data) =>
       () => addMockCartItem(data),
     ),
   );
+
+export function restoreCartItem(line) {
+  return addCartItem({
+    itemType: line.itemType,
+    itemId: line.itemId,
+    rentalDays: line.rentalDays,
+    variantId: line.selection?.variantId,
+    priceOptionId: line.selection?.priceOptionId,
+    sizeId: line.selection?.sizeId,
+    quantity: line.quantity,
+  });
+}
 
 export const mergeCart = async (lines) =>
   cartView(
