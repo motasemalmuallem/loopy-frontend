@@ -1,6 +1,7 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
 import { lazy, Suspense, useLayoutEffect } from "react";
+import { preload } from "react-dom";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import {
@@ -8,13 +9,22 @@ import {
   dashboardSections,
 } from "@/features/dashboard/constants/dashboard-sections";
 import { usePageTitle } from "@/shared/hooks/usePageTitle.js";
+import { heroImage } from "@/features/home/sections/hero/hero-image.js";
 import GuestAccess from "./guards/GuestAccess.jsx";
 import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import StorefrontTransition from "./StorefrontTransition.jsx";
-import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 
-const HomePage = lazy(() => import("@/features/home/pages/HomePage.jsx"));
+const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage.jsx"));
+const HomePage = lazy(() => {
+  preload(heroImage.src, {
+    as: "image",
+    imageSrcSet: heroImage.srcSet,
+    imageSizes: heroImage.sizes,
+    fetchPriority: "high",
+  });
+  return import("@/features/home/pages/HomePage.jsx");
+});
 const AccountAdminPage = lazy(
   () => import("@/features/dashboard/pages/AccountAdminPage.jsx"),
 );

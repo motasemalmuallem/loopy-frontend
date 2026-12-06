@@ -21,7 +21,7 @@ const toolbarButton =
   "size-11 shrink-0 rounded-xl border border-sidebar-border bg-sidebar text-foreground shadow-none transition-colors hover:border-primary/25 hover:bg-sidebar-accent hover:text-primary focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-5";
 
 export function SiteHeader({ title, dark, onTheme, worker = false }) {
-  const { account } = useSession();
+  const account = useSession((state) => state.account);
   const accessToken = useAuthStore((state) => state.accessToken);
   const unread = useNotifications(!worker).data?.unreadCount ?? 0;
   return (

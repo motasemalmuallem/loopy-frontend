@@ -9,7 +9,6 @@ export function EnvironmentSection({ content = environmentContent }) {
 
   return (
     <SectionContainer
-      id="environment"
       dir="rtl"
       aria-labelledby="environment-title"
       className="home-section-spacing font-sans"

@@ -11,6 +11,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { IconBrandFacebook } from "@tabler/icons-react";
+import { useInView } from "motion/react";
+import { useRef } from "react";
 import { useContactLinks } from "@/features/contact/hooks/useContactLinks.js";
 import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg?raw";
@@ -35,10 +37,13 @@ const platforms = {
 };
 
 export function Footer({ storyButtonShadow } = {}) {
+  const footerRef = useRef(null);
+  const isNearFooter = useInView(footerRef, { margin: "320px", once: true });
   const canUseStorefront = useCanUseStorefront();
-  const { data: contactLinks = [] } = useContactLinks();
+  const { data: contactLinks = [] } = useContactLinks({ enabled: isNearFooter });
   return (
     <footer
+      ref={footerRef}
       dir="rtl"
       className="relative isolate mx-auto mt-12 max-w-screen-2xl"
     >

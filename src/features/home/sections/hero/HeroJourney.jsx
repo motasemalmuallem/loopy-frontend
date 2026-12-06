@@ -233,7 +233,7 @@ export function HeroJourney({ children }) {
                 <span className="absolute -bottom-0.5 h-2 w-3/5 rounded-full bg-loopie-pink-300/50 blur-[3px]" />
                 <img
                   loading={activeStep === 0 ? "eager" : "lazy"}
-                  fetchPriority={activeStep === 0 ? "high" : "auto"}
+                  fetchPriority="low"
                   src={steps[activeStep].image}
                   alt=""
                   className="relative size-full object-contain"
@@ -256,7 +256,7 @@ export function HeroJourney({ children }) {
                   {steps.map(({ number, image }, index) => (
                     <img
                       loading={index === 0 ? "eager" : "lazy"}
-                      fetchPriority={index === 0 ? "high" : "auto"}
+                      fetchPriority="low"
                       key={number}
                       src={image}
                       alt=""

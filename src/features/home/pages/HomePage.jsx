@@ -1,5 +1,5 @@
 import { Navbar } from "@/layouts/navbar/Navbar";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Footer } from "@/layouts/footer/Footer";
 import { HeroSection } from "../sections/hero/HeroSection";
@@ -56,6 +56,14 @@ function LazyHomeSection({
     margin: "600px 0px",
     once: true,
   });
+  const { hash } = useLocation();
+  const isHashTarget = Boolean(id) && hash === `#${id}`;
+
+  useLayoutEffect(() => {
+    if (loaded && isHashTarget) {
+      section.current?.scrollIntoView({ behavior: "instant" });
+    }
+  }, [loaded, isHashTarget]);
 
   return (
     <div
@@ -65,7 +73,7 @@ function LazyHomeSection({
         loaded ? className : `${placeholder}${className ? ` ${className}` : ""}`
       }
     >
-      {isNearViewport && (
+      {(isNearViewport || isHashTarget) && (
         <Suspense fallback={null}>
           <LazyHomeSectionContent
             component={Component}
@@ -123,12 +131,12 @@ export default function HomePage() {
         <LazyHomeSection
           component={SaleRequestsSection}
           entrance="left"
-          placeholder="min-h-[20rem] lg:min-h-[15rem]"
+          placeholder="min-h-[32rem] md:min-h-[26rem]"
         />
         <LazyHomeSection
           component={WhyLoopySection}
           entrance="rise"
-          placeholder="min-h-[59rem] lg:min-h-[55rem]"
+          placeholder="min-h-[60rem] md:min-h-[44rem] lg:min-h-[26rem]"
         />
         <LazyHomeSection
           component={TestimonialsSection}
@@ -141,14 +149,17 @@ export default function HomePage() {
           placeholder="min-h-[60rem] lg:min-h-[67rem]"
         />
         <LazyHomeSection
+          id="request-piece"
           component={RentalRequestBanner}
           entrance="left"
-          placeholder="min-h-[27rem] lg:min-h-[18rem]"
+          placeholder="min-h-[21rem] lg:min-h-[19rem]"
+          className="scroll-mt-20 lg:scroll-mt-28"
         />
         <LazyHomeSection
+          id="environment"
           component={EnvironmentSection}
           entrance="lift"
-          placeholder="min-h-[46rem] lg:min-h-[62rem]"
+          placeholder="min-h-[32rem] md:min-h-[25rem] lg:min-h-[23rem]"
         />
       </main>
       <Footer storyButtonShadow="soft" />
