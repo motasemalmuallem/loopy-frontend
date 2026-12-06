@@ -16,8 +16,14 @@ export const environmentContent = {
   illustrationBadgeAlt: "لكل قطعة فرصة جديدة",
   illustrationAlt: "لوبي يحتضن الكرة الأرضية",
   benefits: [
-    { id: "reuse", label: "استخدم من جديد", icon: recycle },
-    { id: "waste", label: "هدر أقل", icon: leaf },
-    { id: "impact", label: "أثر أكبر", icon: earth },
+    {
+      id: "reuse",
+      label: "استخدم من جديد",
+      icon: recycle,
+      width: 166,
+      height: 126,
+    },
+    { id: "waste", label: "هدر أقل", icon: leaf, width: 155, height: 155 },
+    { id: "impact", label: "أثر أكبر", icon: earth, width: 500, height: 500 },
   ],
 };

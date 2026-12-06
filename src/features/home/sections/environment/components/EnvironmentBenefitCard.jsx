@@ -1,7 +1,7 @@
 import { useState } from "react";
 import cardShape from "@/features/home/sections/environment/assets/card.svg";
 
-export function EnvironmentBenefitCard({ label, icon }) {
+export function EnvironmentBenefitCard({ label, icon, width, height }) {
   const [failed, setFailed] = useState(false);
 
   return (
@@ -17,6 +17,8 @@ export function EnvironmentBenefitCard({ label, icon }) {
             loading="lazy"
             src={icon}
             alt=""
+            width={width}
+            height={height}
             className="w-full max-w-24 object-contain"
             onError={() => setFailed(true)}
           />
