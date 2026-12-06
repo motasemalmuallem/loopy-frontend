@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn.js";
 import { useRef } from "react";
+import { X } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { DialogClose, DialogFooter } from "@/shared/components/ui/dialog";
 import {
@@ -15,6 +16,7 @@ export function DashboardActionDialog({
   illustration,
   footer,
   closeDisabled,
+  visibleClose = false,
   className,
   children,
   ...props
@@ -44,12 +46,19 @@ export function DashboardActionDialog({
       <DialogClose asChild>
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant={visibleClose ? "ghost" : "outline"}
+          size={visibleClose ? "icon" : "sm"}
+          icon={visibleClose ? X : undefined}
           disabled={closeDisabled}
-          className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:end-3 focus-visible:top-3"
+          className={
+            visibleClose
+              ? "absolute end-2 top-2 z-10 hover:bg-transparent hover:text-foreground"
+              : "sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:end-3 focus-visible:top-3"
+          }
         >
-          إغلاق النافذة
+          <span className={visibleClose ? "sr-only" : undefined}>
+            إغلاق النافذة
+          </span>
         </Button>
       </DialogClose>
       {footer && (
