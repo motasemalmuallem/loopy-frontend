@@ -113,7 +113,7 @@ export function AddAdminDialog() {
                 name="email"
                 type="email"
                 icon={Mail}
-                placeholder="admin@example.com"
+                placeholder="name@example.com"
                 autoComplete="email"
                 required
                 disabled={addAdmin.isPending}

@@ -1,5 +1,5 @@
 import { adminData } from "@/shared/mocks/admin-data.js";
-import { demoAccounts } from "@/features/auth/store/demoSession.js";
+import { getDemoAccounts } from "@/features/auth/store/demoSession.js";
 import { productFixtureImages } from "../../products/mocks/product-fixture-images.js";
 import {
   createOrderSchema,
@@ -26,7 +26,7 @@ export function productCatalog() {
     sellerId: product.sellerId,
     sellerName:
       product.sellerName ??
-      demoAccounts.find((account) => account.id === product.sellerId)?.name ??
+      getDemoAccounts().find((account) => account.id === product.sellerId)?.name ??
       "بائع غير معروف",
   }));
 }

@@ -1,16 +1,31 @@
 import { useAuthStore } from "@/features/auth/store/authStore";
-import { adminData } from "@/shared/mocks/admin-data";
 import { authBaseOverride, isMockMode } from "@/lib/api/apiConfig.js";
 import { create } from "zustand";
-import { demoAccounts } from "../mocks/demo-accounts.mock.js";
-
-export { demoAccounts };
 
 export const mockEnabled =
   authBaseOverride || import.meta.env.VITE_USE_MOCKS === "false"
     ? false
     : isMockMode || import.meta.env.VITE_ADMIN_MOCK === "true";
+
+const mockSetting =
+  import.meta.env.VITE_USE_MOCKS ?? import.meta.env.VITE_USE_MOCK;
+const shouldLoadMockData =
+  !import.meta.env.VITE_AUTH_API_BASE_URL?.trim() &&
+  import.meta.env.VITE_USE_MOCKS !== "false" &&
+  (mockSetting === "true" ||
+    (mockSetting !== "false" && import.meta.env.DEV) ||
+    import.meta.env.VITE_ADMIN_MOCK === "true");
+const [accountFixtures, adminFixtures] = shouldLoadMockData
+  ? await Promise.all([
+      import("../mocks/demo-accounts.mock.js"),
+      import("@/shared/mocks/admin-data.js"),
+    ])
+  : [null, null];
+const accounts = accountFixtures?.default ?? [];
+const adminData = adminFixtures?.adminData;
+
 export function withDemoContactDetails(account) {
+  if (!adminData) throw Error("البيانات التجريبية غير مفعّلة");
   const contact =
     account.id === adminData.profile.id
       ? adminData.profile
@@ -27,15 +42,18 @@ export function withDemoContactDetails(account) {
 const key = "loopie.admin.demo-account";
 export const useSession = create(() => ({
   account: mockEnabled
-    ? (demoAccounts.find((a) => a.id === sessionStorage.getItem(key)) ?? null)
+    ? (accounts.find((a) => a.id === sessionStorage.getItem(key)) ?? null)
     : null,
 }));
 export function enterDemo(id) {
   if (!mockEnabled) throw Error("الدخول التجريبي غير مفعّل");
-  const account = demoAccounts.find((a) => a.id === id);
+  const account = accounts.find((a) => a.id === id);
   if (!account) throw Error("حساب غير معروف");
   sessionStorage.setItem(key, id);
   useSession.setState({ account });
+}
+export function getDemoAccounts() {
+  return accounts;
 }
 export function logout(client) {
   client.removeQueries({ queryKey: ["admin"] });

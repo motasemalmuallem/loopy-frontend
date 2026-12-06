@@ -1,8 +1,8 @@
 import { AxiosError } from "axios";
-import { demoAccounts } from "@/features/auth/store/demoSession.js";
+import { getDemoAccounts } from "@/features/auth/store/demoSession.js";
 
 const demoPassword = "loopie123";
-const accounts = demoAccounts.map(({ id, name, email, role }) => ({
+const accounts = getDemoAccounts().map(({ id, name, email, role }) => ({
   user: {
     id,
     fullName: name,

@@ -1,15 +1,12 @@
-import { getStorage, productCatalog } from "../mocks/purchaseState.js";
 import {
   adminSaleEditSchema,
   saleRequestProductSchema,
 } from "@/features/dashboard/features/products/schemas/product.schema.js";
-import { saleRequestFixtures } from "../mocks/sale-requests.mock";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import {
   readProductImage,
   validImage,
 } from "@/features/dashboard/features/products/utils/product-rules";
-import { adminData } from "@/shared/mocks/admin-data.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { publicMediaUrl } from "@/shared/api/publicMedia.js";
 import apiClient from "@/lib/api/apiClient.js";
@@ -17,15 +14,24 @@ import {
   assignDeliveryWorker,
   listAdminDeliveryWorkers,
 } from "../../delivery-worker/api/admin-delivery.js";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import {
-  demoAccounts,
+  getDemoAccounts,
   mockEnabled,
   requireAdmin,
   requireDeliveryWorker,
   useSession,
 } from "@/features/auth/store/demoSession.js";
 import { persistedSaleListingsSchema } from "../schemas/order.schema.js";
+const orderMocks = mockEnabled ? await import("../orders-api-mocks.js") : null;
+const {
+  getStorage,
+  productCatalog,
+  saleRequestFixtures,
+  adminData,
+  mockRequest,
+  soldProductUnits: getSoldProductUnits,
+} = orderMocks ?? {};
+
 export const saleListingsStorageKey = "loopy.admin.sale-listings.v1";
 export const saleStatusLabels = {
   pending_review: "بانتظار المراجعة",
@@ -143,6 +149,7 @@ async function validateSaleListing(
 }
 
 export function publishedSaleProducts() {
+  if (!mockEnabled) throw Error("محاكاة المنتجات غير مفعّلة.");
   if (!globalThis.localStorage) return [];
   return readSaleListings()
     .filter((listing) => listing.status === "published" && listing.publishedAt)
@@ -404,6 +411,7 @@ function readMockCustomerSales(id) {
 }
 
 export function readMockSaleTransactions(id) {
+  if (!mockEnabled) throw Error("محاكاة الطلبات غير مفعّلة.");
   return readMockCustomerSales(id).flatMap((listing) =>
     listing.walletTransaction ? [listing.walletTransaction] : [],
   );
@@ -529,7 +537,7 @@ export async function listDeliveryWorkers({ signal } = {}) {
   }
   requireAdmin();
   await mockRequest(() => undefined);
-  return demoAccounts
+  return getDemoAccounts()
     .filter(({ role }) => role === "delivery_worker")
     .map(({ id, name }) => ({ id, name }));
 }
@@ -547,7 +555,7 @@ export async function assignSaleWorker(id, { workerId }) {
     ) {
       throw Error("يمكن تعيين العامل قبل بدء مهمة الاستلام فقط.");
     }
-    const worker = demoAccounts.find(
+    const worker = getDemoAccounts().find(
       (account) =>
         account.id === workerId && account.role === "delivery_worker",
     );
@@ -710,7 +718,10 @@ export async function deleteSaleListing(id) {
   });
 }
 
-export { soldProductUnits } from "../mocks/purchaseState.js";
+export function soldProductUnits() {
+  if (!mockEnabled) throw Error("محاكاة الطلبات غير مفعّلة.");
+  return getSoldProductUnits();
+}
 
 export const orderStatusLabels = {
   pending: "قيد الانتظار",

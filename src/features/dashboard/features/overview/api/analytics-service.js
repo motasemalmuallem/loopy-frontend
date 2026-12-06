@@ -1,6 +1,6 @@
 import { adminData } from "@/shared/mocks/admin-data";
 import {
-  demoAccounts,
+  getDemoAccounts,
   mockEnabled,
   requireAdmin,
 } from "@/features/auth/store/demoSession";
@@ -499,7 +499,7 @@ export async function fetchAnalyticsReport(
       {
         asOf: adminData.adminDashboard.asOf,
         orders: adminData.orders,
-        users: demoAccounts,
+        users: getDemoAccounts(),
         subscriptions: adminData.subscriptions,
         exchanges: adminData.wardrobe.exchanges,
         rentals: adminData.rentals.bookings,
