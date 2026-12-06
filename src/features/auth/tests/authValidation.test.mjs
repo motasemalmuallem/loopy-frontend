@@ -4,8 +4,10 @@ import {
   getAuthError,
   recoverySchema,
   registerSchema,
+  resendVerificationSchema,
   resetPasswordRequestSchema,
   resetPasswordSchema,
+  verificationSchema,
 } from "../schemas/authValidation.js";
 
 const registration = {
@@ -99,6 +101,27 @@ test("password reset validates the challenge and API payload fields", () => {
       newPassword: reset.newPassword,
     },
   );
+});
+
+test("OTP verification and resend require a UUID challenge ID", () => {
+  const challengeId = "98ea6d1d-c67c-4c0d-a742-63653ff3b0ef";
+  assert.equal(
+    verificationSchema.safeParse({ challengeId, code: "123456" }).success,
+    true,
+  );
+  assert.equal(
+    verificationSchema.safeParse({ code: "123456" }).success,
+    false,
+  );
+  assert.equal(
+    verificationSchema.safeParse({ challengeId, code: "12345" }).success,
+    false,
+  );
+  assert.equal(
+    resendVerificationSchema.safeParse({ challengeId }).success,
+    true,
+  );
+  assert.equal(resendVerificationSchema.safeParse({}).success, false);
 });
 
 test("missing authentication endpoints show a localized service message", () => {

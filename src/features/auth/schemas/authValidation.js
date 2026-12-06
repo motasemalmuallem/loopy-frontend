@@ -29,7 +29,12 @@ export const identifierSchema = z
   }, "يرجى إدخال بريد إلكتروني صحيح أو رقم هاتف يتكون من 7 إلى 15 رقماً.");
 
 export const verificationSchema = z.object({
+  challengeId: z.uuid(),
   code: z.string().regex(/^\d{6}$/, "أدخل رمز التحقق من ست خانات."),
+});
+
+export const resendVerificationSchema = z.object({
+  challengeId: z.uuid(),
 });
 
 const requiredPasswordSchema = z

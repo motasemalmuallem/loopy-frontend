@@ -5,6 +5,8 @@ import { endpoints } from "@/lib/api/endpoints.js";
 import {
   passwordResetRequestSchema,
   resetPasswordRequestSchema,
+  resendVerificationSchema,
+  verificationSchema,
 } from "../schemas/authValidation.js";
 import { useAuthStore } from "../store/authStore.js";
 import { normalizeRole } from "../utils/authRoles.js";
@@ -271,8 +273,14 @@ export const resetPassword = (payload) =>
     resetPasswordRequestSchema.parse(payload),
   );
 export async function verifyAccount(payload) {
-  const result = await submitAuthAction(endpoints.auth.verify, payload);
+  const result = await submitAuthAction(
+    endpoints.auth.verify,
+    verificationSchema.parse(payload),
+  );
   return saveAuthPayload(readAuthPayload(result));
 }
 export const resendVerification = (payload) =>
-  submitAuthAction(endpoints.auth.resendVerification, payload);
+  submitAuthAction(
+    endpoints.auth.resendVerification,
+    resendVerificationSchema.parse(payload),
+  );

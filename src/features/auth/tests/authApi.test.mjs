@@ -70,10 +70,11 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
     challengeId: verification.challengeId,
   });
   assert.notEqual(renewed.challengeId, verification.challengeId);
+  const invalidCode = renewed.demoCode === "000000" ? "000001" : "000000";
   await assert.rejects(
     api.verifyAccount({
       challengeId: renewed.challengeId,
-      code: "invalid",
+      code: invalidCode,
     }),
     { code: "INVALID_VERIFICATION_CODE" },
   );
