@@ -90,7 +90,9 @@ export default function ProductsPage() {
     lock.current = true;
     try {
       await mutation.mutateAsync({ type, payload });
-      toast.success(t("success"));
+      toast.success(
+        t(payload.action === "archive" ? "archivedSuccess" : "success"),
+      );
       setModal(null);
     } catch (error) {
       toast.error(error?.status && error.message ? error.message : t("failed"));
