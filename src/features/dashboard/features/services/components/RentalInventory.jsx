@@ -635,6 +635,7 @@ export function RentalInventory() {
         {modal && (
           <DashboardActionDialog
             dir={dir}
+            visibleClose
             className="max-h-dvh"
             title={modal.guided ? "تسجيل قطعة للإيجار" : titles[modal.resource]}
             icon={
