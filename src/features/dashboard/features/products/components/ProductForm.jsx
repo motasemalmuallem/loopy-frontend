@@ -213,10 +213,7 @@ export default function ProductForm({
     <ProductField
       key={name}
       label={t(label)}
-      error={
-        errors[name] &&
-        t(errors[name].message === "range" ? "range" : "invalid")
-      }
+      error={errors[name]?.message || (errors[name] && t("invalid"))}
     >
       {(props) => (
         <Component
