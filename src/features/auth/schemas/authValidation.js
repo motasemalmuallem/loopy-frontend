@@ -29,15 +29,44 @@ export const identifierSchema = z
   }, "يرجى إدخال بريد إلكتروني صحيح أو رقم هاتف يتكون من 7 إلى 15 رقماً.");
 
 export const verificationSchema = z.object({
+  challengeId: z.uuid(),
   code: z.string().regex(/^\d{6}$/, "أدخل رمز التحقق من ست خانات."),
 });
+
+export const resendVerificationSchema = z.object({
+  challengeId: z.uuid(),
+});
+
+const registrationVerificationSchema = z
+  .object({
+    challengeId: z.uuid(),
+    expiresAt: z.iso.datetime({ offset: true }),
+    retryAfterSeconds: z.number().int(),
+    requiresOtp: z.literal(true),
+    channel: z.enum(["email", "whatsapp"]),
+  })
+  .passthrough();
+
+export const registrationResultSchema = z
+  .object({
+    id: z.uuid(),
+    name: z.string(),
+    email: z.email().nullable(),
+    phoneNumber: z.string().nullable(),
+    role: z.enum(["USER", "ADMIN", "DELIVERY_WORKER"]),
+    locale: z.string(),
+    city: z.string().nullable(),
+    theme: z.enum(["light", "dark", "system"]),
+    verification: registrationVerificationSchema.nullable(),
+  })
+  .passthrough();
 
 const requiredPasswordSchema = z
   .string()
   .refine((value) => value.trim().length > 0, "يرجى إدخال كلمة المرور.");
 
 export const registrationPasswordHint =
-  "8 خانات على الأقل، فيها حرف إنجليزي كبير وحرف صغير ورقم ورمز مثل ! أو @.";
+  "8 خانات على الأقل: حرف إنجليزي كبير وصغير، ورقم ورمز.";
 
 export const registrationPasswordSchema = requiredPasswordSchema
   .min(8, registrationPasswordHint)
@@ -56,18 +85,38 @@ export const recoverySchema = z.object({
   identifier: identifierSchema,
 });
 
-export const resetPasswordSchema = z
+export const passwordResetRequestSchema = z.union([
+  z
+    .object({
+      email: z.string().email().max(255),
+    })
+    .strict(),
+  z
+    .object({
+      phoneNumber: z.string().min(1),
+    })
+    .strict(),
+]);
+
+export const resetPasswordRequestSchema = z
   .object({
-    code: verificationSchema.shape.code,
-    password: requiredPasswordSchema
+    challengeId: z.uuid(),
+    code: z.string().regex(/^\d{6}$/, "أدخل رمز التحقق من ست خانات."),
+    newPassword: requiredPasswordSchema
       .min(8, "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.")
       .max(128),
-    confirmPassword: z.string(),
   })
-  .refine(({ password, confirmPassword }) => password === confirmPassword, {
-    path: ["confirmPassword"],
-    message: "كلمتا المرور غير متطابقتين.",
-  });
+  .strict();
+
+export const resetPasswordSchema = resetPasswordRequestSchema
+  .extend({ confirmPassword: z.string() })
+  .refine(
+    ({ newPassword, confirmPassword }) => newPassword === confirmPassword,
+    {
+      path: ["confirmPassword"],
+      message: "كلمتا المرور غير متطابقتين.",
+    },
+  );
 
 export const registerSchema = z
   .object({

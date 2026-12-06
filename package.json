@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "test": "node --test --test-concurrency=1",
+    "test": "node --import ./scripts/runner-env.js --test --test-concurrency=1",
     "format": "prettier --write src *.config.js index.html jsconfig.json package.json",
     "format:check": "prettier --check src *.config.js index.html jsconfig.json package.json",
     "preview": "vite preview"
@@ -55,6 +55,7 @@
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
     "prettier": "^3.10.1",
+    "sharp": "^0.35.6",
     "vite": "^8.3.6"
   }
 }

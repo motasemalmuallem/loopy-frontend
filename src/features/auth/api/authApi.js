@@ -1,10 +1,16 @@
 import apiClient from "@/lib/api/apiClient.js";
 import { AUTH_API_BASE_URL, authMockMode } from "@/lib/api/apiConfig.js";
 import { ApiError } from "@/lib/api/ApiError.js";
+import { endpoints } from "@/lib/api/endpoints.js";
+import {
+  passwordResetRequestSchema,
+  registrationResultSchema,
+  resetPasswordRequestSchema,
+  resendVerificationSchema,
+  verificationSchema,
+} from "../schemas/authValidation.js";
 import { useAuthStore } from "../store/authStore.js";
 import { normalizeRole } from "../utils/authRoles.js";
-
-import { authEndpoints } from "./authEndpoints.js";
 
 export const authTransport = authMockMode
   ? { mockContract: true }
@@ -23,6 +29,16 @@ const authRequestConfig = {
 
 const refreshTokenKey = "loopie.auth.refresh-token";
 const refreshTokenPattern = /^r1\.[A-Za-z0-9_-]{43}$/;
+
+function normalizeAuthUser(user) {
+  if (!user) return null;
+  return {
+    ...user,
+    fullName: user.fullName ?? user.name,
+    phone: user.phone ?? user.phoneNumber ?? null,
+    role: normalizeRole(user.role),
+  };
+}
 
 export function expireSession() {
   storeRefreshToken(null);
@@ -79,14 +95,7 @@ function readAuthPayload(responseData, { requireAccessToken = true } = {}) {
   return {
     accessToken,
     refreshToken: tokens.refreshToken ?? tokens.refresh_token ?? null,
-    user: payload.user
-      ? {
-          ...payload.user,
-          fullName: payload.user.fullName ?? payload.user.name,
-          phone: payload.user.phone ?? payload.user.phoneNumber ?? null,
-          role: normalizeRole(payload.user.role),
-        }
-      : null,
+    user: normalizeAuthUser(payload.user),
   };
 }
 
@@ -116,7 +125,7 @@ export async function signIn(identifier, password, identifierType) {
   requireAuthApiBase();
   const isPhone = identifierType === "phone";
   const response = await apiClient.post(
-    isPhone ? authEndpoints.signInPhone : authEndpoints.signInEmail,
+    isPhone ? endpoints.auth.signInPhone : endpoints.auth.signInEmail,
     {
       [isPhone ? "phoneNumber" : "email"]: identifier,
       password,
@@ -139,7 +148,7 @@ export async function registerAccount({
 }) {
   requireAuthApiBase();
   const response = await apiClient.post(
-    authEndpoints.register,
+    endpoints.auth.register,
     {
       name: fullName,
       [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
@@ -147,15 +156,20 @@ export async function registerAccount({
     },
     authRequestConfig,
   );
-  const payload = readAuthPayload(response.data, { requireAccessToken: false });
+  const responsePayload = response.data?.data ?? response.data;
+  const payload = readAuthPayload(responsePayload, {
+    requireAccessToken: false,
+  });
 
   if (payload.accessToken) {
     return { session: saveAuthPayload(payload), user: payload.user };
   }
 
+  const registration = registrationResultSchema.parse(responsePayload);
   return {
     session: null,
-    user: payload.user ?? response.data?.data ?? response.data,
+    user: normalizeAuthUser(registration),
+    verification: registration.verification,
   };
 }
 
@@ -184,7 +198,11 @@ export function refreshSession() {
             message: "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مرة أخرى.",
           });
         }
-        return apiClient.post(authEndpoints.refresh, body, authRequestConfig);
+        return apiClient.post(
+          endpoints.auth.refresh,
+          body,
+          authRequestConfig,
+        );
       })
       .then(({ data }) => {
         const latestState = useAuthStore.getState();
@@ -221,7 +239,7 @@ export function refreshSession() {
 
 export async function getCurrentUser(signal) {
   requireAuthApiBase();
-  return apiClient.get(authEndpoints.me, { ...authTransport, signal });
+  return apiClient.get(endpoints.auth.me, { ...authTransport, signal });
 }
 
 export function clearLocalSession() {
@@ -233,7 +251,7 @@ export async function signOut() {
   const { accessToken } = useAuthStore.getState();
   try {
     requireAuthApiBase();
-    await apiClient.post(authEndpoints.signOut, undefined, {
+    await apiClient.post(endpoints.auth.signOut, undefined, {
       ...authRequestConfig,
       headers: accessToken
         ? { Authorization: `Bearer ${accessToken}` }
@@ -253,14 +271,25 @@ async function submitAuthAction(endpoint, payload) {
   return response.data?.data ?? response.data;
 }
 export const requestPasswordReset = ({ identifier, identifierType }) =>
-  submitAuthAction(authEndpoints.forgotPassword, {
-    [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
+  submitAuthAction(endpoints.auth.forgotPassword, {
+    ...passwordResetRequestSchema.parse({
+      [identifierType === "phone" ? "phoneNumber" : "email"]: identifier,
+    }),
   });
 export const resetPassword = (payload) =>
-  submitAuthAction(authEndpoints.resetPassword, payload);
+  submitAuthAction(
+    endpoints.auth.resetPassword,
+    resetPasswordRequestSchema.parse(payload),
+  );
 export async function verifyAccount(payload) {
-  const result = await submitAuthAction(authEndpoints.verify, payload);
+  const result = await submitAuthAction(
+    endpoints.auth.verify,
+    verificationSchema.parse(payload),
+  );
   return saveAuthPayload(readAuthPayload(result));
 }
 export const resendVerification = (payload) =>
-  submitAuthAction(authEndpoints.resendVerification, payload);
+  submitAuthAction(
+    endpoints.auth.resendVerification,
+    resendVerificationSchema.parse(payload),
+  );

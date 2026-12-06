@@ -3,7 +3,7 @@ import {
   useIsAdmin,
 } from "@/features/auth/hooks/useIsAdmin.js";
 import { toast } from "sonner";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { storefrontQueryKeys } from "@/shared/api/storefrontQueryKeys.js";
@@ -79,11 +79,12 @@ export function useMergeGuestFavorites() {
   }, [account, client]);
 }
 
-function useFavoriteQuery(account) {
+function useFavoriteQuery(account, select, enabled = true) {
   return useQuery({
     queryKey: favoriteKey(account),
     queryFn: ({ signal }) => listFavorites(signal),
-    enabled: isRemote(account),
+    enabled: enabled && isRemote(account),
+    select,
     staleTime: 60_000,
   });
 }
@@ -108,6 +109,27 @@ export function useFavoriteList() {
 
 export function useFavoriteIds() {
   return useFavoriteList().ids;
+}
+
+export function useIsFavorite(productId) {
+  const account = useFavoriteAccount();
+  const selectSaved = useCallback(
+    (items) => items.some((item) => item.productId === productId),
+    [productId],
+  );
+  const { data: remoteSaved } = useFavoriteQuery(
+    account,
+    selectSaved,
+    Boolean(productId),
+  );
+  const localSaved = useFavoritesStore((state) =>
+    Boolean(
+      account &&
+      !isRemote(account) &&
+      state.byAccount[account]?.includes(productId),
+    ),
+  );
+  return isRemote(account) ? Boolean(remoteSaved) : localSaved;
 }
 
 export function useToggleFavorite() {

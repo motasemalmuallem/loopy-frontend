@@ -1,19 +1,30 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
 import { lazy, Suspense, useLayoutEffect } from "react";
+import { preload } from "react-dom";
 import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import AuthGuard from "@/app/router/guards/AuthGuard.jsx";
 import {
   dashboardPath,
   dashboardSections,
 } from "@/features/dashboard/constants/dashboard-sections";
+import { usePageTitle } from "@/shared/hooks/usePageTitle.js";
+import { heroImage } from "@/features/home/sections/hero/hero-image.js";
 import GuestAccess from "./guards/GuestAccess.jsx";
 import StorefrontAccess from "./guards/StorefrontAccess.jsx";
 import NotFoundPage from "./NotFoundPage.jsx";
 import StorefrontTransition from "./StorefrontTransition.jsx";
-import LoginPage from "@/features/auth/pages/LoginPage.jsx";
 
-const HomePage = lazy(() => import("@/features/home/pages/HomePage.jsx"));
+const LoginPage = lazy(() => import("@/features/auth/pages/LoginPage.jsx"));
+const HomePage = lazy(() => {
+  preload(heroImage.src, {
+    as: "image",
+    imageSrcSet: heroImage.srcSet,
+    imageSizes: heroImage.sizes,
+    fetchPriority: "high",
+  });
+  return import("@/features/home/pages/HomePage.jsx");
+});
 const AccountAdminPage = lazy(
   () => import("@/features/dashboard/pages/AccountAdminPage.jsx"),
 );
@@ -99,8 +110,54 @@ function LegacyDashboard() {
   return <Navigate replace to={"/admin" + location.search} />;
 }
 
+function getPageTitle(pathname) {
+  const pageTitles = {
+    [paths.home]: "الرئيسية",
+    [paths.featuredBox]: "الصندوق المميز",
+    [paths.bundles]: "الصناديق",
+    [paths.products]: "المنتجات",
+    [paths.story]: "قصتنا",
+    [paths.contact]: "تواصل معنا",
+    [paths.sellPiece]: "بيع قطعة",
+    [paths.requestPiece]: "طلب قطعة",
+    [paths.terms]: "الشروط والأحكام",
+    [paths.favorites]: "المفضلة",
+    [paths.cart]: "السلة",
+    [paths.profile]: "الملف الشخصي",
+    [paths.account]: "حسابي",
+    [paths.notifications]: "الإشعارات",
+    [paths.login]: "تسجيل الدخول",
+    [paths.signIn]: "تسجيل الدخول",
+    [paths.register]: "إنشاء حساب",
+    [paths.forgotPassword]: "استعادة كلمة المرور",
+    [paths.resetPassword]: "إعادة تعيين كلمة المرور",
+    [paths.verifyOtp]: "التحقق من الحساب",
+    [paths.accountAdmin]: "إدارة الحسابات",
+    [paths.delivery]: "مهام التوصيل",
+    [paths.dashboard]: "لوحة التحكم",
+  };
+  if (pageTitles[pathname]) return pageTitles[pathname];
+  if (pathname.startsWith(`${paths.rentalProducts}/`)) return "تفاصيل الإيجار";
+  if (pathname.startsWith(`${paths.products}/`)) return "تفاصيل المنتج";
+  if (pathname === paths.delivery || pathname.startsWith(`${paths.delivery}/`))
+    return "مهام التوصيل";
+  if (pathname === "/dashboard/inventory") return "المخزون";
+  if (pathname === "/dashboard/subscriptions") return "الاشتراكات";
+  if (pathname === paths.dashboardUi) return "معاينة لوحة التحكم";
+
+  const dashboardSection = dashboardSections.find(({ path }) => {
+    const sectionPath = path ? `${dashboardPath}/${path}` : dashboardPath;
+    return (
+      pathname === sectionPath ||
+      (path && pathname.startsWith(`${sectionPath}/`))
+    );
+  });
+  return dashboardSection?.title ?? "الصفحة غير موجودة";
+}
+
 export default function AppRoutes() {
   const { pathname } = useLocation();
+  usePageTitle(getPageTitle(pathname));
 
   useLayoutEffect(() => {
     const previous = window.history.scrollRestoration;
@@ -231,7 +288,7 @@ export default function AppRoutes() {
             <Route path="inventory" element={<Inventory />} />
             <Route path="subscriptions" element={<Subscriptions />} />
           </Route>
-          {DashboardUIShowcase && (
+          {import.meta.env.DEV && DashboardUIShowcase && (
             <Route path={paths.dashboardUi} element={<DashboardUIShowcase />} />
           )}
         </Route>

@@ -24,5 +24,5 @@ export const paths = {
   delivery: "/delivery",
   admin: "/admin",
   dashboard: "/dashboard",
-  dashboardUi: "/dev/dashboard-ui",
+  ...(import.meta.env.DEV ? { dashboardUi: "/dev/dashboard-ui" } : {}),
 };

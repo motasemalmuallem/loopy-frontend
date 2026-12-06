@@ -9,7 +9,7 @@ import {
   recordPoints,
 } from "@/shared/mocks/storefrontState.js";
 import {
-  demoAccounts,
+  getDemoAccounts,
   requireAdmin,
   requireDeliveryWorker,
   useSession,
@@ -128,7 +128,7 @@ export function applyMockSubmissionEvent(userId, id, event) {
   }
   if (status === "pickup_assigned") {
     if (
-      !demoAccounts.some(
+      !getDemoAccounts().some(
         (worker) => worker.role === "delivery_worker" && worker.id === workerId,
       )
     ) {

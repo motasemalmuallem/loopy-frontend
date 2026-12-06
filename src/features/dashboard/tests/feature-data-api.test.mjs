@@ -4,11 +4,11 @@ import { createServer } from "vite";
 
 const envKeys = [
   "VITE_API_BASE_URL",
+  "VITE_USE_MOCK",
   "VITE_USE_MOCKS",
   "VITE_MOCK_DELAY_MS",
   "VITE_MOCK_FORCE_ERROR",
   "VITE_ADMIN_INVENTORY_PATH",
-  "VITE_ADMIN_SUBSCRIPTIONS_PATH",
 ];
 const originalEnv = Object.fromEntries(
   envKeys.map((key) => [key, process.env[key]]),
@@ -17,7 +17,6 @@ const storage = new Map();
 let server;
 let session;
 let inventoryApi;
-let subscriptionsApi;
 let ordersApi;
 let boxOfferApi;
 let homeProducts;
@@ -34,9 +33,6 @@ async function loadModules() {
   session = await server.ssrLoadModule("/src/features/auth/store/demoSession.js");
   inventoryApi = await server.ssrLoadModule(
     "/src/features/dashboard/features/inventory/api/inventory.api.js",
-  );
-  subscriptionsApi = await server.ssrLoadModule(
-    "/src/features/dashboard/features/subscriptions/api/subscriptions.api.js",
   );
   ordersApi = await server.ssrLoadModule(
     "/src/features/dashboard/features/orders/api/orders-api.js",
@@ -58,6 +54,7 @@ before(async () => {
       removeItem: (key) => storage.delete(key),
     },
   });
+  process.env.VITE_USE_MOCK = "true";
   process.env.VITE_USE_MOCKS = "true";
   process.env.VITE_MOCK_DELAY_MS = "0";
   process.env.VITE_MOCK_FORCE_ERROR = "false";
@@ -75,7 +72,7 @@ after(async () => {
   }
 });
 
-test("inventory and subscription mocks preserve the existing view models", async () => {
+test("inventory mocks preserve the existing view models", async () => {
   const inventory = await inventoryApi.listInventory();
   assert.ok(inventory.units.some(({ id }) => id === "unit-8"));
   assert.ok(inventory.sizes.includes("24–36"));
@@ -105,11 +102,6 @@ test("inventory and subscription mocks preserve the existing view models", async
     /معرّف القطعة مستخدم/,
   );
 
-  const subscriptions = await subscriptionsApi.listSubscriptions();
-  assert.ok(subscriptions.subscriptions.length);
-  assert.ok(subscriptions.children.length);
-  assert.ok(subscriptions.wardrobe.exchanges);
-  assert.ok(subscriptions.adminDashboard.fulfillment.boxes);
 });
 
 test("homepage data uses catalog records and the existing delivery-worker service", async () => {
@@ -144,12 +136,12 @@ test("box offer mock matches the fields consumed by the existing section", async
   assert.ok(offer.terms.length);
 });
 
-test("real mode requires explicitly configured paths for unconfirmed contracts", async () => {
+test("real mode requires an explicitly configured path for inventory", async () => {
   await server.close();
+  process.env.VITE_USE_MOCK = "false";
   process.env.VITE_USE_MOCKS = "false";
   process.env.VITE_API_BASE_URL = "http://localhost:3000/api";
   delete process.env.VITE_ADMIN_INVENTORY_PATH;
-  delete process.env.VITE_ADMIN_SUBSCRIPTIONS_PATH;
   await startServer("production");
   await loadModules();
 
@@ -157,23 +149,11 @@ test("real mode requires explicitly configured paths for unconfirmed contracts",
     inventoryApi.listInventory(),
     /VITE_ADMIN_INVENTORY_PATH/,
   );
-  await assert.rejects(
-    subscriptionsApi.listSubscriptions(),
-    /VITE_ADMIN_SUBSCRIPTIONS_PATH/,
-  );
-  const { default: client } = await server.ssrLoadModule(
-    "/src/lib/api/apiClient.js",
-  );
-  client.request = async ({ url, method }) => {
-    assert.equal(url, "/boxes/featured");
-    assert.equal(method, "get");
-    return { data: { id: "box", endsAt: "2027-01-01T00:00:00.000Z" } };
-  };
-  assert.equal((await boxOfferApi.getBoxOffer()).id, "box");
 });
 
 test("mock failures remain visible instead of falling back to fixtures", async () => {
   await server.close();
+  process.env.VITE_USE_MOCK = "true";
   process.env.VITE_USE_MOCKS = "true";
   process.env.VITE_MOCK_FORCE_ERROR = "true";
   await startServer("development");

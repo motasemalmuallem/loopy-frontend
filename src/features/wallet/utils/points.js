@@ -1,8 +1,6 @@
-const pointsFormat = new Intl.NumberFormat("ar-SY", {
-  maximumFractionDigits: 18,
-});
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
-export const formatPoints = (value) => pointsFormat.format(value);
+export const formatPoints = formatNumber;
 
 export const exactAmount = /^(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/;
 

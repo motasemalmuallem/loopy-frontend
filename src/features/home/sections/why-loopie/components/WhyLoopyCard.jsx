@@ -8,7 +8,13 @@ const backgrounds = {
   blue: "bg-loopie-blue-100/65",
 };
 
-export function WhyLoopyCard({ title, description, image, tone = "pink" }) {
+export function WhyLoopyCard({
+  title,
+  description,
+  closing,
+  image,
+  tone = "pink",
+}) {
   const [imageFailed, setImageFailed] = useState(false);
 
   return (
@@ -34,6 +40,11 @@ export function WhyLoopyCard({ title, description, image, tone = "pink" }) {
       </div>
       <h3 className="mb-2 text-heading-sm">{title}</h3>
       <p className="max-w-64 text-body text-center!">{description}</p>
+      {closing && (
+        <p className="mt-auto pt-2 text-center! text-label font-bold">
+          «{closing}»
+        </p>
+      )}
     </article>
   );
 }

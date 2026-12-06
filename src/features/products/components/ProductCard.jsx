@@ -118,7 +118,9 @@ export function ProductCard({
         )}
       </div>
       <div className="product-info">
-        <h3>{product.name}</h3>
+        <h3 className="line-clamp-2 font-sans text-sm leading-relaxed font-semibold wrap-anywhere">
+          {product.name}
+        </h3>
         <p className="meta">
           {[age, product.category].filter(Boolean).join(" · ")}
         </p>

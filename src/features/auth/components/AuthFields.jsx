@@ -46,12 +46,18 @@ export function PasswordField({
   autoComplete,
   placeholder,
   error,
+  hint,
+  action,
   visible,
   onToggle,
   onChange,
   register,
 }) {
   const errorId = `${name}-error`;
+  const hintId = `${name}-hint`;
+  const describedBy = [error && errorId, hint && hintId]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="auth-field">
@@ -64,7 +70,7 @@ export function PasswordField({
           autoComplete={autoComplete}
           placeholder={placeholder}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={describedBy || undefined}
           {...register(name, { onChange })}
         />
         <button
@@ -85,6 +91,14 @@ export function PasswordField({
         <p className="auth-field-error" id={errorId}>
           {error.message}
         </p>
+      )}
+      {hint && (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2 text-xs leading-snug">
+          <p id={hintId} className="text-muted-foreground">
+            {hint}
+          </p>
+          {action}
+        </div>
       )}
     </div>
   );

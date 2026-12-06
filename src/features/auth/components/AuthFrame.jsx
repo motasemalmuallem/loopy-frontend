@@ -1,9 +1,5 @@
 import { paths } from "@/app/router/paths.js";
 import { Link, useLocation } from "react-router";
-import loginAsideImage from "../assets/sign-in.webp";
-import registerAsideImage from "../assets/register.webp";
-import otpAsideImage from "../assets/verification.webp";
-import recoveryAsideImage from "../assets/password-recovery.webp";
 import yellowMarkIcon from "../assets/wordmark-mascot.webp";
 import "../pages/AuthExperience.css";
 import "../pages/SignInPage.css";
@@ -17,15 +13,6 @@ export default function AuthFrame({ title, intro, children }) {
     pathname === paths.forgotPassword || pathname === paths.resetPassword;
   const isRegisterExperience = isRegister || isRecovery;
   const isOtp = pathname === "/verify-otp";
-  const asideTitle = isRecovery
-    ? "لا تقلق ! سنساعدك في استعادة حسابك"
-    : isOtp
-      ? ""
-      : isRegister
-        ? "مرحباً بك في لوبي !"
-        : "مع لوبي .. كل قطعة تحكي قصة";
-  const asideDescription =
-    pathname === "/sign-in" ? "ملابس بجودة عالية .. لفرحة تدوم أطول" : "";
 
   const headingBlock = !isRegister && (title || intro) && (
     <div className="auth-heading">
@@ -60,7 +47,7 @@ export default function AuthFrame({ title, intro, children }) {
 
   return (
     <main
-      className={`auth-page${isRegisterExperience ? " auth-register-page" : ""}${isRecovery ? " auth-forgot-password-page" : ""}${isRegister ? " auth-register-layout" : ""}${isSignIn ? " auth-login-layout" : ""}${isOtp ? " auth-otp-layout" : ""}`}
+      className={`auth-page auth-scene${isRegisterExperience ? " auth-register-page" : ""}${isRecovery ? " auth-forgot-password-page" : ""}${isRegister ? " auth-register-layout" : ""}${isSignIn ? " auth-login-layout" : ""}${isOtp ? " auth-otp-layout" : ""}`}
       dir="rtl"
     >
       <section className="auth-panel" aria-labelledby="auth-title">
@@ -110,41 +97,6 @@ export default function AuthFrame({ title, intro, children }) {
             </div>
           </div>
         </div>
-
-        <aside
-          className={`auth-aside${isOtp ? " auth-aside-otp" : ""}`}
-          aria-label="مزايا حساب لوبي"
-        >
-          <div className="auth-art" aria-hidden="true">
-            <span className="auth-art-cloud auth-art-cloud-one" />
-            <span className="auth-art-cloud auth-art-cloud-two" />
-            <picture>
-              <source
-                media="(width > 760px)"
-                type="image/webp"
-                srcSet={
-                  isOtp
-                    ? otpAsideImage
-                    : isRecovery
-                      ? recoveryAsideImage
-                      : isRegister
-                        ? registerAsideImage
-                        : loginAsideImage
-                }
-              />
-              <img
-                loading="lazy"
-                className="auth-combined-aside-image"
-                alt=""
-                decoding="async"
-              />
-            </picture>
-          </div>
-          <div className="auth-aside-copy">
-            <h2>{asideTitle}</h2>
-            <p>{asideDescription}</p>
-          </div>
-        </aside>
       </section>
     </main>
   );

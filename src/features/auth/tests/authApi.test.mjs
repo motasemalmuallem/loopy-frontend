@@ -57,6 +57,10 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
   });
   assert.equal(registration.session, null);
   assert.equal(registration.user.fullName, "مستخدم جديد");
+  assert.equal(registration.verification.requiresOtp, true);
+  assert.equal(registration.verification.channel, "email");
+  assert.match(registration.verification.challengeId, /^[\da-f-]{36}$/i);
+  assert.match(registration.verification.demoCode, /^\d{6}$/);
 
   await api.signOut();
   const { verification } = await api.signIn(
@@ -70,10 +74,11 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
     challengeId: verification.challengeId,
   });
   assert.notEqual(renewed.challengeId, verification.challengeId);
+  const invalidCode = renewed.demoCode === "000000" ? "000001" : "000000";
   await assert.rejects(
     api.verifyAccount({
       challengeId: renewed.challengeId,
-      code: "invalid",
+      code: invalidCode,
     }),
     { code: "INVALID_VERIFICATION_CODE" },
   );
@@ -126,12 +131,45 @@ test("mock auth supports sign-in, current user, refresh, registration and sign-o
     data: { challengeId: contact.challengeId, code: contact.demoCode },
   });
   assert.equal(change.signInRequired, true);
+  await assert.rejects(
+    settings.changeContact({
+      field,
+      step: "complete",
+      data: { code: contact.demoCode },
+    }),
+    { name: "ZodError" },
+  );
   await api.signOut();
   assert.equal(
     (await api.signIn("updated-user@example.com", "changed123", "email")).user
       .id,
     registration.user.id,
   );
+  const phoneContact = await settings.changeContact({
+    field: "phoneNumber",
+    step: "request",
+    data: {
+      currentPassword: "changed123",
+      phoneNumber: "+963900000099",
+    },
+  });
+  const phoneChange = await settings.changeContact({
+    field: "phoneNumber",
+    step: "complete",
+    data: {
+      challengeId: phoneContact.challengeId,
+      code: phoneContact.demoCode,
+    },
+  });
+  assert.equal(phoneChange.changed, true);
+  await api.signOut();
+  assert.equal(
+    (
+      await api.signIn("+963900000099", "changed123", "phone")
+    ).user.id,
+    registration.user.id,
+  );
+  await api.signOut();
 });
 
 test("authenticated password change checks the current password and returns no OTP challenge", async () => {

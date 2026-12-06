@@ -20,6 +20,7 @@ import { SummaryMetrics } from "@/shared/components/ui/summary-metrics";
 import { isMockMode } from "@/lib/api/apiConfig.js";
 import { DeliveryTasks } from "../../delivery-worker/components/AdminDelivery";
 import { NotificationRecords } from "../components/NotificationRecords";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import {
   useMarkRead,
   useNotifications,
@@ -31,7 +32,6 @@ const stats = [
   ["pending", "مهام معلّقة", ClipboardList, "warning"],
   ["completed", "مهام مكتملة", ClipboardCheck, "success"],
 ];
-const number = new Intl.NumberFormat("ar-SY");
 const tabs = [
   ["notifications", "الإشعارات", Bell],
   ["tasks", "المهام", ClipboardList],
@@ -60,7 +60,7 @@ export default function NotificationsPage() {
             label,
             icon,
             tone,
-            value: values ? number.format(values[key]) : "—",
+            value: values ? formatNumber(values[key]) : "—",
           }))}
         />
         <Tabs defaultValue="notifications" dir={direction}>

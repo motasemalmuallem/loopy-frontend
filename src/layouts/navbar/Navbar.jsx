@@ -32,7 +32,7 @@ import icon from "@/assets/icons/icon.svg";
 import wordmark from "@/assets/icons/wordmark.svg";
 
 const iconButtonBase =
-  "grid size-9 shrink-0 place-items-center rounded-full border border-primary/20 lg:size-12 [&>svg]:size-[1.125rem] lg:[&>svg]:size-[1.375rem]";
+  "grid size-9 shrink-0 place-items-center rounded-full border border-primary/20 min-[360px]:size-11 lg:size-12 [&>svg]:size-[1.125rem] lg:[&>svg]:size-[1.375rem]";
 
 const iconButton =
   iconButtonBase +
@@ -112,10 +112,20 @@ export function Navbar() {
             to={paths.home}
             onClick={closeMenu}
             aria-label="Loopie — الرئيسية"
-            className="flex shrink-0 items-center gap-1.5 lg:gap-2"
+            className="flex shrink-0 items-center gap-1 lg:gap-2"
           >
-            <img loading="lazy" src={icon} alt="" className="h-8 w-auto lg:h-11" />
-            <img loading="lazy" src={wordmark} alt="" className="w-[4.5rem] lg:w-26" />
+            <img
+              loading="lazy"
+              src={icon}
+              alt=""
+              className="h-7 w-auto lg:h-11"
+            />
+            <img
+              loading="lazy"
+              src={wordmark}
+              alt=""
+              className="w-15 min-[400px]:w-[4.5rem] lg:w-26"
+            />
           </Link>
 
           <Collapsible.Content forceMount asChild>
@@ -156,7 +166,7 @@ export function Navbar() {
             </nav>
           </Collapsible.Content>
 
-          <div className="flex items-center gap-1.5 sm:gap-2 lg:gap-4">
+          <div className="flex items-center gap-1 sm:gap-2 lg:gap-4">
             {canUseStorefront && (
               <>
                 <NavLink

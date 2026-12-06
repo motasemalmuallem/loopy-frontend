@@ -28,17 +28,22 @@ export default function ResetPasswordPage() {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(resetPasswordSchema),
-    defaultValues: { code: "", password: "", confirmPassword: "" },
+    defaultValues: {
+      challengeId: challenge?.challengeId ?? "",
+      code: "",
+      newPassword: "",
+      confirmPassword: "",
+    },
   });
   const code = useWatch({ control, name: "code" });
 
-  async function submit({ code, password }) {
+  async function submit({ challengeId, code, newPassword }) {
     setFormError("");
     try {
       await reset.mutateAsync({
-        challengeId: challenge.challengeId,
+        challengeId,
         code,
-        newPassword: password,
+        newPassword,
       });
       navigate(paths.signIn + "?reset=1", {
         replace: true,
@@ -79,12 +84,12 @@ export default function ResetPasswordPage() {
               setFormError("");
             }}
           />
-          {["password", "confirmPassword"].map((name) => (
+          {["newPassword", "confirmPassword"].map((name) => (
             <PasswordField
               key={name}
               name={name}
               label={
-                name === "password"
+                name === "newPassword"
                   ? "كلمة المرور الجديدة"
                   : "تأكيد كلمة المرور الجديدة"
               }

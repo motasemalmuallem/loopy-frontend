@@ -32,17 +32,18 @@ export function useHomeProducts() {
         )
       ).data,
     staleTime: 60_000,
+    select: catalogMockEnabled ? mapHomeProducts : undefined,
   });
-  const data = query.data
-    ? catalogMockEnabled
-      ? mapHomeProducts(query.data)
-      : query.data
-    : catalogMockEnabled && !query.isError
-      ? listLegacyProductPreviews()
-      : undefined;
+  const { data, isError, isPending, error } = query;
 
   return {
-    ...query,
-    data,
+    data:
+      data ??
+      (catalogMockEnabled && !isError
+        ? listLegacyProductPreviews()
+        : undefined),
+    isError,
+    isPending,
+    error,
   };
 }

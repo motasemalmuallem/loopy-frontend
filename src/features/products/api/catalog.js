@@ -7,7 +7,6 @@ import {
   productStatuses,
   mockError,
 } from "@/shared/mocks/storefrontState.js";
-import { listMockCatalog } from "../mocks/catalog.mock.js";
 import { homeCatalogIds } from "./catalogFixtureIds.js";
 import { catalogMockEnabled } from "./catalogConfig.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
@@ -123,6 +122,7 @@ function catalogProduct(product) {
 
 export async function listProducts(params = {}, signal) {
   const loadMock = async () => {
+    const { listMockCatalog } = await import("../mocks/catalog.mock.js");
     const rows = (await listMockCatalog()).filter(
       (product) =>
         !productStatuses.has(product.id) &&
@@ -140,7 +140,7 @@ export async function listProducts(params = {}, signal) {
     if (params.sort === "price_desc") rows.sort((a, b) => b.price - a.price);
     return paginate(rows, params);
   };
-  if (!catalogMockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !catalogMockEnabled) {
     const result = await storefrontRequest(path, {
       params: publicFilters(params),
       signal,
@@ -163,8 +163,9 @@ export async function listProducts(params = {}, signal) {
 }
 
 export async function getProduct(id, signal) {
-  if (catalogMockEnabled) {
+  if (import.meta.env.LOOPIE_INCLUDE_MOCKS && catalogMockEnabled) {
     return mockRequest(async () => {
+      const { listMockCatalog } = await import("../mocks/catalog.mock.js");
       const match = (await listMockCatalog()).find((row) => row.id === id);
       if (!match || productStatuses.has(id))
         mockError("NOT_FOUND", "القطعة غير متاحة.", 404);

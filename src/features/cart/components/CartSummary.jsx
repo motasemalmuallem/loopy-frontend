@@ -6,12 +6,9 @@ import { TopupDialog } from "@/features/wallet/components/TopupDialog.jsx";
 import { useWalletBalance } from "@/features/wallet/hooks/useWallet.js";
 import { UnifiedCheckout } from "@/features/checkout/components/UnifiedCheckout.jsx";
 import { isMockMode } from "@/lib/api/apiConfig.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import mascot from "@/assets/icons/clothes.svg";
 import { CartCheckout } from "./CartCheckout.jsx";
-
-const numberFormat = new Intl.NumberFormat("ar-SY", {
-  maximumFractionDigits: 18,
-});
 
 export function CartSummary({
   cart,
@@ -41,7 +38,7 @@ export function CartSummary({
         <div className="flex justify-between gap-3">
           <dt>عدد عناصر السلة</dt>
           <dd className="font-bold">
-            <bdi>{numberFormat.format(cart.items.length)}</bdi>
+            <bdi>{formatNumber(cart.items.length)}</bdi>
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3">
@@ -57,7 +54,7 @@ export function CartSummary({
               "—"
             ) : (
               <>
-                <bdi>{numberFormat.format(balance)}</bdi> نقطة
+                <bdi>{formatNumber(balance)}</bdi> نقطة
               </>
             )}
           </dd>
@@ -66,7 +63,7 @@ export function CartSummary({
           <dt className="font-extrabold">المجموع</dt>
           <dd className="font-bold text-primary">
             <bdi className="text-2xl font-extrabold tabular-nums">
-              {numberFormat.format(cart.total)}
+              {formatNumber(cart.total)}
             </bdi>{" "}
             نقطة
           </dd>

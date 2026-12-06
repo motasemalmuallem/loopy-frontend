@@ -8,46 +8,31 @@ export function EnvironmentSection({ content = environmentContent }) {
   if (!content?.title?.length) return null;
 
   return (
-    <div className="text-foreground bg-linear-to-bl from-loopie-blue-100/30 via-background to-loopie-gold-100/30">
-      <SectionContainer
-        id="environment"
-        dir="rtl"
-        aria-labelledby="environment-title"
-        className="home-section-spacing relative isolate grid gap-6 py-10 font-sans sm:gap-8 sm:py-14 lg:grid-cols-2"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 inset-x-2 -z-10 overflow-hidden rounded-3xl"
-        >
-          {/* <div
-            className="absolute start-0 top-0 size-24 bg-loopie-blue-100/50 mask-contain mask-top-right mask-no-repeat sm:size-44"
-            style={{ maskImage: `url("${topCloud}")` }}
+    <SectionContainer
+      dir="rtl"
+      aria-labelledby="environment-title"
+      className="home-section-spacing font-sans"
+    >
+      <div className="grid items-center gap-4 rounded-3xl bg-linear-to-l from-loopie-soft-blue via-background to-loopie-gold-100/20 px-5 py-5 text-foreground md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-6 md:p-7 lg:px-12">
+        <div className="grid min-w-0 justify-items-center gap-3 sm:justify-items-start">
+          <EnvironmentIntro
+            badge={content.badge}
+            title={content.title}
+            description={content.description}
           />
-          <div
-            className="absolute end-0 bottom-0 size-28 bg-loopie-pink-100/40 mask-contain mask-bottom-left mask-no-repeat sm:size-48"
-            style={{ maskImage: `url("${bottomCloud}")` }}
-          /> */}
+          {content.benefits?.length > 0 && (
+            <ul className="grid w-full grid-cols-3 py-1">
+              {content.benefits.map((benefit) => (
+                <EnvironmentBenefitCard key={benefit.id} {...benefit} />
+              ))}
+            </ul>
+          )}
         </div>
-        <EnvironmentIntro
-          badge={content.badge}
-          title={content.title}
-          description={content.description}
-        />
         <EnvironmentIllustration
-          src={content.illustration}
           alt={content.illustrationAlt}
           backdrop={content.illustrationBackdrop}
-          badge={content.illustrationBadge}
-          badgeAlt={content.illustrationBadgeAlt}
         />
-        {content.benefits?.length > 0 && (
-          <ul className="mx-auto grid w-full max-w-lg grid-cols-3 gap-2 sm:gap-3 lg:col-start-1 lg:row-start-2 lg:mx-0">
-            {content.benefits.map((benefit) => (
-              <EnvironmentBenefitCard key={benefit.id} {...benefit} />
-            ))}
-          </ul>
-        )}
-      </SectionContainer>
-    </div>
+      </div>
+    </SectionContainer>
   );
 }

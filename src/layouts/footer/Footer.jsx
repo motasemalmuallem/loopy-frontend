@@ -11,6 +11,8 @@ import {
   Sparkles,
 } from "lucide-react";
 import { IconBrandFacebook } from "@tabler/icons-react";
+import { useInView } from "motion/react";
+import { useRef } from "react";
 import { useContactLinks } from "@/features/contact/hooks/useContactLinks.js";
 import { Link } from "react-router";
 import icon from "@/assets/icons/icon.svg?raw";
@@ -22,7 +24,7 @@ import footerCloud from "./assets/footer-cloud.svg";
 const socialIcons =
   "grid size-11 place-items-center rounded-full border border-primary bg-primary text-primary-foreground shadow-sm shadow-foreground/15 hover:border-loopie-blue-600 hover:bg-loopie-blue-600 hover:shadow-md hover:shadow-foreground/20 motion-safe:transition-[background-color,border-color,box-shadow,translate] motion-safe:duration-200 motion-safe:ease-out motion-safe:hover:-translate-y-0.5";
 const footerLink =
-  "rounded-sm underline decoration-transparent underline-offset-4 hover:text-primary hover:decoration-current focus-visible:text-primary focus-visible:decoration-current motion-safe:transition-colors";
+  "inline-flex min-h-6 min-w-6 items-center rounded-sm underline decoration-transparent underline-offset-4 hover:text-primary hover:decoration-current focus-visible:text-primary focus-visible:decoration-current motion-safe:transition-colors";
 
 const platforms = {
   WHATSAPP: ["واتساب", MessageCircle],
@@ -35,10 +37,13 @@ const platforms = {
 };
 
 export function Footer({ storyButtonShadow } = {}) {
+  const footerRef = useRef(null);
+  const isNearFooter = useInView(footerRef, { margin: "320px", once: true });
   const canUseStorefront = useCanUseStorefront();
-  const { data: contactLinks = [] } = useContactLinks();
+  const { data: contactLinks = [] } = useContactLinks({ enabled: isNearFooter });
   return (
     <footer
+      ref={footerRef}
       dir="rtl"
       className="relative isolate mx-auto mt-12 max-w-screen-2xl"
     >
@@ -157,7 +162,7 @@ export function Footer({ storyButtonShadow } = {}) {
             </p>
             <Link
               to={paths.contact}
-              className="mt-3 inline-block rounded-sm text-sm font-bold text-primary underline underline-offset-4 hover:text-loopie-blue-600 focus-visible:text-loopie-blue-600 motion-safe:transition-colors"
+              className="mt-3 inline-flex min-h-6 min-w-6 items-center rounded-sm text-sm font-bold text-primary underline underline-offset-4 hover:text-loopie-blue-600 focus-visible:text-loopie-blue-600 motion-safe:transition-colors"
             >
               ابعتلنا رسالة
             </Link>

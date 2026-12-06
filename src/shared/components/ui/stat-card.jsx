@@ -2,6 +2,7 @@ import { cva } from "class-variance-authority";
 import { useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { Card } from "./card";
 
 const iconTones = cva(
@@ -61,10 +62,7 @@ function useCountUp(value, enabled) {
   }, [canAnimate, target]);
 
   if (!canAnimate || current === target) return value;
-  const usesArabicDigits = typeof value === "string" && /[٠-٩]/.test(value);
-  return new Intl.NumberFormat(usesArabicDigits ? "ar-SY" : "en-US").format(
-    current,
-  );
+  return formatNumber(current);
 }
 
 export function StatCard({

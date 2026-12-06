@@ -1,10 +1,10 @@
 import { z } from "zod";
 import {
-  demoAccounts,
+  getDemoAccounts,
   withDemoContactDetails,
 } from "@/features/auth/store/demoSession.js";
 
-export const accounts = demoAccounts.map(withDemoContactDetails);
+export const accounts = getDemoAccounts().map(withDemoContactDetails);
 export const removedUserIds = new Set();
 
 const adminEmail = z.string().trim().toLowerCase().email();
@@ -27,7 +27,7 @@ export async function addDemoAdmin({ name, email }) {
     phone: null,
     city: null,
   };
-  demoAccounts.push(account);
+  getDemoAccounts().push(account);
   accounts.push(account);
   return account;
 }

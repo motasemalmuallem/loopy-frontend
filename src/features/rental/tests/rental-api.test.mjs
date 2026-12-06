@@ -4,6 +4,7 @@ import { createServer } from "vite";
 
 const originalEnv = {
   apiBase: process.env.VITE_API_BASE_URL,
+  mock: process.env.VITE_USE_MOCK,
   mocks: process.env.VITE_USE_MOCKS,
   rentalList: process.env.VITE_RENTALS_LIST_PATH,
   rentalUpdate: process.env.VITE_RENTALS_UPDATE_PATH,
@@ -15,6 +16,7 @@ let requestConfig;
 
 before(async () => {
   process.env.VITE_API_BASE_URL = "http://localhost:3000/api";
+  process.env.VITE_USE_MOCK = "false";
   process.env.VITE_USE_MOCKS = "false";
   process.env.VITE_RENTALS_LIST_PATH = "/rentals";
   delete process.env.VITE_RENTALS_UPDATE_PATH;
@@ -40,6 +42,7 @@ after(async () => {
   await server?.close();
   for (const [key, value] of Object.entries({
     VITE_API_BASE_URL: originalEnv.apiBase,
+    VITE_USE_MOCK: originalEnv.mock,
     VITE_USE_MOCKS: originalEnv.mocks,
     VITE_RENTALS_LIST_PATH: originalEnv.rentalList,
     VITE_RENTALS_UPDATE_PATH: originalEnv.rentalUpdate,

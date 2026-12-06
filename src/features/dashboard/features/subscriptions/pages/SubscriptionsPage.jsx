@@ -39,8 +39,8 @@ import {
 } from "../../../../../shared/components/ui/table";
 import { TablePagination } from "../../../ui/table-pagination";
 import { useLocalTablePage } from "../../../hooks/useLocalTablePage";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
-const number = new Intl.NumberFormat("ar-SY");
 const initialFilters = { search: "", status: "", size: "" };
 const toolbarLayout = "two-filters";
 const emptySubscriptionData = {
@@ -147,10 +147,10 @@ function ExchangeDetails({ exchange, units, data }) {
         <StatusBadge status={exchange.status} />
       </div>
       <p className="text-sm">
-        القطع المتاحة بالمقاس المطلوب: {number.format(available)}
+        القطع المتاحة بالمقاس المطلوب: {formatNumber(available)}
       </p>
       <p className="text-label">
-        القطع المطلوب إرجاعها ({number.format(returns.length)})
+        القطع المطلوب إرجاعها ({formatNumber(returns.length)})
       </p>
       {returns.length ? (
         <ul className="list-inside list-disc text-sm">
@@ -260,8 +260,8 @@ function ExchangeQueue({ onSelectSubscription, units, data }) {
                     <TableCell>
                       <bdi dir="ltr">{exchange.requestedSize}</bdi>
                     </TableCell>
-                    <TableCell>{number.format(available)}</TableCell>
-                    <TableCell>{number.format(returns.length)}</TableCell>
+                    <TableCell>{formatNumber(available)}</TableCell>
+                    <TableCell>{formatNumber(returns.length)}</TableCell>
                     <TableCell>
                       <StatusBadge status={exchange.status} />
                     </TableCell>
@@ -298,7 +298,7 @@ function ExchangeQueue({ onSelectSubscription, units, data }) {
         <RecordListFooter>
           <TablePagination
             data={pagination.data}
-            format={number.format}
+            format={formatNumber}
             onPageChange={pagination.setPage}
             onSizeChange={pagination.changeSize}
           />
@@ -488,13 +488,13 @@ export default function SubscriptionsPage() {
               items={[
                 {
                   label: "إجمالي الاشتراكات",
-                  value: number.format(subscriptions.length),
+                  value: formatNumber(subscriptions.length),
                   icon: Users,
                   tone: "primary",
                 },
                 {
                   label: "اشتراكات فعّالة",
-                  value: number.format(
+                  value: formatNumber(
                     subscriptions.filter(({ status }) => status === "active")
                       .length,
                   ),
@@ -505,7 +505,7 @@ export default function SubscriptionsPage() {
                   label: "طلبات تبديل قيد المراجعة",
                   value: wardrobe.exchangesUnavailable
                     ? "—"
-                    : number.format(
+                    : formatNumber(
                         wardrobe.exchanges.filter(
                           ({ status }) => status === "pending",
                         ).length,
@@ -643,7 +643,7 @@ export default function SubscriptionsPage() {
                 <RecordListFooter>
                   <TablePagination
                     data={pagination.data}
-                    format={number.format}
+                    format={formatNumber}
                     onPageChange={pagination.setPage}
                     onSizeChange={pagination.changeSize}
                   />

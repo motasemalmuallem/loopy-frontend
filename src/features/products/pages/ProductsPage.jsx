@@ -1,10 +1,10 @@
-import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { useEffect, useRef, useState } from "react";
 import { ArrowDownUp, LayoutGrid, List } from "lucide-react";
 import { Navbar } from "@/layouts/navbar/Navbar";
 import { Footer } from "@/layouts/footer/Footer";
 import { SectionContainer } from "@/shared/components/SectionContainer";
 import { Pagination } from "@/shared/components/ui/pagination";
+import { Skeleton } from "@/shared/components/ui/skeleton.jsx";
 import {
   Select,
   SelectContent,
@@ -24,6 +24,64 @@ const views = [
   ["list", "عرض القائمة", List],
 ];
 
+function ProductCardSkeleton({ list }) {
+  return (
+    <article
+      aria-hidden="true"
+      className={
+        "flex min-w-0 flex-col rounded-3xl border border-border/50 bg-primary-foreground p-2 " +
+        (list ? "sm:grid sm:grid-cols-[12rem_minmax(0,1fr)]" : "")
+      }
+    >
+      <Skeleton
+        className={
+          "aspect-square rounded-2xl " +
+          (list ? "sm:aspect-auto sm:min-h-64 sm:self-stretch" : "")
+        }
+      />
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3">
+        <div className="flex gap-2">
+          <Skeleton className="h-6 w-16 rounded-full" />
+          <Skeleton className="h-6 w-20 rounded-full" />
+        </div>
+        <Skeleton className="h-6 w-3/4" />
+        <div className="grid gap-2">
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
+        <div className="mt-auto flex items-center justify-between border-t border-border/15 pt-3">
+          <Skeleton className="h-6 w-24" />
+          <Skeleton className="size-8 rounded-full" />
+        </div>
+        <div className="flex gap-2 border-t border-dashed border-border/60 pt-3">
+          <Skeleton className="h-11 flex-1 rounded-full" />
+          <Skeleton className="h-11 flex-1 rounded-full" />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ProductGridSkeleton({ view }) {
+  const list = view === "list";
+  return (
+    <div
+      role="status"
+      aria-label="جارٍ تحميل المنتجات"
+      className={
+        view === "grid"
+          ? "grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+          : "grid gap-3"
+      }
+    >
+      <span className="sr-only">جارٍ تحميل المنتجات…</span>
+      {Array.from({ length: 12 }, (_, index) => (
+        <ProductCardSkeleton key={index} list={list} />
+      ))}
+    </div>
+  );
+}
+
 export default function ProductsPage() {
   const [filters, setFilters] = useState(initialFilters);
   const [search, setSearch] = useState("");
@@ -41,7 +99,7 @@ export default function ProductsPage() {
   const pageCount = data?.meta.totalPages ?? 0;
 
   useEffect(() => {
-    window.scrollTo(0, 0);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, []);
 
   const searchTerm = search.trim();
@@ -63,7 +121,7 @@ export default function ProductsPage() {
     <>
       <Navbar />
       <main dir="rtl" className="min-h-screen bg-background text-foreground">
-        <CatalogHero mascot={clothesMascot} />
+        <CatalogHero mascot={clothesMascot} icon={null} />
         <SectionContainer
           as="div"
           className="grid gap-5 py-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-6 lg:py-8 xl:grid-cols-[16rem_minmax(0,1fr)]"
@@ -151,7 +209,7 @@ export default function ProductsPage() {
               </div>
             </div>
             {invalidFilters ? null : isPending ? (
-              <LoadingIndicator layout="page" label="جارٍ تحميل المنتجات…" />
+              <ProductGridSkeleton view={view} />
             ) : isError ? (
               <div role="alert" className="rounded-2xl bg-loopie-soft-blue p-5">
                 <p>تعذّر تحميل المنتجات.</p>

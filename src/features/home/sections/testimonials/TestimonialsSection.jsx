@@ -1,6 +1,6 @@
 import { Star } from "lucide-react";
 import { SectionContainer } from "@/shared/components/SectionContainer";
-import { exampleTestimonials } from "./data/testimonials";
+import { testimonials } from "./data/testimonials";
 
 const stars = [1, 2, 3, 4, 5];
 
@@ -25,17 +25,20 @@ export function TestimonialsSection() {
             id="testimonials-title"
             className="text-2xl font-extrabold sm:text-4xl"
           >
-            ماذا يقول عملاؤنا عنا
+            فانزات لوبّي
           </h2>
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+            تجارب حقيقية من أهالي انضموا لحلقتنا وكبروا معنا!
+          </p>
         </div>
 
         <div
           role="region"
-          aria-label="بطاقات التقييمات التوضيحية"
+          aria-label="تجارب أهالي لوبّي"
           tabIndex={0}
           className="mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-3 home-testimonials-scroll sm:gap-4 lg:grid lg:grid-cols-3 lg:gap-6"
         >
-          {exampleTestimonials.map(({ avatar, title, quote }) => (
+          {testimonials.map(({ avatar, title, quote }) => (
             <figure
               key={title}
               className="w-11/12 shrink-0 snap-start rounded-2xl border border-loopie-blue-200 bg-background p-4 sm:w-2/5 sm:p-5 lg:w-auto"
@@ -52,8 +55,7 @@ export function TestimonialsSection() {
                 <div>
                   <p className="text-sm font-bold">{title}</p>
                   <span
-                    role="img"
-                    aria-label="تقييم توضيحي خمس نجوم"
+                    aria-hidden="true"
                     className="mt-1 flex gap-1 text-loopie-gold-400"
                   >
                     {stars.map((star) => (

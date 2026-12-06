@@ -1,8 +1,8 @@
-import { demoAccounts } from "@/features/auth/store/demoSession";
+import { getDemoAccounts } from "@/features/auth/store/demoSession";
 import { productFixtureImages } from "@/features/dashboard/features/products/mocks/product-fixture-images";
 
 function request({ id, name, image, seller, ...fields }) {
-  const account = demoAccounts.find(({ id }) => id === seller);
+  const account = getDemoAccounts().find(({ id }) => id === seller);
   return {
     id: "listing-demo-" + id,
     name,

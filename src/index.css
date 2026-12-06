@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/theme.css";
-@import "./features/dashboard/styles/dashboard.css";
+@import "./features/dashboard/styles/dashboard-tokens.css";
 
 @custom-variant hover {
   @media (hover: hover) {
@@ -20,6 +20,12 @@
 }
 
 @layer base {
+  @media (prefers-reduced-motion: no-preference) {
+    * {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     @apply bg-background font-sans text-body text-foreground;
   }

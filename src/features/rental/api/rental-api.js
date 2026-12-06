@@ -1,20 +1,18 @@
-import { saveRentals } from "../mocks/rentalState.js";
 import {
   mockEnabled,
-  demoAccounts,
+  getDemoAccounts,
   getMockAccount,
   requireAdmin,
 } from "@/features/auth/store/demoSession";
 import { listCatalog } from "@/features/products/api/catalog";
-import { mockRequest } from "@/shared/mocks/mockRequest.js";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
-import {
-  readRentals,
-  rentalProductIds,
-  occupiedRentalUnits,
-} from "../mocks/rental-inventory";
 
 export { rentalQueryKey } from "./rentals.keys.js";
+const rentalMocks =
+  import.meta.env.LOOPIE_INCLUDE_MOCKS && mockEnabled
+    ? await import("../rental-api-mocks.js")
+    : null;
+
 export const rentalStatus = {
   pending: "بانتظار مراجعة الحوالة",
   active: "مستأجر",
@@ -31,13 +29,13 @@ export async function submitRentalCheckout({
   receipt,
   quotedAmount,
 }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     throw new Error("استخدم تأكيد السلة بالنقاط لإتمام الإيجار.");
   }
   const account = getMockAccount();
   if (account?.role !== "user")
     throw new Error("سجّل الدخول بحساب مستخدم تجريبي.");
-  await mockRequest(() => undefined);
+  await rentalMocks.mockRequest(() => undefined);
   if (![address, phone, reference].every((value) => value.trim()))
     throw new Error("أدخل عنوان التوصيل ورقم الهاتف ومرجع التحويل.");
   if (
@@ -57,9 +55,11 @@ export async function submitRentalCheckout({
   const catalog = await listCatalog();
   if (getMockAccount()?.id !== account.id)
     throw new Error("تغيّرت جلسة الحساب.");
-  const rentals = readRentals();
+  const rentals = rentalMocks.readRentals();
   const pending = new Set(
-    rentals.filter((row) => row.status === "pending").flatMap(rentalProductIds),
+    rentals
+      .filter((row) => row.status === "pending")
+      .flatMap(rentalMocks.rentalProductIds),
   );
   const normalizedReference = reference.trim();
   if (rentals.some((row) => row.reference === normalizedReference))
@@ -72,7 +72,7 @@ export async function submitRentalCheckout({
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Damascus",
   }).format(new Date());
-  const occupied = occupiedRentalUnits();
+  const occupied = rentalMocks.occupiedRentalUnits();
   const items = lines.map(({ productId, startDate, months }) => {
     const product = catalog.find(({ id }) => id === productId);
     if (
@@ -103,7 +103,7 @@ export async function submitRentalCheckout({
   if (!Number.isSafeInteger(amount) || amount <= 0 || amount !== quotedAmount)
     throw new Error("تغيّر المبلغ. أعد فتح السلة وراجع الأجرة قبل الإرسال.");
   const id = crypto.randomUUID();
-  saveRentals([
+  rentalMocks.saveRentals([
     {
       id,
       items,
@@ -124,34 +124,34 @@ export async function submitRentalCheckout({
 }
 
 export async function assignRentalWorker({ id, workerId }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     return configuredRequest("VITE_RENTALS_ASSIGN_WORKER_PATH", {
       method: "post",
       data: { id, workerId },
     });
   }
   requireAdmin();
-  await mockRequest(() => undefined);
-  const worker = demoAccounts.find(
+  await rentalMocks.mockRequest(() => undefined);
+  const worker = getDemoAccounts().find(
     (account) => account.id === workerId && account.role === "delivery_worker",
   );
-  const rentals = readRentals();
+  const rentals = rentalMocks.readRentals();
   const rental = rentals.find((row) => row.id === id);
   if (!worker || rental?.status !== "active" || !rental.address)
     throw new Error("أكّد التحويل قبل تعيين عامل التوصيل.");
   rental.deliveryWorker = { id: worker.id, name: worker.name };
-  saveRentals(rentals);
+  rentalMocks.saveRentals(rentals);
 }
 
 export async function listAssignedRentalDeliveries() {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     return configuredRequest("VITE_RENTALS_DELIVERIES_PATH");
   }
   const account = getMockAccount();
   if (account?.role !== "delivery_worker")
     throw new Error("تحتاج لصلاحية عامل توصيل.");
-  await mockRequest(() => undefined);
-  return readRentals()
+  await rentalMocks.mockRequest(() => undefined);
+  return rentalMocks.readRentals()
     .filter(
       (row) => row.status === "active" && row.deliveryWorker?.id === account.id,
     )

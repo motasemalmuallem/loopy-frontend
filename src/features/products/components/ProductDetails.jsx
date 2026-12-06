@@ -9,20 +9,23 @@ import {
   Shirt,
   ShoppingCart,
   Truck,
+  X,
 } from "lucide-react";
 import { useCanUseStorefront } from "@/features/auth/hooks/useIsAdmin.js";
 import {
-  useFavoriteIds,
+  useIsFavorite,
   useToggleFavorite,
 } from "@/features/favorites/hooks/useFavorites.js";
 import { AddRentalToCart } from "@/features/cart/components/AddRentalToCart.jsx";
 import { useRentalFavorites } from "@/features/favorites/hooks/useRentalFavorites.js";
 import { AddToCartButton } from "@/features/cart/components/AddToCartButton.jsx";
 import cleanMascot from "@/assets/icons/clean.svg";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 import { Badge } from "@/shared/components/ui/badge.jsx";
 import { Button } from "@/shared/components/ui/button.jsx";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -38,11 +41,12 @@ import { homeCatalogIds } from "../api/catalogFixtureIds.js";
 import { listLegacyProductPreviews } from "../api/legacy-product-previews.js";
 import { catalogOfferPrice } from "../utils/filterCatalog.js";
 
-const pointsFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 18 });
 const measurementStyle =
   "inline-flex min-w-0 items-center gap-1.5 rounded-xl border border-primary/15 bg-background px-2.5 py-2 text-sm text-foreground";
 const tabStyle =
   "min-w-0 flex-auto px-2.5 whitespace-normal text-primary hover:bg-loopie-soft-blue data-[state=active]:border-primary! data-[state=active]:bg-primary! data-[state=active]:text-primary-foreground! sm:px-5";
+const descriptionStyle =
+  "max-w-2xl font-sans text-sm leading-relaxed wrap-break-word text-muted-foreground sm:text-base";
 
 function ProductDetailFact({ icon: Icon, label, children }) {
   return (
@@ -60,7 +64,7 @@ function ProductDetailFact({ icon: Icon, label, children }) {
 
 function ProductImage({ product }) {
   return (
-    <div className="relative mx-auto grid aspect-square w-full max-w-xl place-items-center overflow-hidden rounded-3xl border border-primary/10 bg-linear-to-br from-loopie-pink-100/25 via-background to-loopie-gold-100/25 shadow-sm lg:max-w-none">
+    <div className="relative mx-auto grid aspect-square w-full max-w-xl place-items-center overflow-hidden rounded-3xl lg:aspect-auto lg:min-h-80 lg:max-w-none">
       {product.image ? (
         <Dialog>
           <DialogTrigger asChild>
@@ -70,10 +74,10 @@ function ProductImage({ product }) {
               className="group absolute inset-0 grid cursor-zoom-in place-items-center rounded-3xl focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
             >
               <img
-                loading="lazy"
+                fetchPriority="high"
                 src={product.image}
                 alt={product.name}
-                className="absolute inset-0 size-full object-contain p-3 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105 sm:p-5"
+                className="absolute inset-0 size-full object-contain p-3 motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105 sm:p-5 lg:p-0"
               />
               <span className="absolute end-3 bottom-3 grid size-11 place-items-center rounded-full border border-primary/15 bg-background text-primary shadow-sm group-hover:bg-primary group-hover:text-primary-foreground group-focus-visible:bg-primary group-focus-visible:text-primary-foreground motion-safe:transition-colors sm:end-4 sm:bottom-4">
                 <Maximize aria-hidden="true" className="size-5" />
@@ -82,17 +86,33 @@ function ProductImage({ product }) {
           </DialogTrigger>
           <DialogContent
             dir="rtl"
-            className="max-w-3xl rounded-3xl border-primary/20 bg-background text-foreground"
+            showCloseButton={false}
+            overlayClassName="bg-foreground/60"
+            className="flex w-fit max-w-[calc(100%-2rem)] min-w-0 flex-col gap-2 rounded-2xl border-border-subtle bg-background p-2 text-foreground sm:gap-3 sm:p-3"
           >
-            <DialogTitle className="mb-3 pe-12">{product.name}</DialogTitle>
+            <div className="flex min-w-0 items-center justify-between gap-3 ps-2">
+              <DialogTitle className="min-w-0 truncate text-base sm:text-lg">
+                {product.name}
+              </DialogTitle>
+              <DialogClose asChild>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="size-11 shrink-0 rounded-full"
+                  aria-label="إغلاق عرض الصورة"
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              </DialogClose>
+            </div>
             <DialogDescription className="sr-only">
               عرض صورة القطعة بحجم أكبر
             </DialogDescription>
             <img
-              loading="lazy"
               src={product.image}
               alt={product.name}
-              className="mx-auto max-h-[72svh] w-full rounded-2xl object-contain"
+              className="mx-auto block h-auto max-h-[calc(100dvh-7rem)] w-auto max-w-full rounded-xl object-contain"
             />
           </DialogContent>
         </Dialog>
@@ -120,7 +140,7 @@ function ProductPrice({ price, rental = false, from = false }) {
       <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
         <strong className="text-xl font-extrabold tabular-nums text-foreground sm:text-2xl">
           {from && "من "}
-          <bdi>{pointsFormat.format(price)}</bdi>
+          <bdi>{formatNumber(price)}</bdi>
         </strong>
         <span className="text-sm font-semibold text-foreground">
           {rental && !from ? "نقطة / شهر" : "نقطة"}
@@ -132,7 +152,7 @@ function ProductPrice({ price, rental = false, from = false }) {
 
 export function ProductDetails({ product, garmentModelId }) {
   const canUseStorefront = useCanUseStorefront();
-  const savedSale = useFavoriteIds().includes(product.id);
+  const savedSale = useIsFavorite(product.id);
   const toggleFavorite = useToggleFavorite();
   const rentalFavorites = useRentalFavorites(Boolean(garmentModelId));
   const saved = garmentModelId
@@ -183,7 +203,7 @@ export function ProductDetails({ product, garmentModelId }) {
       label: "وصف المنتج",
       Icon: FileText,
       content: description && (
-        <p className="max-w-2xl leading-loose">{description}</p>
+        <p className={descriptionStyle}>{description}</p>
       ),
     },
     {
@@ -199,7 +219,7 @@ export function ProductDetails({ product, garmentModelId }) {
                   <ul>
                     {options.map(({ id, months, pricePoints }) => (
                       <li key={id}>
-                        {months} شهر · {pointsFormat.format(pricePoints)} نقطة
+                        {months} شهر · {formatNumber(pricePoints)} نقطة
                       </li>
                     ))}
                   </ul>
@@ -249,12 +269,12 @@ export function ProductDetails({ product, garmentModelId }) {
   ].filter(({ content }) => Boolean(content));
 
   return (
-    <article className="grid gap-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:items-start lg:gap-x-10 lg:gap-y-8">
+    <article className="grid gap-6 lg:grid-cols-2 lg:gap-x-10 lg:gap-y-8">
       <ProductImage product={product} />
       <div className="grid min-w-0 gap-4 rounded-3xl border border-primary/15 bg-primary-foreground/50 p-4 shadow-sm sm:gap-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-3">
-            <h1 className="text-2xl leading-snug font-extrabold wrap-break-word sm:text-4xl">
+            <h1 className="font-sans text-heading-sm leading-snug font-semibold wrap-break-word sm:text-heading-md sm:leading-snug sm:font-semibold">
               {product.name}
             </h1>
             <Badge variant={available ? "success" : "secondary"}>
@@ -286,9 +306,7 @@ export function ProductDetails({ product, garmentModelId }) {
           )}
         </div>
         {description && (
-          <p className="max-w-2xl text-sm leading-loose text-muted-foreground sm:text-base">
-            {description}
-          </p>
+          <p className={descriptionStyle}>{description}</p>
         )}
         {(purchasePrice != null || rentalPrice != null) && (
           <div className="grid gap-2 min-[360px]:grid-cols-2 sm:gap-3">

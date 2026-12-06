@@ -268,7 +268,11 @@ export function ProductCommand({ action, product, t, onClose, onSave }) {
         if (!open) onClose();
       }}
       title={t(action)}
-      description={t(action === "archive" ? "confirmArchive" : "confirmChange")}
+      description={
+        action === "archive"
+          ? `أرشفة ‹${product.name}›؟ سيتم حفظ سجل طلباته المرتبطة.`
+          : t("confirmChange")
+      }
       cancelLabel={t("cancel")}
       confirmLabel={t("confirm")}
       variant={["archive", "hide"].includes(action) ? "destructive" : "default"}

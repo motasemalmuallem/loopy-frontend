@@ -1,11 +1,12 @@
 import { adminData } from "@/shared/mocks/admin-data";
 import {
-  demoAccounts,
+  getDemoAccounts,
   mockEnabled,
   requireAdmin,
 } from "@/features/auth/store/demoSession";
 import { configuredRequest } from "@/shared/api/configuredRequest.js";
 import { mockRequest } from "@/shared/mocks/mockRequest.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PRESET_DAYS = new Set(["7", "30", "90"]);
@@ -499,7 +500,7 @@ export async function fetchAnalyticsReport(
       {
         asOf: adminData.adminDashboard.asOf,
         orders: adminData.orders,
-        users: demoAccounts,
+        users: getDemoAccounts(),
         subscriptions: adminData.subscriptions,
         exchanges: adminData.wardrobe.exchanges,
         rentals: adminData.rentals.bookings,
@@ -511,9 +512,7 @@ export async function fetchAnalyticsReport(
 }
 
 export function formatAnalyticsNumber(value) {
-  return Number.isSafeInteger(value) && value >= 0
-    ? new Intl.NumberFormat("ar-SY").format(value)
-    : "—";
+  return Number.isSafeInteger(value) && value >= 0 ? formatNumber(value) : "—";
 }
 
 export function formatAnalyticsDate(value) {

@@ -2,7 +2,6 @@ import { authMockMode } from "@/lib/api/apiConfig.js";
 import { paths } from "@/app/router/paths.js";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
-import { IconBrandAppleFilled } from "@tabler/icons-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -10,6 +9,7 @@ import { useSignIn } from "@/features/auth/hooks/useAuthMutations.js";
 import { getAuthReturnTo } from "@/features/auth/utils/authReturnTo.js";
 import { useAuthStore } from "@/features/auth/store/authStore.js";
 import AuthFrame from "@/features/auth/components/AuthFrame.jsx";
+import { showUnsupportedAuthOptions } from "@/features/auth/authUiFlags.js";
 import {
   IdentifierField,
   PasswordField,
@@ -134,15 +134,17 @@ export default function LoginPage() {
           register={register}
         />
         <div className="auth-form-options">
-          <label className="auth-check-label">
-            <input
-              type="checkbox"
-              disabled={!authMockMode}
-              aria-describedby="remember-me-note"
-              {...register("rememberMe")}
-            />
-            <span>تذكرني</span>
-          </label>
+          {showUnsupportedAuthOptions && (
+            <label className="auth-check-label">
+              <input
+                type="checkbox"
+                disabled={!authMockMode}
+                aria-describedby="remember-me-note"
+                {...register("rememberMe")}
+              />
+              <span>تذكرني</span>
+            </label>
+          )}
           <Link
             className="auth-inline-link"
             to={paths.forgotPassword}
@@ -151,11 +153,13 @@ export default function LoginPage() {
             نسيت كلمة المرور؟
           </Link>
         </div>
-        <p className="auth-feature-note" id="remember-me-note">
-          {authMockMode
-            ? "يعتمد حفظ الجلسة على دعم خدمة المصادقة."
-            : "تبقى الجلسة عند تحديث الصفحة ضمن التبويب الحالي."}
-        </p>
+        {showUnsupportedAuthOptions && (
+          <p className="auth-feature-note" id="remember-me-note">
+            {authMockMode
+              ? "يعتمد حفظ الجلسة على دعم خدمة المصادقة."
+              : "تبقى الجلسة عند تحديث الصفحة ضمن التبويب الحالي."}
+          </p>
+        )}
         <button className="auth-submit" type="submit" disabled={isSubmitting}>
           {isSubmitting ? (
             <>
@@ -170,44 +174,6 @@ export default function LoginPage() {
           )}
         </button>
       </form>
-
-      <div className="auth-divider">
-        <span>أو</span>
-      </div>
-      <div className="auth-social-actions">
-        <button type="button" disabled aria-describedby="auth-social-note">
-          <IconBrandAppleFilled aria-hidden="true" size={18} />
-          المتابعة عبر Apple
-        </button>
-        <button type="button" disabled aria-describedby="auth-social-note">
-          <svg
-            className="auth-google-mark"
-            viewBox="0 0 48 48"
-            aria-hidden="true"
-          >
-            <path
-              fill="#4285F4"
-              d="M43.6 24.5c0-1.6-.1-3.1-.4-4.6H24v8.7h11c-.5 2.8-2.1 5.2-4.5 6.8V41h7.3c4.3-4 6.8-9.9 6.8-16.5Z"
-            />
-            <path
-              fill="#34A853"
-              d="M24 44c5.9 0 10.8-2 14.4-5.3l-7.3-5.6c-2 1.3-4.4 2.1-7.1 2.1-5.5 0-10.2-3.7-11.9-8.7H4.6v5.8C8.2 39.3 15.5 44 24 44Z"
-            />
-            <path
-              fill="#FBBC05"
-              d="M12.1 26.5c-.5-1.3-.8-2.7-.8-4.1s.3-2.8.8-4.1v-5.8H4.6c-1.5 3-2.4 6.4-2.4 9.9s.9 6.9 2.4 9.9l7.5-5.8Z"
-            />
-            <path
-              fill="#EA4335"
-              d="M24 9.7c3.2 0 6 1.1 8.2 3.2l6.2-6.2C34.8 3.3 29.9 1 24 1 15.5 1 8.2 5.7 4.6 12.5l7.5 5.8c1.7-5 6.4-8.6 11.9-8.6Z"
-            />
-          </svg>
-          المتابعة عبر Google
-        </button>
-      </div>
-      <p className="auth-service-note" id="auth-social-note">
-        تسجيل الدخول الاجتماعي غير متاح حتى إعداد مزوّد المصادقة.
-      </p>
 
       <p className="auth-switch-link">
         ليس لديك حساب؟{" "}

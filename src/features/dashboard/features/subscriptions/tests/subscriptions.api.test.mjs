@@ -7,6 +7,8 @@ let api;
 let client;
 let originalRequest;
 let calls;
+const originalMockSetting = process.env.VITE_USE_MOCK;
+const originalMocksSetting = process.env.VITE_USE_MOCKS;
 const childId = "00000000-0000-4000-8000-000000000001";
 const sizeId = "00000000-0000-4000-8000-000000000003";
 const pickupLocationId = "00000000-0000-4000-8000-000000000004";
@@ -141,6 +143,8 @@ function responseFor({ url, method }) {
 }
 
 before(async () => {
+  process.env.VITE_USE_MOCK = "false";
+  process.env.VITE_USE_MOCKS = "false";
   server = await createServer({
     mode: "production",
     server: { middlewareMode: true, hmr: false, ws: false },
@@ -163,6 +167,13 @@ before(async () => {
 after(async () => {
   if (client && originalRequest) client.request = originalRequest;
   await server?.close();
+  for (const [key, value] of Object.entries({
+    VITE_USE_MOCK: originalMockSetting,
+    VITE_USE_MOCKS: originalMocksSetting,
+  })) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
 });
 
 test("subscription endpoints use the documented paths and validate inputs", async () => {

@@ -1,4 +1,3 @@
-import { listMockOrders } from "../../orders/mocks/purchaseState.js";
 import { listOrderProducts } from "@/features/dashboard/features/orders/api/orders-api";
 import { operationRows, asOf } from "@/features/dashboard/api/admin-api";
 import { mockEnabled, requireAdmin } from "@/features/auth/store/demoSession";
@@ -18,7 +17,7 @@ export function readIds(accountId) {
 }
 
 export async function markRead({ accountId, ids }) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     const uniqueIds = [...new Set(ids)];
     for (let start = 0; start < uniqueIds.length; start += 100) {
       await apiClient.post("/admin/notifications/read", {
@@ -37,10 +36,12 @@ export async function markRead({ accountId, ids }) {
 
 /** @returns {Promise<Task[]>} */
 export async function listTasks(signal) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     const { data } = await apiClient.get("/admin/tasks", { signal });
     return data;
   }
+  const { listMockOrders } =
+    await import("../../orders/mocks/purchaseState.js");
   requireAdmin();
   await mockRequest(() => undefined);
   return [
@@ -91,7 +92,7 @@ export async function listTasks(signal) {
 }
 
 export async function listNotifications(accountId, signal) {
-  if (!mockEnabled) {
+  if (!import.meta.env.LOOPIE_INCLUDE_MOCKS || !mockEnabled) {
     const { data } = await apiClient.get("/admin/notifications", { signal });
     return data;
   }

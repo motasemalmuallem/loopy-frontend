@@ -54,7 +54,9 @@ export function CatalogHero({
           className="relative hidden min-h-36 items-center justify-center sm:flex lg:min-h-44"
         >
           <div className="absolute inset-x-6 top-1/2 -rotate-6 rounded-full border-t-2 border-dashed border-loopie-blue-400/65" />
-          <Icon className="absolute end-6 top-1/3 size-10 -rotate-12 text-foreground lg:size-12" />
+          {Icon && (
+            <Icon className="absolute end-6 top-1/3 size-10 -rotate-12 text-foreground lg:size-12" />
+          )}
           <Sparkles className="absolute end-1/3 top-2 size-7 rotate-12 text-primary" />
           <img
             loading="lazy"

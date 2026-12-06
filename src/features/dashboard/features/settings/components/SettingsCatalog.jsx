@@ -44,8 +44,8 @@ import {
 
 import { ConfirmationDialog } from "../../../../../shared/components/ui/confirmation-dialog";
 import { isSettingInUse } from "../api/settings.js";
+import { formatNumber } from "@/shared/utils/formatNumber.js";
 
-const number = new Intl.NumberFormat("ar-SY");
 const config = {
   sizes: {
     fields: [
@@ -187,7 +187,7 @@ export function SettingsCatalog({
                             ? "—"
                             : type === "text"
                               ? row[key]
-                              : number.format(row[key])}
+                              : formatNumber(row[key])}
                         </TableCell>
                       ))}
                       {kind === "plans" && (
@@ -274,7 +274,7 @@ export function SettingsCatalog({
             <RecordListFooter>
               <TablePagination
                 data={data}
-                format={number.format}
+                format={formatNumber}
                 onPageChange={setPage}
                 onSizeChange={changeSize}
               />

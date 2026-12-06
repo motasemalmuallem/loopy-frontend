@@ -1,5 +1,6 @@
 import { LoadingIndicator } from "@/shared/components/LoopieMascot/LoadingIndicator.jsx";
 import { paths } from "@/app/router/paths.js";
+import { cn } from "@/lib/cn.js";
 import { ChevronLeft, Heart, Home, LayoutGrid, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 import teddy from "@/assets/icons/teddy.svg";
@@ -21,8 +22,54 @@ import {
 import { useFavoriteList, useToggleFavorite } from "../hooks/useFavorites";
 import { useRentalFavorites } from "../hooks/useRentalFavorites.js";
 
-const favoritesGrid =
-  "grid gap-3 min-[400px]:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4";
+function SavedFavorites({ count, children }) {
+  return (
+    <div className="grid gap-4">
+      <p role="status" className="text-center text-sm text-muted-foreground">
+        <bdi className="font-bold text-primary">{count}</bdi> من القطع المحفوظة
+      </p>
+      <div
+        className={cn(
+          "mx-auto grid w-full gap-3 sm:gap-4",
+          count === 1 && "max-w-xs",
+          count === 2 && "max-w-2xl min-[400px]:grid-cols-2",
+          count === 3 && "max-w-4xl min-[400px]:grid-cols-2 lg:grid-cols-3",
+          count >= 4 && "min-[400px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+        )}
+      >
+        {children}
+      </div>
+      <BrowseProducts />
+    </div>
+  );
+}
+
+function BrowseProducts({ primary = false }) {
+  return (
+    <Button
+      asChild
+      variant={primary ? "storefront" : "outline"}
+      className="mt-2 justify-self-center"
+    >
+      <Link to={paths.products}>
+        <LayoutGrid aria-hidden="true" /> تصفّح المنتجات
+      </Link>
+    </Button>
+  );
+}
+
+function EmptyFavorites({ title, children }) {
+  return (
+    <section className="mx-auto grid max-w-xl justify-items-center gap-3 rounded-3xl border border-primary/15 bg-primary-foreground/50 p-6 text-center shadow-sm sm:p-10">
+      <span className="grid size-14 place-items-center rounded-full bg-loopie-pink-100/45 text-primary">
+        <Heart aria-hidden="true" className="size-6" />
+      </span>
+      <h2 className="text-heading-sm">{title}</h2>
+      {children && <p className="text-sm text-muted-foreground">{children}</p>}
+      <BrowseProducts primary />
+    </section>
+  );
+}
 
 function RentalFavoriteCard({ favorite, index, removing, onRemove }) {
   const { garmentModelId, name, available } = favorite;
@@ -91,7 +138,7 @@ export default function FavoritesPage() {
   return (
     <>
       <Navbar />
-      <main dir="rtl" className="min-h-screen bg-background text-foreground">
+      <main dir="rtl" className="bg-background text-foreground">
         <header className="border-b border-primary/10 bg-linear-to-l from-loopie-pink-100/35 via-background to-loopie-blue-100/30">
           <SectionContainer
             as="div"
@@ -139,7 +186,7 @@ export default function FavoritesPage() {
           <Tabs dir="rtl" defaultValue="purchase">
             <TabsList
               aria-label="نوع المفضلة"
-              className="grid w-full grid-cols-2 sm:w-fit"
+              className="mx-auto grid w-full max-w-sm grid-cols-2 sm:w-fit"
             >
               <TabsTrigger value="purchase">مفضلة الشراء</TabsTrigger>
               <TabsTrigger value="rental">مفضلة الإيجار</TabsTrigger>
@@ -168,70 +215,46 @@ export default function FavoritesPage() {
                   </Button>
                 </div>
               ) : products.length > 0 || missing.length > 0 ? (
-                <>
-                  <p role="status" className="text-sm text-muted-foreground">
-                    <bdi className="font-bold text-primary">
-                      {products.length + missing.length}
-                    </bdi>{" "}
-                    من القطع المحفوظة
-                  </p>
-                  <div className={favoritesGrid}>
-                    {products.map((product, index) => (
-                      <CatalogCard
-                        key={product.id}
-                        product={product}
-                        marketplaceView="grid"
-                        revealIndex={index}
-                      />
-                    ))}
-                    {missing.map(({ productId, name }) => (
-                      <article
-                        key={productId}
-                        className="grid gap-2 rounded-2xl border border-border p-4"
+                <SavedFavorites count={products.length + missing.length}>
+                  {products.map((product, index) => (
+                    <CatalogCard
+                      key={product.id}
+                      product={product}
+                      marketplaceView="grid"
+                      revealIndex={index}
+                    />
+                  ))}
+                  {missing.map(({ productId, name }) => (
+                    <article
+                      key={productId}
+                      className="grid gap-2 rounded-2xl border border-border p-4"
+                    >
+                      <p className="font-bold">{name ?? "قطعة محفوظة"}</p>
+                      <p className="text-sm text-muted-foreground">
+                        تفاصيل القطعة غير متوفرة حالياً.
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="justify-self-start"
+                        onClick={() => toggleFavorite(productId)}
                       >
-                        <p className="font-bold">{name ?? "قطعة محفوظة"}</p>
-                        <p className="text-sm text-muted-foreground">
-                          تفاصيل القطعة غير متوفرة حالياً.
-                        </p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="justify-self-start"
-                          onClick={() => toggleFavorite(productId)}
-                        >
-                          إزالة من المفضلة
-                        </Button>
-                      </article>
-                    ))}
-                  </div>
-                </>
+                        إزالة من المفضلة
+                      </Button>
+                    </article>
+                  ))}
+                </SavedFavorites>
               ) : (
-                <section className="grid justify-items-center gap-3 rounded-3xl border border-primary/15 bg-primary-foreground/50 p-6 text-center shadow-sm sm:p-10">
-                  <span className="grid size-14 place-items-center rounded-full bg-loopie-pink-100/45 text-primary">
-                    <Heart aria-hidden="true" className="size-6" />
-                  </span>
-                  <h2 className="text-heading-sm">
-                    {ids.length
+                <EmptyFavorites
+                  title={
+                    ids.length
                       ? "القطع المحفوظة غير متاحة حالياً"
-                      : "ما في قطع بالمفضلة بعد"}
-                  </h2>
-                  {!ids.length && (
-                    <p className="text-sm text-muted-foreground">
-                      اضغط على القلب لتحفظ القطع اللي بتعجبك.
-                    </p>
-                  )}
-                  <Button
-                    asChild
-                    variant="storefront"
-                    shadow="soft"
-                    className="mt-2"
-                  >
-                    <Link to={paths.products}>
-                      <LayoutGrid aria-hidden="true" /> تصفّح المنتجات
-                    </Link>
-                  </Button>
-                </section>
+                      : "ما في قطع بالمفضلة بعد"
+                  }
+                >
+                  {!ids.length && "اضغط على القلب لتحفظ القطع اللي بتعجبك."}
+                </EmptyFavorites>
               )}
             </TabsContent>
             <TabsContent value="rental" className="min-w-0 space-y-4">
@@ -249,29 +272,21 @@ export default function FavoritesPage() {
                   إعادة تحميل مفضلة الإيجار
                 </Button>
               ) : rentals.query.data?.length ? (
-                <>
-                  <p role="status" className="text-sm text-muted-foreground">
-                    <bdi className="font-bold text-primary">
-                      {rentals.query.data.length}
-                    </bdi>{" "}
-                    من القطع المحفوظة
-                  </p>
-                  <div className={favoritesGrid}>
-                    {rentals.query.data.map((favorite, index) => (
-                      <RentalFavoriteCard
-                        key={favorite.garmentModelId}
-                        favorite={favorite}
-                        index={index}
-                        removing={rentals.change.isPending}
-                        onRemove={rentals.change.mutate}
-                      />
-                    ))}
-                  </div>
-                </>
+                <SavedFavorites count={rentals.query.data.length}>
+                  {rentals.query.data.map((favorite, index) => (
+                    <RentalFavoriteCard
+                      key={favorite.garmentModelId}
+                      favorite={favorite}
+                      index={index}
+                      removing={rentals.change.isPending}
+                      onRemove={rentals.change.mutate}
+                    />
+                  ))}
+                </SavedFavorites>
               ) : (
-                <p className="text-sm text-muted-foreground">
-                  ما في قطع إيجار محفوظة.
-                </p>
+                <EmptyFavorites title="ما في قطع إيجار محفوظة">
+                  اضغط على القلب بجانب قطعة الإيجار لتحفظها هون.
+                </EmptyFavorites>
               )}
             </TabsContent>
           </Tabs>
