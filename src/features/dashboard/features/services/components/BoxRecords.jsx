@@ -1,6 +1,7 @@
 import { DashboardDetailsSheet } from "@/features/dashboard/ui/dashboard-details-sheet";
 import { DashboardOverlayHeader } from "@/features/dashboard/ui/dashboard-overlay";
 import { publicMediaUrl } from "@/shared/api/publicMedia.js";
+import { Badge } from "@/shared/components/ui/badge";
 import { Boxes, Eye, Package, Pencil, Percent } from "lucide-react";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -46,6 +47,16 @@ export function BoxSummary({ stats }) {
   );
 }
 
+function BoxStatus({ box, checkedAt }) {
+  if (box.active === false) return <Badge variant="secondary">معطّل</Badge>;
+  if (Date.parse(box.endsAt) <= checkedAt)
+    return <Badge variant="secondary">منتهي</Badge>;
+  if (box.available === false)
+    return <Badge variant="warning">غير متوفر</Badge>;
+  if (box.available === true) return <Badge variant="success">متوفر</Badge>;
+  return <Badge variant="secondary">{box.active ? "مفعّل" : "غير محدد"}</Badge>;
+}
+
 export function BoxRecords({ query }) {
   const ages = (query.data?.ages ?? []).map(([id, age]) => [id, `${age} شهر`]);
   return (
@@ -74,6 +85,7 @@ export function BoxRecords({ query }) {
           "مناسب لـ",
           "المدة / الانتهاء",
           "السعر بعد الخصم",
+          "الحالة",
           "الإجراءات",
         ]}
         renderRow={(box) => (
@@ -108,6 +120,9 @@ export function BoxRecords({ query }) {
                 : `${number(box.hours)} ساعة`}
             </TableCell>
             <TableCell>{number(box.finalPrice)} ل.س</TableCell>
+            <TableCell>
+              <BoxStatus box={box} checkedAt={query.dataUpdatedAt} />
+            </TableCell>
             <TableCell>
               <BoxActions box={box} />
             </TableCell>
